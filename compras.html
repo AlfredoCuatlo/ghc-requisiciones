@@ -30,7 +30,7 @@ html,body{height:100%;overflow:hidden;font-family:var(--sans);font-size:13px;bac
 .L{width:330px;min-width:290px;background:var(--surface);border-right:1px solid var(--bdr);display:flex;flex-direction:column;height:100vh;flex-shrink:0;}
 .R{flex:1;overflow-y:auto;min-width:0;}
 .lhd{padding:13px 13px 10px;border-bottom:1px solid var(--bdr);flex-shrink:0;}
-.lhd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.lhd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
 .brand{display:flex;align-items:center;gap:9px}
 .mark{width:30px;height:30px;border-radius:7px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:10px;letter-spacing:.02em}
 .lhd h1{font-size:14px;font-weight:700;letter-spacing:-.02em;}
@@ -68,6 +68,14 @@ html,body{height:100%;overflow:hidden;font-family:var(--sans);font-size:13px;bac
 .st-Pagado,.st-Pagada{background:var(--grn-lt);color:var(--grn)}
 .st-Cancelado,.st-Cancelada{background:var(--red-bg);color:var(--red)}
 .b-urg{background:var(--red);color:#fff}
+.st-En-proceso-de-pago{background:#E6F0EC;color:#2F5D4A}
+#b-mode{position:relative}
+#b-mode[data-badge]:not([data-badge=""])::after{content:attr(data-badge);position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;font-size:9px;border-radius:9px;padding:1px 5px;font-family:var(--mono)}
+.cmt{background:var(--s2);border-radius:6px;padding:6px 9px;margin-top:5px;font-size:11.5px}
+.cmt.cp{background:var(--acc-lt)}
+.pref{background:#FFFBEA!important}
+.ent-grid{display:grid;grid-template-columns:110px 1.2fr 1fr 1fr 130px 2fr 86px;gap:6px;align-items:center;padding:8px 18px;border-bottom:1px solid var(--bdr)}
+.ent-grid input{padding:6px 8px;font-size:11.5px}
 .b-rec{background:var(--grn);color:#fff}
 .lempty{padding:24px 12px;text-align:center;color:var(--mut);font-size:12px;}
 .spin{display:inline-block;width:13px;height:13px;border:2px solid var(--bdr2);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle;margin-right:4px;}
@@ -178,7 +186,8 @@ textarea{resize:vertical;min-height:50px;}
     <div class="lhd">
       <div class="lhd-top">
         <div class="brand"><div class="mark">GHC</div><div><h1>Requisiciones</h1><p id="me-line">GHC · Compras</p></div></div>
-        <div style="display:flex;gap:4px">
+        <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
+          <button class="btn-new alt" id="b-mode" title="Cambiar entre Material y Nómina">👷 Nómina</button>
           <button class="btn-new alt" id="b-dash" title="Tablero">📊</button>
           <button class="btn-new alt" id="b-xls" title="Exportar a Excel lo filtrado">⬇ XLS</button>
           <button class="btn-new alt hidden" id="b-users" title="Usuarios">👤</button>
@@ -187,7 +196,15 @@ textarea{resize:vertical;min-height:50px;}
         </div>
       </div>
     </div>
-    <div class="lsrch">
+    <div class="lsrch hidden" id="nsrch">
+      <div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" id="nq" placeholder="Código, obra, RFP, residente, OC…"></div>
+      <div class="chips" id="nchips"></div>
+      <select class="fsel" id="n-sem"><option value="">Todas las semanas</option></select>
+      <div class="fgrid"><button class="btn-new alt" id="n-puestos" style="margin-top:5px;justify-content:center">⚙ Puestos y rangos</button><button class="btn-new alt" id="n-trab" style="margin-top:5px;justify-content:center">👷 Trabajadores</button></div>
+      <button class="btn-new alt" id="n-fest" style="margin-top:5px;justify-content:center;width:100%">📅 Festivos oficiales</button>
+      <button class="btn-new alt" id="n-raya" style="margin-top:5px;justify-content:center;width:100%">🖨 Lista de raya de lo filtrado</button>
+    </div>
+    <div class="lsrch" id="msrch">
       <div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         <input type="text" id="q" placeholder="Folio, obra, material, solicitante…"></div>
       <div class="chips" id="chips"></div>
@@ -238,11 +255,12 @@ const S={me:null,list:[],filter:'sin_tomar',selId:null,detail:null,chList:null,c
 const myName=()=>S.me?.nombre||S.me?.email;
 const FILTERS=[
   ['sin_tomar','Sin tomar',r=>r.n_pendiente>0&&r.estatus!=='Cancelada'],
-  ['mias','Mías',r=>(r.asignado_a===myName()||(r.tomado_por||'').split(', ').includes(myName()))&&!['Pagada','Cancelada'].includes(r.estatus)],
+  ['mias','Mías',r=>(r.asignado_a===myName()||(r.tomado_por||'').split(', ').includes(myName()))&&!['Pagada','Cancelada','En proceso de pago'].includes(r.estatus)],
   ['en_compra','En compra',r=>r.estatus==='En compra'],
   ['parcial','OC parcial',r=>r.estatus==='OC parcial'],
   ['oc100','100% OC',r=>r.estatus==='100% con OC'],
   ['vencidas','Vencidas',r=>r.proxima_fecha&&dueCls(r.proxima_fecha)==='due-late'],
+  ['proceso','En proceso de pago',r=>r.estatus==='En proceso de pago'],
   ['pagadas','Pagadas',r=>r.estatus==='Pagada'],
   ['canceladas','Canceladas',r=>r.estatus==='Cancelada'],
   ['todas','Todas',r=>true],
@@ -253,7 +271,7 @@ async function boot(){const {data:{session}}=await sb.auth.getSession();if(sessi
 async function loadMe(session){
   const {data}=await sb.from('usuario_app').select('*').eq('email',session.user.email.toLowerCase()).maybeSingle();
   if(!data||!data.activo||!['compras','admin'].includes(data.rol)){await sb.auth.signOut();$('#l-err').textContent='Tu usuario no tiene acceso a Compras.';$('#l-err').classList.remove('hidden');return false}
-  S.me=data;return true;
+  S.me=data;S.session=session;return true;
 }
 $('#f-login').onsubmit=async e=>{e.preventDefault();$('#l-err').classList.add('hidden');$('#l-btn').disabled=true;
   const {data,error}=await sb.auth.signInWithPassword({email:$('#l-email').value.trim(),password:$('#l-pass').value});$('#l-btn').disabled=false;
@@ -261,11 +279,25 @@ $('#f-login').onsubmit=async e=>{e.preventDefault();$('#l-err').classList.add('h
   if(await loadMe(data.session))showApp()};
 $('#b-out').onclick=async()=>{await sb.auth.signOut();location.reload()};
 
+function forceChange(){
+  $('#v-login').classList.remove('hidden');$('#v-app').classList.add('hidden');
+  $('#f-login').innerHTML=`<p style="font-size:12px;margin-bottom:10px"><b>Crea tu contraseña</b><br><span class="mut">Entraste con una contraseña temporal.</span></p>
+   <div class="fg"><label>Contraseña nueva (mín. 8)</label><input id="fc1" type="password" autocomplete="new-password"></div>
+   <div class="fg"><label>Repítela</label><input id="fc2" type="password" autocomplete="new-password"></div>
+   <button type="button" class="bsub" style="width:100%;justify-content:center" id="fcok">Guardar y entrar</button>`;
+  $('#fcok').onclick=async()=>{const a=$('#fc1').value,b=$('#fc2').value;if(a.length<8)return toast('Mínimo 8 caracteres','err');if(a!==b)return toast('No coinciden','err');
+    const {error}=await sb.auth.updateUser({password:a,data:{must_change:false}});if(error)return toast(error.message,'err');location.reload()};
+}
 function showApp(){
+  if(S.session?.user?.user_metadata?.must_change)return forceChange();
   $('#v-login').classList.add('hidden');$('#v-app').classList.remove('hidden');
   $('#me-line').textContent='GHC · '+(S.me.rol==='admin'?'Admin':'Compras')+' · '+myName();
   if(S.me.rol==='admin')$('#b-users').classList.remove('hidden');
   ['#q','#f-obra','#f-cli','#f-sol','#f-asg','#f-sort','#f-desde','#f-hasta','#f-urg'].forEach(s=>$(s).addEventListener(s==='#q'?'input':'change',debounce(renderList,150)));
+  S.mode='mat';$('#b-mode').onclick=()=>setMode(S.mode==='nom'?'mat':'nom');
+  $('#nq').addEventListener('input',debounce(renderNomList,150));$('#n-sem').addEventListener('change',renderNomList);$('#n-puestos').onclick=editPuestos;$('#n-trab').onclick=editTrabajadores;$('#n-fest').onclick=verFestivos;$('#n-raya').onclick=printRayaWeek;
+  loadNom();
+  sb.channel('nomina').on('postgres_changes',{event:'*',schema:'ops',table:'nom_bloque'},p=>{const b=p.new||{};if(b.estatus==='Enviada')nomAlertSoon(b.bloque_uuid);debouncedNom()}).subscribe();
   $('#b-dash').onclick=viewDashboard;$('#b-users').onclick=viewUsers;$('#b-xls').onclick=exportXls;$('#b-bell').onclick=enableBell;
   if('Notification' in window&&Notification.permission==='granted')$('#b-bell').classList.add('on');
   loadList(true);
@@ -273,6 +305,8 @@ function showApp(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){S.unread=0;document.title='Requisiciones · Compras · GHC'}});
 }
 const debouncedList=debounce(()=>loadList(),700);
+const debouncedNom=debounce(()=>loadNom(),700);
+const nomAlertSoon=debounce(async id=>{const {data}=await sb.from('v_nom_bloque').select('bloque_uuid,codigo,fuera_rango,estatus').eq('bloque_uuid',id).maybeSingle();if(data&&data.estatus==='Enviada')nomAlert(data)},1500);
 
 /* Avisos */
 function enableBell(){
@@ -315,6 +349,7 @@ function sortRows(rows){
   return rows;
 }
 function renderList(){
+  if(S.mode==='nom')return renderNomList();
   const base=applyFilters(S.list);
   $('#chips').innerHTML=FILTERS.map(([k,l,f])=>`<span class="chip ${S.filter===k?'on':''}" data-k="${k}">${l}<span class="c">${base.filter(f).length}</span></span>`).join('');
   $('#chips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.filter=c.dataset.k;renderList()});
@@ -341,16 +376,19 @@ async function openDetail(id){
   S.chDet=sb.channel('det-'+id)
    .on('postgres_changes',{event:'*',schema:'ops',table:'requisicion_item',filter:`req_uuid=eq.${id}`},rl)
    .on('postgres_changes',{event:'*',schema:'ops',table:'requisicion_cotizacion',filter:`req_uuid=eq.${id}`},rl)
+   .on('postgres_changes',{event:'INSERT',schema:'ops',table:'requisicion_cot_comentario',filter:`req_uuid=eq.${id}`},p=>{if(p.new.autor_email!==S.me.email){beep();toast('💬 Comentario de '+(p.new.autor_nombre||'el solicitante'),'ok')}rl()})
    .on('postgres_changes',{event:'INSERT',schema:'ops',table:'requisicion_evento',filter:`req_uuid=eq.${id}`},rl).subscribe();
 }
 async function loadDetail(id){
-  const [r,it,sp,ad,ev,ct]=await Promise.all([
+  const [r,it,sp,ad,ev,ct,cmt,pf]=await Promise.all([
     sb.from('v_req').select('*').eq('req_uuid',id).maybeSingle(),
     sb.from('requisicion_item').select('*,links:oc_requisicion_item(id,cantidad,oc:oc_uuid(oc_uuid,oc_number,status,proveedor_nombre_corto,total))').eq('req_uuid',id).order('partida'),
     sb.from('requisicion_rfp').select('pct,rfp_uuid,project_uuid,rfp:rfp_uuid(rfp_number,titulo),project:project_uuid(project_id,project_name)').eq('req_uuid',id),
     sb.from('requisicion_adjunto').select('*').eq('req_uuid',id).order('created_at'),
     sb.from('requisicion_evento').select('*').eq('req_uuid',id).order('created_at',{ascending:false}).limit(200),
-    sb.from('requisicion_cotizacion').select('*').eq('req_uuid',id).order('created_at')
+    sb.from('requisicion_cotizacion').select('*').eq('req_uuid',id).order('created_at'),
+    sb.from('requisicion_cot_comentario').select('*').eq('req_uuid',id).order('created_at'),
+    sb.from('requisicion').select('cot_preferida,cot_preferida_motivo,cot_preferida_por,cot_preferida_at').eq('req_uuid',id).maybeSingle()
   ]);
   if(S.selId!==id)return;
   if(!r.data){$('#R').innerHTML='<div class="empty-r"><h2>No encontrada</h2></div>';return}
@@ -359,13 +397,15 @@ async function loadDetail(id){
   const isp=ids.length?(await sb.from('requisicion_item_rfp').select('item_uuid,pct,rfp_uuid,rfp:rfp_uuid(rfp_number)').in('item_uuid',ids)).data||[]:[];
   const {data:ocf}=await sb.from('oc').select('oc_uuid,oc_number,status,proveedor_nombre_corto,total,requisition_number').ilike('requisition_number',r.data.folio);
   const linked=new Set(items.flatMap(x=>(x.links||[]).map(l=>l.oc?.oc_uuid)));
-  S.detail={q:r.data,items,split:sp.data||[],adj:ad.data||[],ev:ev.data||[],isp,cot:ct.data||[],ocSug:(ocf||[]).filter(o=>!linked.has(o.oc_uuid))};
+  const ocs=[...new Map(items.flatMap(x=>(x.links||[]).map(l=>[l.oc?.oc_uuid,l.oc]))).values()].filter(Boolean);
+  const {data:ent}=ocs.length?await sb.from('oc_entrega_info').select('*').in('oc_uuid',ocs.map(o=>o.oc_uuid)):{data:[]};
+  S.detail={q:r.data,items,split:sp.data||[],adj:ad.data||[],ev:ev.data||[],isp,cot:ct.data||[],cmt:cmt.data||[],pref:pf.data||{},ocs,ent:Object.fromEntries((ent||[]).map(e=>[e.oc_uuid,e])),ocSug:(ocf||[]).filter(o=>!linked.has(o.oc_uuid))};
   S.sel=new Set([...S.sel].filter(x=>items.some(i=>i.item_uuid===x)));
   renderDetail();
 }
 function adjThumbs(list){return list.length?`<div class="thumbs">${list.map(a=>a.mime?.startsWith('image/')?`<a class="thumb" target="_blank" href="${esc(a.url)}" title="${esc(a.nombre)}" style="background-image:url('${esc(a.url)}')"></a>`:`<a class="thumb" target="_blank" href="${esc(a.url)}" title="${esc(a.nombre)}">📄</a>`).join('')}</div>`:''}
 function renderDetail(){
-  const {q,items,split,adj,ev,isp,cot,ocSug}=S.detail;
+  const {q,items,split,adj,ev,isp,cot,ocSug,cmt,pref,ocs,ent}=S.detail;
   const addr=[q.project_address,q.project_city_state].filter(Boolean).join(', ');
   const scroll=$('#R').scrollTop;
   $('#R').innerHTML=`<div class="detail">
@@ -408,13 +448,21 @@ function renderDetail(){
    </div>
    <div class="dcard"><div class="cardt"><h3>Cotizaciones de proveedores (${cot.length})</h3><button class="abtn prim" id="c-add">＋ Agregar cotización</button></div>
     ${cot.length?`<table class="items-table"><thead><tr><th>Proveedor</th><th class="r">Monto</th><th class="r">Días entrega</th><th>Notas</th><th>Archivo</th><th></th></tr></thead><tbody>
-    ${cot.map(c=>`<tr class="${c.elegida?'sel':''}"><td><b>${esc(c.proveedor)}</b>${c.elegida?' <span class="bdg b-rec">Elegida</span>':''}<div class="mut" style="font-size:10px">${esc(c.subido_por||'')} · ${fDT(c.created_at)}</div></td>
+    ${cot.map(c=>`<tr class="${c.elegida?'sel':''} ${pref.cot_preferida===c.id?'pref':''}"><td><b>${esc(c.proveedor)}</b>${c.elegida?' <span class="bdg b-rec">Elegida</span>':''}${pref.cot_preferida===c.id?` <span class="bdg" style="background:#E0A800;color:#fff">⭐ Preferida por ${esc(pref.cot_preferida_por||'el solicitante')}</span>${pref.cot_preferida_motivo?`<div style="font-size:11px;color:#7A5C00">“${esc(pref.cot_preferida_motivo)}”</div>`:''}`:''}<div class="mut" style="font-size:10px">${esc(c.subido_por||'')} · ${fDT(c.created_at)}</div>
+     ${cmt.filter(k=>k.cot_id===c.id).map(k=>`<div class="cmt ${k.autor_email===S.me.email?'cp':''}"><b>${esc(k.autor_nombre||k.autor_email)}</b> <span class="mut" style="font-size:10px">${fDT(k.created_at)}</span><div>${esc(k.texto)}</div></div>`).join('')}
+     <div style="display:flex;gap:4px;margin-top:5px"><input data-cr="${c.id}" placeholder="Responder al solicitante…" style="padding:5px 8px;font-size:11px"><button class="abtn" data-crs="${c.id}">Enviar</button></div></td>
      <td class="r">${c.monto!=null?fMoney(c.monto)+' '+esc(c.moneda!=='MXN'?c.moneda:''):'—'}</td><td class="r">${c.dias_entrega??'—'}</td><td style="font-size:11px">${esc(c.notas||'')}</td>
      <td>${c.url?`<a href="${esc(c.url)}" target="_blank">📄 ${esc((c.nombre_archivo||'ver').slice(0,24))}</a>`:'—'}</td>
      <td style="white-space:nowrap"><button class="abtn ${c.elegida?'':'grn'}" data-pick="${c.id}">${c.elegida?'Quitar':'Elegir'}</button> <button class="abtn red" data-cdel="${c.id}">✕</button></td></tr>`).join('')}
     </tbody></table>`:'<div class="lempty">Sin cotizaciones. Agrega las de cada proveedor para compararlas aquí.</div>'}
     ${cot.filter(c=>c.monto!=null).length>1?`<div class="mut" style="padding:8px 18px;font-size:11px">Más barata: <b>${esc(cot.filter(c=>c.monto!=null).sort((a,b)=>a.monto-b.monto)[0].proveedor)}</b> · Diferencia vs. más cara: ${fMoney(Math.max(...cot.filter(c=>c.monto!=null).map(c=>c.monto))-Math.min(...cot.filter(c=>c.monto!=null).map(c=>c.monto)))}</div>`:''}
    </div>
+   ${ocs.length?`<div class="dcard"><div class="cardt"><h3>Contacto y entrega por OC (lo ve el residente)</h3></div>
+    <div class="ent-grid" style="background:var(--s2);font-size:9px;font-weight:700;text-transform:uppercase;color:var(--mut)"><span>OC</span><span>Contacto</span><span>Teléfono</span><span>Correo</span><span>Llega aprox.</span><span>Nota de entrega</span><span></span></div>
+    ${ocs.map(o=>{const e=ent[o.oc_uuid]||{};return`<div class="ent-grid" data-oc="${o.oc_uuid}"><span class="mono" style="font-size:11px"><b>${esc(o.oc_number)}</b><br><span class="mut">${esc(o.proveedor_nombre_corto||'')}</span></span>
+     <input data-k="contacto_nombre" value="${esc(e.contacto_nombre||'')}" placeholder="Nombre"><input data-k="telefono" value="${esc(e.telefono||'')}" placeholder="10 dígitos"><input data-k="correo" value="${esc(e.correo||'')}" placeholder="correo"><input type="date" data-k="fecha_estimada" value="${esc(e.fecha_estimada||'')}"><input data-k="nota" value="${esc(e.nota||'')}" placeholder="Horario, chofer, indicaciones…">
+     <span style="display:flex;flex-direction:column;gap:3px"><button class="abtn prim" data-ents="${o.oc_uuid}">${e.oc_uuid?'Guardar':'Publicar'}</button>${e.oc_uuid?'':`<button class="abtn" data-last="${o.oc_uuid}" data-prov="${esc(o.proveedor_nombre_corto||'')}" title="Usar el último contacto que Compras escribió para este proveedor">↺ Último</button>`}</span></div>`}).join('')}
+    <div class="mut" style="padding:7px 18px;font-size:10px">Solo se muestra al residente lo que escribas aquí; no se usan los datos del proveedor de la base.${ocs.some(o=>ent[o.oc_uuid])?' Última edición: '+esc(Object.values(ent).map(e=>e.actualizado_por).filter(Boolean)[0]||''):''}</div></div>`:''}
    <div class="dcard"><div class="cardt"><h3>Historial</h3></div><div class="tl">${ev.map(e=>`<div class="e">${esc(e.detalle)} <span class="mut" style="font-size:10px">· ${esc(e.usuario||'')} · ${fDT(e.created_at)}</span></div>`).join('')}</div></div>
   </div>`;
   $('#R').scrollTop=scroll;
@@ -424,6 +472,18 @@ function renderDetail(){
   $('#R').querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const o=ocSug.find(x=>x.oc_uuid===b.dataset.sug);linkOC(items.filter(x=>!x.cancelado&&x.cantidad_con_oc<x.cantidad),o)});
   $('#a-asg').onclick=assign;$('#a-urg').onclick=toggleUrg;$('#a-xls').onclick=()=>exportXls([q]);
   $('#c-add').onclick=addCot;
+  $('#R').querySelectorAll('[data-crs]').forEach(b=>b.onclick=async()=>{const inp=$('#R').querySelector(`[data-cr="${b.dataset.crs}"]`);const t=inp.value.trim();if(!t)return;
+    const {error}=await sb.from('requisicion_cot_comentario').insert({cot_id:b.dataset.crs,req_uuid:q.req_uuid,autor_email:S.me.email,autor_nombre:myName(),texto:t});if(error)return toast(error.message,'err');toast('Respuesta enviada','ok');loadDetail(q.req_uuid)});
+  $('#R').querySelectorAll('[data-last]').forEach(b=>b.onclick=async()=>{
+    const {data}=await sb.from('oc_entrega_info').select('contacto_nombre,telefono,correo,nota,oc:oc_uuid!inner(proveedor_nombre_corto)').eq('oc.proveedor_nombre_corto',b.dataset.prov).order('updated_at',{ascending:false}).limit(1);
+    if(!data||!data.length)return toast('Compras aún no ha escrito un contacto para '+b.dataset.prov,'err');
+    const row=$('#R').querySelector(`.ent-grid[data-oc="${b.dataset.last}"]`);['contacto_nombre','telefono','correo','nota'].forEach(k=>{const i=row.querySelector(`[data-k="${k}"]`);if(i&&!i.value)i.value=data[0][k]||''});
+    toast('Rellenado con el último contacto; revisa y publica','ok')});
+  $('#R').querySelectorAll('[data-ents]').forEach(b=>b.onclick=async()=>{const row=$('#R').querySelector(`.ent-grid[data-oc="${b.dataset.ents}"]`);const v={oc_uuid:b.dataset.ents,actualizado_por:myName(),updated_at:new Date().toISOString()};
+    row.querySelectorAll('[data-k]').forEach(i=>v[i.dataset.k]=i.value.trim()||null);
+    const {error}=await sb.from('oc_entrega_info').upsert(v,{onConflict:'oc_uuid'});if(error)return toast(error.message,'err');
+    await sb.from('requisicion_evento').insert({req_uuid:q.req_uuid,tipo:'entrega',detalle:'Contacto/entrega publicado para '+(ocs.find(o=>o.oc_uuid===v.oc_uuid)?.oc_number||'OC'),usuario:myName()});
+    toast('Publicado para el residente','ok');loadDetail(q.req_uuid)});
   $('#R').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>pickCot(b.dataset.pick));
   $('#R').querySelectorAll('[data-cdel]').forEach(b=>b.onclick=async()=>{if(!await ask({title:'¿Eliminar esta cotización?',ok:'Eliminar',danger:true}))return;await sb.from('requisicion_cotizacion').delete().eq('id',b.dataset.cdel);loadDetail(q.req_uuid)});
   renderActions();
@@ -618,14 +678,17 @@ function renderDashboard(){
 /* USUARIOS (admin) */
 async function viewUsers(){
   S.view='users';S.selId=null;$('#b-dash').classList.remove('on');
-  const [{data:us},{data:rs}]=await Promise.all([sb.from('usuario_app').select('*').order('nombre'),sb.from('resident').select('resident_id,full_name,email,activo').order('full_name')]);
-  S.residents=rs||[];
+  const [{data:us},{data:rs},st]=await Promise.all([sb.from('usuario_app').select('*').order('nombre'),sb.from('resident').select('resident_id,full_name,email,activo').order('full_name'),callAdmin({action:'status_all'})]);
+  S.residents=rs||[];const acc=new Set(st.con_acceso||[]);const pick=new Set();
   $('#R').innerHTML=`<div class="detail"><div class="dcard"><div class="dcard-hd"><div><div class="dcard-num">USUARIOS</div><div class="dcard-tit">Accesos a Requisiciones</div><div class="dcard-sub">“Contraseña” crea el acceso si no existe o pone una nueva.</div></div><div class="hd-r"><button class="abtn prim" id="u-new">＋ Nuevo usuario</button></div></div>
+   <div class="selbar" id="u-bulk"></div>
    <div style="padding:10px 18px;border-bottom:1px solid var(--bdr)"><div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="uq" placeholder="Buscar"></div></div>
    <div id="uw"></div></div></div>`;
   const draw=()=>{const q=$('#uq').value.toLowerCase();
-    $('#uw').innerHTML=`<table class="items-table"><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Residente ligado</th><th>Activo</th><th></th></tr></thead><tbody>${(us||[]).filter(u=>!q||(u.nombre+' '+u.email).toLowerCase().includes(q)).map(u=>`<tr>
+    $('#uw').innerHTML=`<table class="items-table"><thead><tr><th style="width:28px"></th><th>Nombre</th><th>Correo</th><th>Acceso</th><th>Rol</th><th>Residente ligado</th><th>Activo</th><th></th></tr></thead><tbody>${(us||[]).filter(u=>!q||(u.nombre+' '+u.email).toLowerCase().includes(q)).map(u=>`<tr class="${pick.has(u.email)?'sel':''}">
+     <td>${acc.has(u.email)?'':`<input type="checkbox" data-pick="${esc(u.email)}" ${pick.has(u.email)?'checked':''}>`}</td>
      <td>${esc(u.nombre||'')}</td><td class="mono" style="font-size:11px">${esc(u.email)}</td>
+     <td>${acc.has(u.email)?'<span class="bdg st-Pagado">✓ Tiene acceso</span>':'<span class="bdg st-Pendiente">Sin acceso</span>'}</td>
      <td><select data-rol="${esc(u.email)}" style="width:auto">${['residente','compras','admin'].map(r=>`<option ${u.rol===r?'selected':''}>${r}</option>`).join('')}</select></td>
      <td style="font-size:11px">${esc(S.residents.find(r=>r.resident_id===u.resident_id)?.full_name||'—')}</td>
      <td><input type="checkbox" data-act="${esc(u.email)}" ${u.activo?'checked':''}></td>
@@ -633,6 +696,17 @@ async function viewUsers(){
     $('#uw').querySelectorAll('[data-rol]').forEach(s=>s.onchange=async()=>{const {error}=await sb.from('usuario_app').update({rol:s.value}).eq('email',s.dataset.rol);toast(error?error.message:'Rol actualizado',error?'err':'ok')});
     $('#uw').querySelectorAll('[data-act]').forEach(c=>c.onchange=async()=>{const {error}=await sb.from('usuario_app').update({activo:c.checked}).eq('email',c.dataset.act);toast(error?error.message:'Actualizado',error?'err':'ok')});
     $('#uw').querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>setPassword(b.dataset.pw));
+    $('#uw').querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{c.checked?pick.add(c.dataset.pick):pick.delete(c.dataset.pick);c.closest('tr').classList.toggle('sel',c.checked);bulkBar()});
+    bulkBar();
+  };
+  const sinAcceso=()=>(us||[]).filter(u=>u.activo&&!acc.has(u.email));
+  const bulkBar=()=>{const n=pick.size,s=sinAcceso().length;
+    $('#u-bulk').innerHTML=`<b>${s} usuario(s) activos sin acceso</b>
+     <button class="abtn" id="ub-all" ${s?'':'disabled'}>Seleccionar todos sin acceso</button>
+     <button class="abtn prim" id="ub-go" ${n?'':'disabled'}>🔑 Crear acceso a ${n} seleccionado(s)</button>
+     <span class="mut" style="margin-left:auto;font-size:10px">Contraseña temporal: cada quien pone la suya al entrar</span>`;
+    $('#ub-all').onclick=()=>{sinAcceso().forEach(u=>pick.add(u.email));draw()};
+    $('#ub-go').onclick=()=>bulkCreate([...pick],()=>viewUsers());
   };
   $('#uq').oninput=draw;draw();
   $('#u-new').onclick=()=>modal(`<div class="modal-title">Nuevo usuario</div><div class="modal-sub">Se crea su acceso con la contraseña que indiques.</div>
@@ -657,8 +731,24 @@ async function callAdmin(body){
   if(error){let msg=error.message;try{msg=(await error.context.json()).error||msg}catch(e){}return{error:msg}}
   return data;
 }
+function bulkCreate(emails,done){
+  modal(`<div class="modal-title">Crear acceso a ${emails.length} usuario(s)</div>
+   <div class="modal-sub">Escribe una contraseña temporal. Todos entran con ella la primera vez y la app les pide cambiarla de inmediato. Compártela por un medio privado.</div>
+   <div class="fg"><label>Contraseña temporal (mín. 8)</label><input id="bp" autocomplete="new-password"></div>
+   <div class="mut" style="font-size:11px;max-height:120px;overflow:auto;font-family:var(--mono)">${emails.map(esc).join('<br>')}</div>
+   <div class="modal-footer"><button class="bcancel" id="bx">Cancelar</button><button class="bsub" id="bok">Crear accesos</button></div>`,b=>{
+    b.querySelector('#bx').onclick=()=>b.remove();
+    b.querySelector('#bok').onclick=async()=>{const pw=b.querySelector('#bp').value;if(pw.length<8)return toast('Mínimo 8 caracteres','err');
+      const btn=b.querySelector('#bok');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Creando…';
+      const r=await callAdmin({action:'bulk_create',emails,password:pw});
+      if(r.error){btn.disabled=false;btn.textContent='Crear accesos';return toast(r.error,'err')}
+      const ok=r.resultados.filter(x=>x.ok&&!x.omitido).length,bad=r.resultados.filter(x=>!x.ok);
+      b.remove();toast(`${ok} acceso(s) creados${bad.length?' · '+bad.length+' con error: '+bad.map(x=>x.email).join(', '):''}`,bad.length?'err':'ok');done&&done();
+    };
+  });
+}
 function setPassword(email){
-  modal(`<div class="modal-title">Contraseña de ${esc(email)}</div><div class="modal-sub">Si aún no tiene acceso, se le crea.</div><div class="fg"><label>Nueva contraseña (mín. 8)</label><input id="pp" autocomplete="new-password"></div>
+  modal(`<div class="modal-title">Contraseña de ${esc(email)}</div><div class="modal-sub">Si aún no tiene acceso, se le crea. Es temporal: la app le pedirá cambiarla al entrar.</div><div class="fg"><label>Nueva contraseña (mín. 8)</label><input id="pp" autocomplete="new-password"></div>
    <div class="modal-footer"><button class="bcancel" id="px">Cancelar</button><button class="bsub" id="pok">Guardar</button></div>`,b=>{
     b.querySelector('#px').onclick=()=>b.remove();
     b.querySelector('#pok').onclick=async()=>{const pw=b.querySelector('#pp').value;if(pw.length<8)return toast('Mínimo 8 caracteres','err');
@@ -667,7 +757,8 @@ function setPassword(email){
 }
 
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.me)location.reload()});
-boot();
+document.addEventListener('DOMContentLoaded',boot);
 </script>
+<script src="comp-nomina.js?v=33"></script>
 </body>
 </html>
