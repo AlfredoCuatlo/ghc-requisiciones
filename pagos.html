@@ -651,7 +651,8 @@ async function pagosGate(){
     .subscribe();
 
   // Auto-refresh cada 60 segundos
-  setInterval(() => refreshOCs(true), 60000);
+  // v5.2: antes se recargaban todas las OCs cada minuto; ahora el tiempo real mantiene la lista y se refresca completo cada 10 min solo si la pestaña está visible
+  setInterval(() => { if (!document.hidden && !(window.frameElement && window.frameElement.style.visibility === 'hidden')) refreshOCs(true); }, 600000);
 })();
 
 // ── REFRESH OCs (reutilizable) ──

@@ -9,8 +9,7 @@
 if(window.top===window)location.replace('index.html#oc');else document.documentElement.classList.add('emb');</script>
 <style>html.emb .blogo{display:none!important}html.emb .brand>div{border-left:none!important;padding-left:0!important}html.emb .appnav{display:none!important}html.emb #mseg [data-m=fot]{display:none!important}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js">
-</script>
+
 <style>
 /* === VARIABLES BASE (GHC azul) === */
 :root{
@@ -3110,7 +3109,7 @@ async function enviarPruebaEmail(){
 // Generar PDF de la OC actual usando html2pdf, devolver como base64
 async function _generarPDFdeOC(){
   if(!cur)throw new Error('No hay OC seleccionada');
-  if(typeof html2pdf === 'undefined')throw new Error('Falta cargar html2pdf.js (recarga la página)');
+  if(typeof html2pdf === 'undefined')await new Promise((ok,ko)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';t.onload=ok;t.onerror=()=>ko(new Error('No se pudo cargar el generador de PDF; revisa tu conexión'));document.head.appendChild(t)});
   // Re-generar el contenido de impresión (igual que imprimirOC pero sin window.print)
   imprimirOC(true); // true = solo generar HTML, no imprimir
   const el = document.getElementById('oc-print');

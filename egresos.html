@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Control de egresos · GHC</title>
+<link rel="icon" type="image/png" href="ghc-icon.png">
+<script>try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-compras-auth')||localStorage.getItem('ghc-req-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}
+if(window.top===window)location.replace('index.html#egresos');else document.documentElement.classList.add('emb');</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+<style>
+html{-webkit-text-size-adjust:100%}
+body{margin:0}
+[hidden]{display:none!important}
+/* Layout: control-room column — selector rail on top, report reads summary → time → where the money goes → line items. */
+:root{
+  --bg:#F5F4F0; --surface:#FFFFFF; --sunk:#F0EFE9; --ink:#18170E; --muted:#6A6760; --line:#D8D5CC; --line-soft:#E5E3DB;
+  --accent:#1B4F72; --accent-soft:#EAF2F8; --commit:#B8873A; --commit-soft:#F6EBD6;
+  --good:#1A5C38; --good-soft:#E8F5EE; --warn:#7A4F00; --warn-soft:#FEF3DC; --crit:#991B1B; --crit-soft:#FEE2E2;
+  --focus:#1B4F72;
+  --f-display:"Sora",system-ui,sans-serif;
+  --f-body:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Fira Code",ui-monospace,Menlo,monospace;
+  --r:9px;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.005em}
+h1{font-size:26px;font-weight:700}
+h2{font-size:17px;font-weight:700}
+h3{font-size:13px;font-weight:600;font-family:var(--f-body)}
+.num,td.n,th.n{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--f-mono);font-size:12.5px}
+.muted{color:var(--muted)}
+.eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:7px 12px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{padding:4px 9px;font-size:12.5px}
+.link{background:none;border:0;padding:0;color:var(--accent);font-weight:500;text-decoration:underline;text-underline-offset:2px}
+
+/* Header */
+.app-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
+html.emb #btn-logout,html.emb .who-sep{display:none!important}html.emb #lg-form{display:none!important}
+h1{font-size:20px!important}.panel,.section,.kpi,.fbar{border-radius:12px}.btn{border-radius:8px}
+.seg button[aria-pressed="true"]{background:var(--accent)!important;color:#fff!important}
+.app-head .sub{color:var(--muted);margin-top:2px}
+.src{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12.5px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.dot.ok{background:var(--good)} .dot.bad{background:var(--crit)} .dot.wait{background:var(--warn)}
+
+.banner{border:1px solid var(--line);border-left:4px solid var(--warn);background:var(--surface);padding:12px 14px;border-radius:var(--r);display:flex;flex-direction:column;gap:6px}
+.banner.crit{border-left-color:var(--crit)}
+.banner p{margin:0;max-width:75ch}
+
+.login{display:flex;justify-content:center;padding-block:24px}
+.login-card{width:100%;max-width:420px;gap:12px}
+body:has(#app[hidden]) .app-only{display:none}
+/* Picker */
+.picker{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px}
+@media (max-width:860px){.picker{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.filters-row{display:flex;gap:8px;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 150px}
+.field label{font-size:11.5px;color:var(--muted);font-weight:500}
+.field input,.field select{border:1px solid var(--line);background:var(--sunk);border-radius:var(--r);padding:7px 9px;min-width:0;width:100%}
+.plist{max-height:330px;overflow:auto;border:1px solid var(--line-soft);border-radius:var(--r)}
+.pitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 11px;border:0;border-bottom:1px solid var(--line-soft);background:none;text-align:left;width:100%}
+.pitem:last-child{border-bottom:0}
+.pitem:hover{background:var(--sunk)}
+.pitem[aria-pressed="true"]{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.pitem .pname{font-weight:600;overflow-wrap:anywhere}
+.pitem .pmeta{grid-column:1/-1;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.pitem .pamt{font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.rlist{display:flex;flex-direction:column;gap:6px;max-height:330px;overflow:auto}
+.ritem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:9px 10px;border:1px solid var(--line-soft);border-radius:var(--r);cursor:pointer}
+.ritem:hover{border-color:var(--line)}
+.ritem.on{border-color:var(--accent);background:var(--accent-soft)}
+.ritem input{margin-top:3px;accent-color:var(--accent)}
+.ritem .rt{font-weight:600;overflow-wrap:anywhere}
+.ritem .rn{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.ritem .ramt{text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px;white-space:nowrap}
+.pick-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line-soft);padding-top:10px}
+.empty{color:var(--muted);padding:18px 6px;text-align:center}
+
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+.pill.ok{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.crit{background:var(--crit-soft);color:var(--crit)}
+.pill.mut{background:var(--sunk);color:var(--muted);border-color:var(--line)}
+.pill.acc{background:var(--accent-soft);color:var(--accent)}
+
+/* Report */
+#report{display:flex;flex-direction:column;gap:18px}
+.rep-head{display:flex;flex-direction:column;gap:8px}
+.rep-title{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-radius:4px;padding:2px 7px;background:var(--surface)}
+.fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.fbar .field{flex:1 1 130px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--surface);padding:6px 10px;font-size:12.5px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.active-filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 13px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi .kv{font-family:var(--f-mono);font-weight:600;font-size:23px;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi .ks{font-size:12px;color:var(--muted)}
+.kpi.crit .kv{color:var(--crit)} .kpi.warn .kv{color:var(--warn)} .kpi.good .kv{color:var(--good)}
+.meter{height:6px;background:var(--line-soft);border-radius:3px;overflow:hidden;display:flex}
+.meter i{display:block;height:100%}
+
+.section{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.sec-head p{margin:2px 0 0;color:var(--muted);max-width:70ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+
+.alerts{display:flex;flex-direction:column;gap:0}
+.alert{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line-soft);align-items:start}
+.alert:last-child{border-bottom:0}
+.alert .sev{align-self:stretch;border-radius:2px;background:var(--muted)}
+.alert.crit .sev{background:var(--crit)} .alert.warn .sev{background:var(--warn)} .alert.info .sev{background:var(--accent)}
+.alert .at{font-weight:600}
+.alert .ad{color:var(--muted);font-size:12.5px;max-width:80ch}
+.alert .aamt{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.alert .acts{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.alert.none{grid-template-columns:4px minmax(0,1fr)}
+.alert.none .sev{background:var(--good)}
+
+.chart-wrap{position:relative;overflow-x:auto;overflow-y:hidden}
+.chart-wrap svg{display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:11px;height:11px;border-radius:2px;display:inline-block}
+.sw.c{background:var(--commit)} .sw.p{background:var(--accent)} .sw.s{background:var(--commit-soft);border:1px solid var(--commit)}
+svg text{font-family:var(--f-body);font-size:11px;fill:var(--muted)}
+svg .grid{stroke:var(--line-soft);stroke-width:1}
+svg .axis{stroke:var(--line);stroke-width:1}
+svg .bc{fill:var(--commit)} svg .bp{fill:var(--accent)}
+svg .lc{stroke:var(--commit);fill:none;stroke-width:2.2}
+svg .lp{stroke:var(--accent);fill:none;stroke-width:2.2}
+svg .gap{fill:var(--commit);opacity:.14}
+svg .hov{fill:transparent}
+svg .hov:hover,svg .hov.on{fill:var(--ink);opacity:.05}
+svg .today{stroke:var(--muted);stroke-dasharray:3 3}
+svg .lbl-strong{fill:var(--ink);font-weight:600}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);padding:8px 10px;border-radius:5px;font-size:12px;line-height:1.4;z-index:5;min-width:170px;font-variant-numeric:tabular-nums}
+.tip b{font-weight:600}
+.tip .r{display:flex;justify-content:space-between;gap:12px}
+
+.hbars{display:flex;flex-direction:column;gap:9px}
+.hb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}
+.hb .hl{font-weight:500;overflow-wrap:anywhere}
+.hb .hv{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.hb .track{grid-column:1/-1;height:12px;background:var(--line-soft);border-radius:3px;display:flex;overflow:hidden}
+.hb .track i{display:block;height:100%}
+.hb .hs{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.hb.clk{cursor:pointer;border-radius:4px}
+.hb.clk:hover .hl{text-decoration:underline}
+i.pp{background:var(--accent)} i.ss{background:var(--commit)} i.np{background:repeating-linear-gradient(135deg,var(--commit-soft) 0 4px,var(--line-soft) 4px 8px)}
+i.v1{background:var(--crit)} i.v2{background:var(--warn)} i.v3{background:var(--commit)} i.v4{background:var(--accent)} i.v5{background:var(--muted)}
+
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line-soft);border-radius:var(--r)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:top}
+th{font-size:11.5px;font-weight:600;color:var(--muted);background:var(--sunk);white-space:nowrap;position:sticky;top:0}
+th.sort{cursor:pointer;user-select:none}
+th.sort:hover{color:var(--ink)}
+th.n,td.n{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:600;background:var(--sunk)}
+tbody tr.row{cursor:pointer}
+tbody tr.row:hover td{background:var(--sunk)}
+tr.det td{background:var(--sunk);padding:10px 14px}
+.det-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 18px;font-size:12.5px}
+.det-grid div span{display:block;color:var(--muted);font-size:11.5px}
+.desc{max-width:42ch;overflow-wrap:anywhere}
+.share{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.share i{display:block;height:6px;background:var(--accent);border-radius:2px;opacity:.7}
+.flags{display:flex;gap:4px;flex-wrap:wrap}
+.tbl-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.loading{display:flex;align-items:center;gap:10px;color:var(--muted);padding:14px 2px}
+.spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.note{font-size:12px;color:var(--muted);max-width:90ch}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--surface);padding:9px 14px;border-radius:6px;font-size:13px;z-index:20}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app-head">
+    <div>
+      <div class="eyebrow">GHC Soluciones · Solo administradores</div>
+      <h1>Control de egresos de obra</h1>
+      <div class="sub">Elige tu proyecto y uno o varios RFPs para ver en qué se va el dinero, qué falta pagar y qué revisar.</div>
+    </div>
+    <div class="src">
+      <span class="app-only"><span class="dot wait" id="src-dot"></span> <span id="src-txt">Conectando con la base GHC…</span></span>
+      <button class="btn small app-only" id="btn-refresh" type="button" disabled>Actualizar datos</button>
+      <span class="app-only"><span class="who-sep">·</span> <b id="who"></b> <button class="link" id="btn-logout" type="button">Salir</button></span>
+    </div>
+  </header>
+
+  <section id="login" class="login" aria-label="Acceso">
+    <form id="lg-form" class="panel login-card" autocomplete="on">
+      <h2>Entrar</h2>
+      <p class="muted" style="margin:0">Usa tu correo de residente y el código personal que te dio administración.</p>
+      <div class="field"><label for="lg-email">Correo</label><input id="lg-email" type="email" required autocomplete="username" placeholder="nombre.apellido@ghcmx.com"></div>
+      <div class="field"><label for="lg-code">Código de acceso</label><input id="lg-code" type="password" required autocomplete="current-password" placeholder="XXXXX-XXXXX" style="font-family:var(--f-mono);letter-spacing:.06em"></div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="lg-rem"> Recordarme en este equipo</label>
+      <div id="lg-err" class="banner crit" hidden></div>
+      <button class="btn primary" id="lg-btn" type="submit">Entrar</button>
+      <p class="note" style="margin:0">¿No tienes código o lo perdiste? Pídelo a administración; se puede reponer sin afectar a los demás.</p>
+    </form>
+  </section>
+
+  <div id="app" hidden style="display:flex;flex-direction:column;gap:18px">
+  <div id="conn-msg" hidden></div>
+
+  <section class="picker" aria-label="Selección de proyecto y RFPs">
+    <div class="panel">
+      <div class="panel-head"><h2>1 · Proyecto</h2><span class="muted" id="p-count"></span></div>
+      <div class="filters-row">
+        <div class="field"><label for="f-res">Residente</label><select id="f-res"><option value="">Todos</option></select></div>
+        <div class="field"><label for="f-pst">Estado del proyecto</label><select id="f-pst"><option value="">Todos</option><option>En construcción</option><option>Por iniciar</option><option>Terminado</option></select></div>
+      </div>
+      <div class="field"><label for="p-search">Buscar por clave, nombre, cliente o RFP</label><input id="p-search" type="search" placeholder="Ej. PY-26-0201, Naturasol, Vaquerillos" autocomplete="off"></div>
+      <div class="plist" id="p-list" role="list"><div class="loading"><span class="spin"></span>Cargando proyectos…</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>2 · RFPs</h2><button class="link" id="btn-all" type="button" hidden>Seleccionar todos</button></div>
+      <div class="rlist" id="r-list"><div class="empty">Elige un proyecto para ver sus RFPs.</div></div>
+      <div class="pick-foot">
+        <span class="muted" id="sel-sum">Sin RFPs seleccionados</span>
+        <button class="btn primary" id="btn-go" type="button" disabled>Ver reporte</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="rep-loading" hidden><div class="loading"><span class="spin"></span>Consultando órdenes de compra y pagos…</div></div>
+
+  <section id="report" hidden aria-live="polite">
+    <div class="rep-head">
+      <div class="rep-title">
+        <div>
+          <div class="eyebrow" id="rep-eyebrow"></div>
+          <h2 id="rep-title" style="font-size:22px"></h2>
+        </div>
+        <div class="filters-row">
+          <button class="btn small" id="btn-csv" type="button">Descargar OCs (CSV)</button>
+        </div>
+      </div>
+      <div class="chips" id="rep-chips"></div>
+    </div>
+
+    <div class="fbar" role="group" aria-label="Filtros del reporte">
+      <div class="field" style="flex:2 1 260px">
+        <label>Estatus de OC</label>
+        <div class="seg" id="f-status">
+          <button type="button" data-s="Pagado" aria-pressed="true">Pagado</button>
+          <button type="button" data-s="Por pagar" aria-pressed="true">Por pagar</button>
+          <button type="button" data-s="Parcialmente pagada" aria-pressed="true">Parcial</button>
+          <button type="button" data-s="Borrador" aria-pressed="true">Borrador</button>
+          <button type="button" data-s="Cancelado" aria-pressed="false">Canceladas</button>
+        </div>
+      </div>
+      <div class="field"><label for="f-tipo">Tipo de compra</label><select id="f-tipo"><option value="">Todos</option></select></div>
+      <div class="field"><label for="f-prov">Proveedor</label><select id="f-prov"><option value="">Todos</option></select></div>
+      <div class="field"><label for="f-from">OC desde</label><input id="f-from" type="date"></div>
+      <div class="field"><label for="f-to">OC hasta</label><input id="f-to" type="date"></div>
+      <button class="btn small" id="btn-clear" type="button">Quitar filtros</button>
+    </div>
+    <div class="active-filter" id="alert-filter" hidden></div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="section">
+      <div class="sec-head"><div><h2>Qué revisar</h2><p>Revisiones automáticas sobre las OCs filtradas. Toca “Ver OCs” para filtrar el detalle.</p></div></div>
+      <div class="alerts" id="alerts"></div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head">
+        <div><h2>Egresos en el tiempo</h2><p id="tl-lead"></p></div>
+        <div class="filters-row">
+          <div class="seg" id="tl-gran"><button type="button" data-g="w" aria-pressed="true">Semanal</button><button type="button" data-g="m" aria-pressed="false">Mensual</button></div>
+          <div class="seg" id="tl-mode"><button type="button" data-m="bar" aria-pressed="true">Por periodo</button><button type="button" data-m="cum" aria-pressed="false">Acumulado</button></div>
+        </div>
+      </div>
+      <div class="legend" id="tl-legend"></div>
+      <div class="chart-wrap" id="tl-chart"></div>
+      <div class="tbl-wrap" style="max-height:420px;overflow:auto"><table id="tl-table"></table></div>
+      <div class="note">Comprometido se cuenta en la fecha de emisión de la OC; pagado en la fecha en que se aplicó cada pago. Montos en MXN con IVA.</div>
+    </div>
+
+    <div class="two">
+      <div class="section">
+        <div class="sec-head"><div><h2>Saldo por vencimiento</h2><p>Saldo por pagar según la fecha de pago programada en cada OC.</p></div></div>
+        <div class="hbars" id="aging"></div>
+      </div>
+      <div class="section">
+        <div class="sec-head"><div><h2>Por tipo de compra</h2><p>Pagado y saldo por tipo. Toca un tipo para filtrar.</p></div></div>
+        <div class="legend"><span><i class="sw p"></i>Pagado</span><span><i class="sw c"></i>Saldo programado</span><span><i class="sw s"></i>Sin programar</span></div>
+        <div class="hbars" id="tipos"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><div><h2>Proveedores</h2><p>Toca un proveedor para filtrar todo el reporte.</p></div></div>
+      <div class="tbl-wrap"><table id="prov-table"></table></div>
+    </div>
+
+    <div class="section" id="rfp-sec">
+      <div class="sec-head"><div><h2>Costo contra venta por RFP</h2><p>Compara el costo comprometido en OCs (sin IVA) contra el monto del RFP (sin IVA). El margen es estimado: solo incluye costos con OC.</p></div></div>
+      <div class="tbl-wrap"><table id="rfp-table"></table></div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head">
+        <div><h2>Detalle de órdenes de compra</h2><p>Toca una fila para ver sus pagos y datos completos.</p></div>
+        <div class="field" style="flex:0 1 260px"><label for="oc-q">Buscar OC, proveedor o descripción</label><input id="oc-q" type="search" autocomplete="off"></div>
+      </div>
+      <div class="tbl-wrap"><table id="oc-table"></table></div>
+      <div class="tbl-foot"><span id="oc-count"></span><button class="btn small" id="oc-more" type="button" hidden>Mostrar 50 más</button></div>
+    </div>
+
+    <div class="note" id="rep-foot"></div>
+  </section>
+</div>
+</div>
+
+<script>
+(() => {
+const SB_URL = "https://fssbqencxpmmjmxgnmpe.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzc2JxZW5jeHBtbWpteGdubXBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ2NzM5NzUsImV4cCI6MjA3MDI0OTk3NX0.fsWpdmHPaKYn8P767fo5rqPHkBsQbDjplXs2xbGg9MY";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sq = s => String(s).replace(/'/g, "''");
+const MXN = new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"});
+const MXN0 = new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN",maximumFractionDigits:0});
+const money = v => MXN.format(v || 0);
+const money0 = v => MXN0.format(v || 0);
+const compact = v => { const a = Math.abs(v); if (a >= 1e6) return "$" + (v/1e6).toLocaleString("es-MX",{maximumFractionDigits:2}) + " M"; if (a >= 1e3) return "$" + (v/1e3).toLocaleString("es-MX",{maximumFractionDigits:1}) + " k"; return "$" + Math.round(v).toLocaleString("es-MX"); };
+const pct = (v, d=1) => isFinite(v) ? (v*100).toLocaleString("es-MX",{maximumFractionDigits:d,minimumFractionDigits:d}) + " %" : "—";
+const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const pd = s => s ? new Date(String(s).slice(0,10) + "T12:00:00") : null;
+const fdate = s => { const d = pd(s); return d ? d.getDate() + " " + MES[d.getMonth()] + " " + String(d.getFullYear()).slice(2) : "—"; };
+const TODAY = iso(new Date());
+const days = (a, b) => Math.round((pd(b) - pd(a)) / 864e5);
+const weekKey = s => { const d = pd(s); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return iso(d); };
+const monthKey = s => String(s).slice(0,7);
+const normTipo = t => { const s = String(t || "Sin tipo").replace(/_/g," ").replace(/\s+/g," ").trim().toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+
+let CAT = null;             // {p:[], r:[]}
+let SEL = { pid: null, rfps: new Set() };
+let DATA = null;            // {ocs:[], pays:[], rfs:[]}
+const F = { status: new Set(["Pagado","Por pagar","Parcialmente pagada","Borrador"]), tipo: "", prov: "", from: "", to: "", q: "", alert: null };
+let TL = { g: "w", m: "bar" };
+let OC_SORT = { k: "date", dir: -1 }, OC_LIMIT = 50, OPEN = new Set();
+
+/* ---------- Supabase RPC (independiente) ---------- */
+const AUTH = { email: "", code: "", nombre: "" };
+class ApiError extends Error { constructor(code, msg, extra) { super(msg || code); this.code = code; this.extra = extra; } }
+const SBC = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "ghc-auth" } });
+async function rpc(fn, args) {
+  let r;
+  try {
+    const { data: { session } } = await SBC.auth.getSession();
+    const tok = session ? session.access_token : SB_KEY;
+    r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { "apikey": SB_KEY, "Authorization": "Bearer " + tok, "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(Object.assign({ p_email: AUTH.email, p_code: AUTH.code }, args || {})) });
+  } catch (e) { throw new ApiError("red", "No hay conexión con el servidor."); }
+  let body = null; try { body = await r.json(); } catch {}
+  if (!r.ok) throw new ApiError("http", (body && (body.message || body.hint)) || ("Error " + r.status));
+  if (!body || body.ok !== true) throw new ApiError((body && body.error) || "desconocido", "", body);
+  return body;
+}
+function connError(e, retryFn) {
+  const code = e && e.code;
+  if ((code === "credenciales" || code === "bloqueado") && !document.documentElement.classList.contains("emb")) { logout(code === "bloqueado" ? "Demasiados intentos. Tu acceso está bloqueado 15 minutos." : "Tu código ya no es válido. Vuelve a entrar."); return; }
+  const box = $("#conn-msg"); box.hidden = false; box.className = "banner crit";
+  const title = code === "red" ? "Sin conexión" : "No se pudieron leer los datos";
+  const body = code === "red" ? "Revisa tu conexión a internet y toca Reintentar." : (e && e.message ? String(e.message).slice(0, 300) : "Error desconocido.");
+  box.innerHTML = `<b>${esc(title)}</b><p>${esc(body)}</p><div><button class="btn small" type="button" id="conn-retry">Reintentar</button></div>`;
+  $("#conn-retry").onclick = () => { box.hidden = true; retryFn && retryFn(); };
+  setSrc("bad", title);
+}
+function setSrc(state, txt) { $("#src-dot").className = "dot " + state; $("#src-txt").textContent = txt; }
+
+/* ---------- Catalog ---------- */
+async function loadCatalog(refresh) {
+  setSrc("wait", "Leyendo proyectos…");
+  $("#btn-refresh").disabled = true;
+  try {
+    const res = await rpc("egresos_catalogo");
+    const j = res.data;
+    CAT = { p: j.p || [], r: j.r || [], ts: j.ts };
+    CAT.byP = new Map(); CAT.p.forEach(p => CAT.byP.set(p[0], { p, rfps: [], tot: 0, n: 0, res: new Set(p[3] ? [p[3]] : []) }));
+    CAT.r.forEach(r => {
+      let e = CAT.byP.get(r[0]);
+      if (!e) { e = { p: [r[0], r[0], "", "", "", null, null], rfps: [], tot: 0, n: 0, res: new Set() }; CAT.byP.set(r[0], e); CAT.p.push(e.p); }
+      e.rfps.push(r); e.tot += +r[4] || 0; e.n += +r[3] || 0;
+      if (r[6]) r[6].split(" | ").forEach(x => x && e.res.add(x));
+    });
+    const residents = new Set(); CAT.byP.forEach(e => e.res.forEach(x => residents.add(x)));
+    const fr = $("#f-res"), keep = fr.value || (store.get("egr.res") || "");
+    fr.innerHTML = `<option value="">Todos</option>` + [...residents].sort((a,b)=>a.localeCompare(b,"es")).map(x => `<option>${esc(x)}</option>`).join("");
+    if ([...residents].includes(keep)) fr.value = keep;
+    setSrc("ok", "Base GHC en vivo · " + new Date(CAT.ts).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"}));
+    $("#conn-msg").hidden = true;
+    renderProjects();
+    const last = store.get("egr.sel");
+    if (!SEL.pid && last && CAT.byP.has(last.pid)) { selectProject(last.pid, last.rfps); }
+    else if (SEL.pid) { renderRfps(); }
+  } catch (e) { $("#p-list").innerHTML = `<div class="empty">Sin datos todavía.</div>`; connError(e, () => loadCatalog(refresh)); }
+  finally { $("#btn-refresh").disabled = false; }
+}
+
+function renderProjects() {
+  if (!CAT) return;
+  const q = $("#p-search").value.trim().toLowerCase(), res = $("#f-res").value, st = $("#f-pst").value;
+  const list = [];
+  CAT.byP.forEach(e => {
+    const p = e.p;
+    if (res && !e.res.has(res)) return;
+    if (st && p[4] !== st) return;
+    if (q) { const hay = (p[0] + " " + p[1] + " " + (p[2]||"") + " " + e.rfps.map(r => r[1] + " " + (r[2]||"")).join(" ")).toLowerCase(); if (!q.split(/\s+/).every(w => hay.includes(w))) return; }
+    list.push(e);
+  });
+  list.sort((a,b) => (b.p[0] > a.p[0] ? 1 : -1));
+  $("#p-count").textContent = list.length + " de " + CAT.byP.size;
+  const box = $("#p-list");
+  if (!list.length) { box.innerHTML = `<div class="empty">Ningún proyecto coincide. Prueba con otra palabra o quita el filtro de residente.</div>`; return; }
+  box.innerHTML = list.slice(0, 120).map(e => {
+    const p = e.p, stc = p[4] === "En construcción" ? "acc" : p[4] === "Terminado" ? "mut" : "warn";
+    return `<button type="button" class="pitem" role="listitem" data-pid="${esc(p[0])}" aria-pressed="${SEL.pid === p[0]}">
+      <span class="pname">${esc(p[1])}</span><span class="pamt">${compact(e.tot)}</span>
+      <span class="pmeta"><span class="mono">${esc(p[0])}</span> · ${esc(p[2] || "Sin cliente")} · ${e.rfps.length} RFP · ${e.n} OCs ${p[4] ? `· <span class="pill ${stc}">${esc(p[4])}</span>` : ""}${p[3] ? ` · ${esc(p[3])}` : ""}</span></button>`;
+  }).join("") + (list.length > 120 ? `<div class="empty">Mostrando 120 de ${list.length}. Escribe para acotar la búsqueda.</div>` : "");
+}
+function rfpStatusPill(s) { if (!s) return `<span class="pill mut">Sin RFP registrado</span>`; const c = s === "Aprobada" ? "ok" : s === "Cancelada" ? "crit" : "warn"; return `<span class="pill ${c}">${esc(s)}</span>`; }
+function selectProject(pid, rfps) {
+  SEL.pid = pid; SEL.rfps = new Set();
+  const e = CAT.byP.get(pid);
+  const avail = new Set(e.rfps.map(r => r[1]));
+  (rfps || []).forEach(r => avail.has(r) && SEL.rfps.add(r));
+  if (!SEL.rfps.size && e.rfps.length === 1) SEL.rfps.add(e.rfps[0][1]);
+  document.querySelectorAll(".pitem").forEach(b => b.setAttribute("aria-pressed", b.dataset.pid === pid));
+  renderRfps();
+}
+function renderRfps() {
+  const e = CAT.byP.get(SEL.pid); const box = $("#r-list");
+  if (!e) { box.innerHTML = `<div class="empty">Elige un proyecto para ver sus RFPs.</div>`; return; }
+  const rf = [...e.rfps].sort((a,b) => (b[4]||0) - (a[4]||0));
+  $("#btn-all").hidden = rf.length < 2;
+  box.innerHTML = rf.length ? rf.map(r => `<label class="ritem ${SEL.rfps.has(r[1]) ? "on" : ""}">
+    <input type="checkbox" value="${esc(r[1])}" ${SEL.rfps.has(r[1]) ? "checked" : ""}>
+    <span><span class="rt">${esc(r[2] || r[1])}</span><br><span class="rn">${esc(r[1])}</span> ${rfpStatusPill(r[7])}</span>
+    <span class="ramt">${money0(r[4])}<br><span class="muted">${r[3]} OCs${r[8] ? " · venta " + compact(r[8]) : ""}</span></span></label>`).join("")
+    : `<div class="empty">Este proyecto no tiene RFPs ni OCs registradas.</div>`;
+  updateSelSum();
+}
+function updateSelSum() {
+  const e = CAT && CAT.byP.get(SEL.pid); const n = SEL.rfps.size;
+  if (!e || !n) { $("#sel-sum").textContent = "Sin RFPs seleccionados"; $("#btn-go").disabled = true; return; }
+  const tot = e.rfps.filter(r => SEL.rfps.has(r[1])).reduce((s,r) => s + (+r[4]||0), 0);
+  $("#sel-sum").textContent = `${n} RFP${n>1?"s":""} · ${money0(tot)} comprometido`;
+  $("#btn-go").disabled = false;
+}
+
+/* ---------- Detail ---------- */
+async function loadDetail(refresh) {
+  if (!SEL.pid || !SEL.rfps.size) return;
+  const rfps = [...SEL.rfps];
+  store.set("egr.sel", { pid: SEL.pid, rfps });
+  $("#rep-loading").hidden = false; $("#btn-go").disabled = true;
+  try {
+    const res = await rpc("egresos_detalle", { p_pid: SEL.pid, p_rfps: rfps });
+    const j = res.data;
+    const pays = (j.pg || []).map(p => ({ oc: p[0], rfp: p[1], date: String(p[2]).slice(0,10), amt: +p[3] || 0, medio: p[4] || "" }));
+    const payBy = new Map(); pays.forEach(p => { const k = p.oc + "|" + p.rfp; (payBy.get(k) || payBy.set(k, []).get(k)).push(p); });
+    const ocs = (j.o || []).map(r => {
+      const f = +r[2] || 1, k = r[0] + "|" + r[1];
+      const ps = payBy.get(k) || [];
+      const total = (+r[10]||0)*f, tap = (r[11] == null ? total : (+r[11]||0)*f);
+      const pagado = ps.reduce((s,p) => s + p.amt, 0);
+      const status = r[4] || "Sin estatus";
+      const canc = status === "Cancelado";
+      const saldo = canc ? 0 : Math.max(tap - pagado, 0);
+      return { k, oc: r[0], rfp: r[1], f, date: String(r[3]).slice(0,10), status, prov: r[5] || "Sin proveedor", tipo: normTipo(r[6]), desc: r[7] || "",
+        sub: (+r[8]||0)*f, iva: (+r[9]||0)*f, total, tap, fpago: r[12] ? String(r[12]).slice(0,10) : null, fent: r[13] ? String(r[13]).slice(0,10) : null,
+        solic: r[14] || "", tpago: r[15] || "", res: r[16] || "", fact: !!r[17], cred: r[18] || "", pays: ps, pagado, saldo,
+        noProg: canc ? 0 : Math.max(total - tap, 0) };
+    });
+    DATA = { ocs, pays, rfs: (j.rf || []), ts: j.ts };
+    OPEN.clear(); OC_LIMIT = 50; F.alert = null; F.prov = ""; F.tipo = ""; F.from = ""; F.to = ""; F.q = ""; $("#oc-q").value = "";
+    $("#f-from").value = ""; $("#f-to").value = "";
+    fillFilterOptions();
+    $("#report").hidden = false;
+    render();
+    $("#report").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  } catch (e) { connError(e, () => loadDetail(refresh)); }
+  finally { $("#rep-loading").hidden = true; updateSelSum(); }
+}
+function fillFilterOptions() {
+  const tipos = [...new Set(DATA.ocs.map(o => o.tipo))].sort((a,b)=>a.localeCompare(b,"es"));
+  const provs = [...new Set(DATA.ocs.map(o => o.prov))].sort((a,b)=>a.localeCompare(b,"es"));
+  $("#f-tipo").innerHTML = `<option value="">Todos</option>` + tipos.map(t => `<option>${esc(t)}</option>`).join("");
+  $("#f-prov").innerHTML = `<option value="">Todos</option>` + provs.map(t => `<option>${esc(t)}</option>`).join("");
+}
+
+/* ---------- Filtering ---------- */
+function baseFiltered() {
+  return DATA.ocs.filter(o => F.status.has(o.status) || (!["Pagado","Por pagar","Parcialmente pagada","Borrador","Cancelado"].includes(o.status) && F.status.has("Por pagar")))
+    .filter(o => !F.tipo || o.tipo === F.tipo)
+    .filter(o => !F.prov || o.prov === F.prov)
+    .filter(o => !F.from || o.date >= F.from)
+    .filter(o => !F.to || o.date <= F.to);
+}
+function active(o) { return o.status !== "Cancelado"; }
+
+/* ---------- Render ---------- */
+function render() {
+  const set = baseFiltered();
+  const e = CAT.byP.get(SEL.pid);
+  $("#rep-eyebrow").textContent = `${e.p[0]} · ${e.p[2] || ""}`;
+  $("#rep-title").textContent = e.p[1];
+  const rfTitle = new Map(e.rfps.map(r => [r[1], r[2]]));
+  $("#rep-chips").innerHTML = [...SEL.rfps].map(r => `<span class="chip" title="${esc(rfTitle.get(r) || "")}">${esc(r)} · ${esc((rfTitle.get(r) || "").slice(0,40))}</span>`).join("");
+  renderAlertFilter();
+  renderKpis(set);
+  renderAlerts(set);
+  renderTimeline(set);
+  renderAging(set);
+  renderTipos(set);
+  renderProv(set);
+  renderRfpTable(set);
+  renderOcTable(set);
+  $("#rep-foot").textContent = `Datos consultados el ${new Date(DATA.ts).toLocaleString("es-MX",{dateStyle:"long",timeStyle:"short"})} de la base GHC (Supabase: ops.oc, ops.oc_pago, ops.oc_rfp_split, ops.rfp). Las OCs repartidas entre varios RFPs se cuentan solo con el porcentaje asignado a los RFPs elegidos.`;
+}
+
+function sums(list) {
+  const a = list.filter(active);
+  const r = { n: a.length, total: 0, sub: 0, pagado: 0, saldo: 0, noProg: 0, venc: 0, vencN: 0, prox7: 0 };
+  a.forEach(o => { r.total += o.total; r.sub += o.sub; r.pagado += o.pagado; r.saldo += o.saldo; r.noProg += o.noProg;
+    if (o.saldo > 0.5 && o.fpago && o.fpago < TODAY) { r.venc += o.saldo; r.vencN++; }
+    if (o.saldo > 0.5 && o.fpago && o.fpago >= TODAY && days(TODAY, o.fpago) <= 7) r.prox7 += o.saldo; });
+  return r;
+}
+function ventaSel() {
+  let wo = 0, wv = 0; const st = [];
+  (DATA.rfs || []).forEach(r => { if (r[2] === "Cancelada") return; wo += +r[3] || 0; wv += +r[4] || 0; st.push(r[2]); });
+  return { wo, wv, pending: st.some(s => s !== "Aprobada") };
+}
+function renderKpis(set) {
+  const s = sums(set), v = ventaSel();
+  const paidPct = s.total ? s.pagado / s.total : 0;
+  const allPays = set.filter(active).flatMap(o => o.pays);
+  const d28 = iso(new Date(Date.now() - 28*864e5));
+  const last28 = allPays.filter(p => p.date > d28 && p.date <= TODAY).reduce((a,p) => a + p.amt, 0);
+  const rate = last28 / 4, weeks = rate > 0 ? s.saldo / rate : Infinity;
+  const filtered = F.tipo || F.prov || F.from || F.to || F.alert;
+  const cv = v.wo ? s.sub / v.wo : NaN;
+  const cvCls = !isFinite(cv) ? "" : cv > 1 ? "crit" : cv > 0.85 ? "warn" : "good";
+  const tiles = [
+    { l: "Comprometido", v: money0(s.total), s: `${s.n} OCs · ${money0(s.sub)} sin IVA` },
+    { l: "Pagado", v: money0(s.pagado), s: `${pct(paidPct)} de lo comprometido`, meter: [[paidPct, "pp"]] },
+    { l: "Saldo por pagar", v: money0(s.saldo), s: s.noProg > 0.5 ? `+ ${money0(s.noProg)} aún sin programar` : `${pct(s.total ? s.saldo/s.total : 0)} de lo comprometido`, cls: s.saldo > 0 ? "" : "good" },
+    { l: "Vencido", v: money0(s.venc), s: s.vencN ? `${s.vencN} OCs con fecha de pago pasada · ${money0(s.prox7)} vence en 7 días` : `Nada vencido · ${money0(s.prox7)} vence en 7 días`, cls: s.venc > 0.5 ? "crit" : "good" },
+  ];
+  if (!filtered) tiles.push({ l: "Costo / venta (sin IVA)", v: isFinite(cv) ? pct(cv) : "Sin RFP", s: v.wo ? `Venta RFP ${money0(v.wo)} · margen estimado ${pct(1 - cv)}${v.pending ? " · hay RFPs sin aprobar" : ""}` : "No hay monto de RFP para comparar", cls: cvCls, meter: isFinite(cv) ? [[Math.min(cv,1), cv > 1 ? "v1" : cv > .85 ? "v2" : "pp"]] : null });
+  tiles.push({ l: "Ritmo de pago", v: compact(rate) + " /sem", s: rate > 0 ? `Promedio de las últimas 4 semanas · al ritmo actual el saldo se liquida en ${weeks < 200 ? Math.ceil(weeks) + " semanas" : "más de 200 semanas"}` : "Sin pagos en las últimas 4 semanas" });
+  $("#kpis").innerHTML = tiles.map(t => `<div class="kpi ${t.cls || ""}"><div class="eyebrow">${esc(t.l)}</div><div class="kv">${esc(t.v)}</div>${t.meter ? `<div class="meter">${t.meter.map(([w,c]) => `<i class="${c}" style="width:${Math.max(0,Math.min(1,w))*100}%"></i>`).join("")}</div>` : ""}<div class="ks">${esc(t.s)}</div></div>`).join("");
+}
+
+/* ---------- Alerts ---------- */
+function computeAlerts(set) {
+  const A = [], act = set.filter(active);
+  const add = (sev, title, desc, list, amt) => { if (list.length) A.push({ sev, title, desc, list, amt }); };
+  const venc30 = act.filter(o => o.saldo > 0.5 && o.fpago && days(o.fpago, TODAY) > 30);
+  const venc = act.filter(o => o.saldo > 0.5 && o.fpago && o.fpago < TODAY && days(o.fpago, TODAY) <= 30);
+  add("crit", "OCs vencidas hace más de 30 días", "Tienen saldo y su fecha de pago programada pasó hace más de un mes. Confirma si ya se pagaron (y falta registrarlo) o si hay que pagarlas.", venc30, venc30.reduce((s,o)=>s+o.saldo,0));
+  add("warn", "OCs vencidas en los últimos 30 días", "Saldo con fecha de pago programada ya pasada.", venc, venc.reduce((s,o)=>s+o.saldo,0));
+  const v = ventaSel(), s = sums(set);
+  if (!F.tipo && !F.prov && !F.from && !F.to && v.wo && s.sub > v.wo) A.push({ sev: "crit", title: "El costo comprometido supera la venta del RFP", desc: `Costo sin IVA ${money0(s.sub)} contra venta ${money0(v.wo)}. Revisa si hay OCs cargadas al RFP equivocado o si falta un adicional.`, list: [], amt: s.sub - v.wo });
+  const pagSin = act.filter(o => o.status === "Pagado" && o.pagado < o.tap - 1);
+  add("warn", "Marcadas como pagadas sin pago completo registrado", "El estatus dice Pagado pero los pagos registrados no cubren el monto. Falta capturar el pago o el estatus es incorrecto.", pagSin, pagSin.reduce((s,o)=>s+(o.tap-o.pagado),0));
+  const ppComp = act.filter(o => o.status !== "Pagado" && o.pagado > 0 && o.pagado >= o.tap - 0.5);
+  add("warn", "Pagadas completas pero con estatus pendiente", "Los pagos cubren el monto, pero la OC sigue como Por pagar o parcial. Actualiza el estatus.", ppComp, ppComp.reduce((s,o)=>s+o.pagado,0));
+  const sobre = act.filter(o => o.pagado > o.tap + 1);
+  add("crit", "Pagos mayores al monto de la OC", "Se registró más dinero pagado que el monto a pagar de la OC.", sobre, sobre.reduce((s,o)=>s+(o.pagado-o.tap),0));
+  const dup = new Set(); const g = new Map();
+  act.filter(o => o.total >= 1000).forEach(o => { const k = o.prov + "|" + Math.round(o.total*100); (g.get(k) || g.set(k, []).get(k)).push(o); });
+  g.forEach(list => { if (list.length < 2) return; for (let i=0;i<list.length;i++) for (let j=i+1;j<list.length;j++) { const a = list[i], b = list[j];
+    const sameDesc = a.desc.trim().toLowerCase() === b.desc.trim().toLowerCase() && Math.abs(days(a.date, b.date)) <= 3;
+    const samePay = a.fpago && a.fpago === b.fpago;
+    if (sameDesc || samePay) { dup.add(a); dup.add(b); } } });
+  const dupL = [...dup];
+  add("warn", "Posibles OCs duplicadas", "Mismo proveedor y mismo monto, con la misma fecha de pago o la misma descripción en días cercanos.", dupL, 0);
+  const conc = new Map(); act.forEach(o => conc.set(o.prov, (conc.get(o.prov) || 0) + o.total));
+  if (!F.prov && s.total > 0) conc.forEach((t, p) => { if (t / s.total > 0.4 && act.length > 5) A.push({ sev: "info", title: `Un proveedor concentra ${pct(t/s.total,0)} del gasto`, desc: `${p} suma ${money0(t)}. Útil para negociar condiciones o vigilar avance contra pagos.`, list: act.filter(o => o.prov === p), amt: t, prov: p }); });
+  const bor = act.filter(o => o.status === "Borrador");
+  const oldest = bor.reduce((m,o) => Math.max(m, days(o.date, TODAY)), 0);
+  add("info", "OCs en borrador", `No están autorizadas pero ya cuentan en el comprometido. La más antigua tiene ${oldest} días.`, bor, bor.reduce((s,o)=>s+o.total,0));
+  const np = act.filter(o => o.noProg > 0.5);
+  add("info", "Montos de OC sin programar a pago", "La OC tiene un total mayor al monto a pagar programado (anticipos o pagos por porcentaje). Esa diferencia no aparece en el saldo.", np, np.reduce((s,o)=>s+o.noProg,0));
+  const sinFact = act.filter(o => o.pagado > 0 && o.iva > 0.5 && !o.fact);
+  add("info", "Pagos con IVA sin factura cargada", "Se pagaron OCs que llevan IVA y no tienen factura (PDF, XML o UUID) en el sistema.", sinFact, sinFact.reduce((s,o)=>s+o.pagado,0));
+  return A;
+}
+function renderAlerts(set) {
+  const A = computeAlerts(set);
+  const box = $("#alerts");
+  if (!A.length) { box.innerHTML = `<div class="alert none"><span class="sev"></span><div><div class="at">Sin pendientes por revisar</div><div class="ad">No hay OCs vencidas, duplicadas ni con estatus inconsistente en esta selección.</div></div></div>`; return; }
+  const order = { crit: 0, warn: 1, info: 2 };
+  A.sort((a,b) => order[a.sev] - order[b.sev] || b.amt - a.amt);
+  box.innerHTML = A.map((a, i) => `<div class="alert ${a.sev}"><span class="sev" style="grid-row:span 2"></span>
+    <div><div class="at">${esc(a.title)}${a.list.length ? ` <span class="muted" style="font-weight:400">· ${a.list.length} OC${a.list.length>1?"s":""}</span>` : ""}</div><div class="ad">${esc(a.desc)}</div></div>
+    <div class="aamt">${a.amt ? money0(a.amt) : ""}</div>
+    <div class="acts">${a.list.length ? `<button class="btn small" type="button" data-alert="${i}">Ver OCs</button>` : ""}<span class="mono muted">${a.list.slice(0,6).map(o => esc(o.oc)).join(" · ")}${a.list.length > 6 ? " …" : ""}</span></div></div>`).join("");
+  box.querySelectorAll("[data-alert]").forEach(b => b.onclick = () => {
+    const a = A[+b.dataset.alert];
+    if (a.prov) { F.prov = a.prov; $("#f-prov").value = a.prov; F.alert = null; }
+    else F.alert = { title: a.title, keys: new Set(a.list.map(o => o.k)) };
+    OC_LIMIT = 50; render(); $("#oc-table").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+function renderAlertFilter() {
+  const box = $("#alert-filter");
+  if (!F.alert) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = `<span class="pill acc">Detalle filtrado: ${esc(F.alert.title)}</span><button class="link" type="button" id="af-clear">Quitar</button>`;
+  $("#af-clear").onclick = () => { F.alert = null; render(); };
+}
+
+/* ---------- Timeline ---------- */
+function periods(set) {
+  const act = set.filter(active);
+  const key = TL.g === "w" ? weekKey : monthKey;
+  const m = new Map();
+  const get = k => m.get(k) || m.set(k, { k, c: 0, n: 0, p: 0, np: 0, s: 0 }).get(k);
+  act.forEach(o => { const r = get(key(o.date)); r.c += o.total; r.n++; r.s += o.saldo; o.pays.forEach(p => { const q = get(key(p.date)); q.p += p.amt; q.np++; }); });
+  if (!m.size) return [];
+  const keys = [...m.keys()].sort(); const out = [];
+  let cur = keys[0]; const end = keys[keys.length-1];
+  while (cur <= end) {
+    out.push(m.get(cur) || { k: cur, c: 0, n: 0, p: 0, np: 0, s: 0 });
+    if (TL.g === "w") { const d = pd(cur); d.setDate(d.getDate()+7); cur = iso(d); }
+    else { let [y, mo] = cur.split("-").map(Number); mo++; if (mo > 12) { mo = 1; y++; } cur = y + "-" + String(mo).padStart(2,"0"); }
+    if (out.length > 600) break;
+  }
+  let ac = 0, ap = 0; out.forEach(r => { ac += r.c; ap += r.p; r.ac = ac; r.ap = ap; });
+  return out;
+}
+const plabel = (k, long) => { if (TL.g === "m") { const [y,m] = k.split("-"); return MES[+m-1] + (long ? " " + y : " " + y.slice(2)); } const d = pd(k); return d.getDate() + " " + MES[d.getMonth()] + (long ? " " + d.getFullYear() : ""); };
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+function renderTimeline(set) {
+  const P = periods(set), wrap = $("#tl-chart");
+  document.querySelectorAll("#tl-gran button").forEach(b => b.setAttribute("aria-pressed", b.dataset.g === TL.g));
+  document.querySelectorAll("#tl-mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === TL.m));
+  $("#tl-legend").innerHTML = TL.m === "bar" ? `<span><i class="sw c"></i>Comprometido (OCs emitidas)</span><span><i class="sw p"></i>Pagado</span>` : `<span><i class="sw c"></i>Comprometido acumulado</span><span><i class="sw p"></i>Pagado acumulado</span><span><i class="sw s"></i>Diferencia = saldo</span>`;
+  if (!P.length) { wrap.innerHTML = `<div class="empty">No hay OCs con estos filtros.</div>`; $("#tl-table").innerHTML = ""; $("#tl-lead").textContent = ""; return; }
+  const last = P[P.length-1], unit = TL.g === "w" ? "semana" : "mes";
+  const peak = P.reduce((a,b) => b.p > a.p ? b : a, P[0]);
+  const paidPeriods = P.filter(r => r.p > 0).length;
+  $("#tl-lead").textContent = `${P.length} ${TL.g === "w" ? "semanas" : "meses"}: se comprometieron ${money0(last.ac)} y se pagaron ${money0(last.ap)} (${pct(last.ac ? last.ap/last.ac : 0)}). El mayor pago fue de ${money0(peak.p)} en la ${unit} de ${plabel(peak.k, true)}; ${P.length - paidPeriods} ${TL.g === "w" ? "semanas" : "meses"} sin pagos.`;
+
+  const cw = Math.max(wrap.clientWidth || 700, 320);
+  const L = 62, R = 16, T = 14, B = 34, H = 290;
+  const step = Math.max((cw - L - R) / P.length, TL.g === "w" ? 16 : 34);
+  const W = Math.max(cw, L + R + step * P.length);
+  const max = niceMax(TL.m === "bar" ? Math.max(...P.map(r => Math.max(r.c, r.p))) : Math.max(last.ac, last.ap));
+  const y = v => T + (H - T - B) * (1 - v / max), x = i => L + i * step;
+  const ticks = [0, .25, .5, .75, 1].map(t => t * max);
+  let g = ticks.map(t => `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end">${compact(t)}</text>`).join("");
+  const every = Math.max(1, Math.ceil(56 / step));
+  g += P.map((r, i) => i % every === 0 ? `<text x="${x(i) + step/2}" y="${H - B + 18}" text-anchor="middle">${esc(plabel(r.k))}</text>` : "").join("");
+  g += `<line class="axis" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/>`;
+  if (TL.m === "bar") {
+    const bw = Math.max(Math.min(step * 0.36, 22), 3), gap = Math.min(2, step*0.05);
+    g += P.map((r, i) => { const cx = x(i) + step/2; return `<rect class="bc" x="${cx - bw - gap/2}" y="${y(r.c)}" width="${bw}" height="${Math.max(y(0) - y(r.c), 0)}" rx="1"/><rect class="bp" x="${cx + gap/2}" y="${y(r.p)}" width="${bw}" height="${Math.max(y(0) - y(r.p), 0)}" rx="1"/>`; }).join("");
+  } else {
+    const pts = (k) => P.map((r, i) => `${x(i) + step/2},${y(r[k])}`).join(" ");
+    const area = `M${P.map((r,i) => `${x(i)+step/2},${y(r.ac)}`).join(" L")} L${[...P].reverse().map((r,j) => `${x(P.length-1-j)+step/2},${y(r.ap)}`).join(" L")} Z`;
+    g += `<path class="gap" d="${area}"/><polyline class="lc" points="${pts("ac")}"/><polyline class="lp" points="${pts("ap")}"/>`;
+    const lx = x(P.length-1) + step/2;
+    g += `<circle cx="${lx}" cy="${y(last.ac)}" r="3.5" style="fill:var(--commit)"/><circle cx="${lx}" cy="${y(last.ap)}" r="3.5" style="fill:var(--accent)"/>`;
+    const ya = y(last.ac), yb = y(last.ap), tooClose = Math.abs(ya - yb) < 14;
+    g += `<text class="lbl-strong" x="${lx - 6}" y="${ya - 8}" text-anchor="end">${compact(last.ac)}</text><text class="lbl-strong" x="${lx - 6}" y="${tooClose ? yb + 18 : yb - 8}" text-anchor="end">${compact(last.ap)}</text>`;
+  }
+  g += P.map((r, i) => `<rect class="hov" data-i="${i}" x="${x(i)}" y="${T}" width="${step}" height="${H - T - B}"/>`).join("");
+  wrap.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Egresos por ${unit}: comprometido y pagado">${g}</svg><div class="tip" hidden></div>`;
+  const tip = wrap.querySelector(".tip");
+  wrap.querySelectorAll(".hov").forEach(h => {
+    h.addEventListener("pointerenter", () => {
+      const r = P[+h.dataset.i]; h.classList.add("on");
+      tip.innerHTML = `<b>${TL.g === "w" ? "Semana del " : ""}${esc(plabel(r.k, true))}</b><div class="r"><span>Comprometido</span><span>${money0(r.c)} · ${r.n} OCs</span></div><div class="r"><span>Pagado</span><span>${money0(r.p)} · ${r.np} pagos</span></div><div class="r"><span>Acum. comprometido</span><span>${money0(r.ac)}</span></div><div class="r"><span>Acum. pagado</span><span>${money0(r.ap)}</span></div>`;
+      tip.hidden = false;
+      const bx = +h.getAttribute("x") + step/2 - wrap.scrollLeft;
+      tip.style.left = Math.min(Math.max(bx - 95, 4), wrap.clientWidth - 200) + "px"; tip.style.top = "6px";
+    });
+    h.addEventListener("pointerleave", () => { h.classList.remove("on"); tip.hidden = true; });
+  });
+  // table
+  const rows = [...P].reverse();
+  $("#tl-table").innerHTML = `<thead><tr><th>${TL.g === "w" ? "Semana (lunes)" : "Mes"}</th><th class="n">OCs</th><th class="n">Comprometido</th><th class="n">Pagado</th><th class="n">Comprometido acum.</th><th class="n">Pagado acum.</th><th class="n">Avance de pago</th><th class="n">Saldo de OCs del periodo</th></tr></thead>
+  <tbody>${rows.map(r => `<tr><td>${esc(plabel(r.k, true))}</td><td class="n">${r.n}</td><td class="n">${money(r.c)}</td><td class="n">${money(r.p)}</td><td class="n">${money(r.ac)}</td><td class="n">${money(r.ap)}</td><td class="n">${pct(r.ac ? r.ap/r.ac : 0)}</td><td class="n">${money(r.s)}</td></tr>`).join("")}
+  <tr class="tot"><td>Total</td><td class="n">${P.reduce((s,r)=>s+r.n,0)}</td><td class="n">${money(last.ac)}</td><td class="n">${money(last.ap)}</td><td></td><td></td><td class="n">${pct(last.ac ? last.ap/last.ac : 0)}</td><td class="n">${money(P.reduce((s,r)=>s+r.s,0))}</td></tr></tbody>`;
+}
+
+/* ---------- Aging ---------- */
+function renderAging(set) {
+  const B = [
+    { l: "Vencido hace más de 30 días", c: "v1", t: o => o.fpago && days(o.fpago, TODAY) > 30 },
+    { l: "Vencido hace 8 a 30 días", c: "v1", t: o => o.fpago && days(o.fpago, TODAY) > 7 && days(o.fpago, TODAY) <= 30 },
+    { l: "Vencido hace 1 a 7 días", c: "v2", t: o => o.fpago && days(o.fpago, TODAY) >= 1 && days(o.fpago, TODAY) <= 7 },
+    { l: "Vence en los próximos 7 días", c: "v3", t: o => o.fpago && days(TODAY, o.fpago) >= 0 && days(TODAY, o.fpago) <= 7 },
+    { l: "Vence en 8 a 30 días", c: "v4", t: o => o.fpago && days(TODAY, o.fpago) > 7 && days(TODAY, o.fpago) <= 30 },
+    { l: "Vence en más de 30 días", c: "v4", t: o => o.fpago && days(TODAY, o.fpago) > 30 },
+    { l: "Sin fecha de pago", c: "v5", t: o => !o.fpago },
+  ];
+  const open = set.filter(o => active(o) && o.saldo > 0.5);
+  const tot = open.reduce((s,o) => s + o.saldo, 0);
+  const rows = B.map(b => { const l = open.filter(b.t); return { ...b, list: l, v: l.reduce((s,o)=>s+o.saldo,0) }; });
+  const max = Math.max(...rows.map(r => r.v), 1);
+  if (!open.length) { $("#aging").innerHTML = `<div class="empty">No hay saldo por pagar con estos filtros.</div>`; return; }
+  $("#aging").innerHTML = rows.map((r, i) => `<div class="hb ${r.list.length ? "clk" : ""}" data-i="${i}" ${r.list.length ? 'tabindex="0" role="button"' : ""}><span class="hl">${esc(r.l)}</span><span class="hv">${money0(r.v)}</span><div class="track"><i class="${r.c}" style="width:${r.v/max*100}%"></i></div><span class="hs">${r.list.length} OCs · ${pct(tot ? r.v/tot : 0, 0)} del saldo</span></div>`).join("");
+  $("#aging").querySelectorAll(".hb.clk").forEach(el => { const go = () => { const r = rows[+el.dataset.i]; F.alert = { title: r.l, keys: new Set(r.list.map(o => o.k)) }; OC_LIMIT = 50; render(); $("#oc-table").scrollIntoView({ behavior: "smooth", block: "start" }); }; el.onclick = go; el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+}
+
+/* ---------- Tipos ---------- */
+function renderTipos(set) {
+  const act = set.filter(active), tot = act.reduce((s,o)=>s+o.total,0);
+  const m = new Map(); act.forEach(o => { const r = m.get(o.tipo) || m.set(o.tipo, { t: o.tipo, total: 0, p: 0, s: 0, np: 0, n: 0 }).get(o.tipo); r.total += o.total; r.p += o.pagado; r.s += o.saldo; r.np += o.noProg; r.n++; });
+  const rows = [...m.values()].sort((a,b) => b.total - a.total);
+  const max = Math.max(...rows.map(r => r.total), 1);
+  if (!rows.length) { $("#tipos").innerHTML = `<div class="empty">Sin datos.</div>`; return; }
+  $("#tipos").innerHTML = rows.map(r => `<div class="hb clk" data-t="${esc(r.t)}" tabindex="0" role="button"><span class="hl">${esc(r.t)}</span><span class="hv">${money0(r.total)} · ${pct(tot ? r.total/tot : 0, 1)}</span>
+    <div class="track" style="width:${r.total/max*100}%"><i class="pp" style="width:${r.total ? r.p/r.total*100 : 0}%"></i><i class="ss" style="width:${r.total ? r.s/r.total*100 : 0}%"></i><i class="np" style="width:${r.total ? r.np/r.total*100 : 0}%"></i></div>
+    <span class="hs">${r.n} OCs · pagado ${pct(r.total ? r.p/r.total : 0, 0)} · saldo ${money0(r.s)}${r.np > 0.5 ? " · sin programar " + money0(r.np) : ""}</span></div>`).join("");
+  $("#tipos").querySelectorAll(".hb").forEach(el => { const go = () => { F.tipo = F.tipo === el.dataset.t ? "" : el.dataset.t; $("#f-tipo").value = F.tipo; OC_LIMIT = 50; render(); }; el.onclick = go; el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+}
+
+/* ---------- Proveedores ---------- */
+let PROV_ALL = false;
+function renderProv(set) {
+  const act = set.filter(active), tot = act.reduce((s,o)=>s+o.total,0);
+  const m = new Map(); act.forEach(o => { const r = m.get(o.prov) || m.set(o.prov, { p: o.prov, n: 0, total: 0, pag: 0, s: 0, v: 0, last: "" }).get(o.prov); r.n++; r.total += o.total; r.pag += o.pagado; r.s += o.saldo; if (o.saldo > 0.5 && o.fpago && o.fpago < TODAY) r.v += o.saldo; if (o.date > r.last) r.last = o.date; });
+  const rows = [...m.values()].sort((a,b) => b.total - a.total);
+  const max = Math.max(...rows.map(r => r.total), 1);
+  const show = PROV_ALL ? rows : rows.slice(0, 12);
+  $("#prov-table").innerHTML = `<thead><tr><th>Proveedor</th><th class="n">OCs</th><th class="n">Comprometido</th><th class="n">% del total</th><th class="n">Pagado</th><th class="n">Saldo</th><th class="n">Vencido</th><th class="n">Última OC</th></tr></thead><tbody>
+  ${show.map(r => `<tr class="row" data-p="${esc(r.p)}" tabindex="0"><td>${esc(r.p)}${F.prov === r.p ? ' <span class="pill acc">filtro</span>' : ""}</td><td class="n">${r.n}</td><td class="n">${money(r.total)}</td><td class="n"><span class="share"><i style="width:${r.total/max*60}px"></i>${pct(tot ? r.total/tot : 0)}</span></td><td class="n">${money(r.pag)}</td><td class="n">${money(r.s)}</td><td class="n" style="${r.v > 0.5 ? "color:var(--crit);font-weight:600" : ""}">${r.v > 0.5 ? money(r.v) : "—"}</td><td class="n">${fdate(r.last)}</td></tr>`).join("")}
+  ${rows.length > 12 ? `<tr><td colspan="8"><button class="link" type="button" id="prov-all">${PROV_ALL ? "Mostrar solo los 12 principales" : `Mostrar los ${rows.length} proveedores`}</button></td></tr>` : ""}
+  <tr class="tot"><td>Total · ${rows.length} proveedores</td><td class="n">${act.length}</td><td class="n">${money(tot)}</td><td class="n">100 %</td><td class="n">${money(rows.reduce((s,r)=>s+r.pag,0))}</td><td class="n">${money(rows.reduce((s,r)=>s+r.s,0))}</td><td class="n">${money(rows.reduce((s,r)=>s+r.v,0))}</td><td></td></tr></tbody>`;
+  $("#prov-table").querySelectorAll("tr.row").forEach(tr => { const go = () => { F.prov = F.prov === tr.dataset.p ? "" : tr.dataset.p; $("#f-prov").value = F.prov; OC_LIMIT = 50; render(); }; tr.onclick = go; tr.onkeydown = e => { if (e.key === "Enter") go(); }; });
+  const pa = $("#prov-all"); if (pa) pa.onclick = () => { PROV_ALL = !PROV_ALL; renderProv(baseFiltered()); };
+}
+
+/* ---------- RFP table ---------- */
+function renderRfpTable(set) {
+  const act = set.filter(active);
+  const rfi = new Map((DATA.rfs || []).map(r => [r[0], r]));
+  const e = CAT.byP.get(SEL.pid); const tt = new Map(e.rfps.map(r => [r[1], r[2]]));
+  const rows = [...SEL.rfps].map(k => { const l = act.filter(o => o.rfp === k); const r = rfi.get(k);
+    return { k, t: (r && r[1]) || tt.get(k) || "", st: r ? r[2] : null, wo: r ? +r[3] || 0 : 0, sub: l.reduce((s,o)=>s+o.sub,0), total: l.reduce((s,o)=>s+o.total,0), p: l.reduce((s,o)=>s+o.pagado,0), s: l.reduce((s,o)=>s+o.saldo,0), n: l.length }; });
+  const T = rows.reduce((a,r) => ({ wo: a.wo + (r.st === "Cancelada" ? 0 : r.wo), sub: a.sub + r.sub, total: a.total + r.total, p: a.p + r.p, s: a.s + r.s, n: a.n + r.n }), { wo: 0, sub: 0, total: 0, p: 0, s: 0, n: 0 });
+  const cv = (a, b) => b ? a / b : NaN;
+  const cvCell = v => isFinite(v) ? `<span style="color:${v > 1 ? "var(--crit)" : v > .85 ? "var(--warn)" : "var(--good)"};font-weight:600">${pct(v)}</span>` : "—";
+  $("#rfp-table").innerHTML = `<thead><tr><th>RFP</th><th>Estatus</th><th class="n">Venta sin IVA</th><th class="n">Costo OC sin IVA</th><th class="n">Costo / venta</th><th class="n">Margen estimado</th><th class="n">Comprometido c/IVA</th><th class="n">Pagado</th><th class="n">Saldo</th><th class="n">OCs</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td><span class="mono">${esc(r.k)}</span><br><span class="muted">${esc(r.t)}</span></td><td>${rfpStatusPill(r.st)}</td><td class="n">${r.wo ? money(r.wo) : "—"}</td><td class="n">${money(r.sub)}</td><td class="n">${cvCell(cv(r.sub, r.wo))}</td><td class="n">${r.wo ? money(r.wo - r.sub) : "—"}</td><td class="n">${money(r.total)}</td><td class="n">${money(r.p)}</td><td class="n">${money(r.s)}</td><td class="n">${r.n}</td></tr>`).join("")}
+  ${rows.length > 1 ? `<tr class="tot"><td>Total</td><td></td><td class="n">${money(T.wo)}</td><td class="n">${money(T.sub)}</td><td class="n">${cvCell(cv(T.sub, T.wo))}</td><td class="n">${T.wo ? money(T.wo - T.sub) : "—"}</td><td class="n">${money(T.total)}</td><td class="n">${money(T.p)}</td><td class="n">${money(T.s)}</td><td class="n">${T.n}</td></tr>` : ""}</tbody>`;
+}
+
+/* ---------- OC table ---------- */
+function statusPill(s) { const c = s === "Pagado" ? "ok" : s === "Cancelado" ? "crit" : s === "Borrador" ? "mut" : "warn"; return `<span class="pill ${c}">${esc(s)}</span>`; }
+function ocRows(set) {
+  let l = set;
+  if (F.alert) l = l.filter(o => F.alert.keys.has(o.k));
+  if (F.q) { const ws = F.q.toLowerCase().split(/\s+/).filter(Boolean); l = l.filter(o => { const h = (o.oc + " " + o.prov + " " + o.desc + " " + o.tipo + " " + o.rfp + " " + o.solic).toLowerCase(); return ws.every(w => h.includes(w)); }); }
+  const k = OC_SORT.k, d = OC_SORT.dir;
+  const val = o => k === "date" ? o.date : k === "oc" ? o.oc : k === "prov" ? o.prov.toLowerCase() : k === "tipo" ? o.tipo : k === "status" ? o.status : k === "fpago" ? (o.fpago || "9999") : o[k];
+  return [...l].sort((a,b) => { const x = val(a), y = val(b); return (x > y ? 1 : x < y ? -1 : 0) * d; });
+}
+function renderOcTable(set) {
+  const rows = ocRows(set), multi = SEL.rfps.size > 1;
+  const cols = [["oc","OC"],["date","Fecha"],...(multi ? [["rfp","RFP"]] : []),["prov","Proveedor"],["tipo","Tipo"],["desc","Descripción",true],["status","Estatus"],["total","Total","n"],["pagado","Pagado","n"],["saldo","Saldo","n"],["fpago","Pago prog."],["flags","Avisos",true]];
+  const arrow = c => OC_SORT.k === c ? (OC_SORT.dir > 0 ? " ▲" : " ▼") : "";
+  const show = rows.slice(0, OC_LIMIT);
+  const flags = o => { const f = []; if (active(o) && o.saldo > 0.5 && o.fpago && o.fpago < TODAY) f.push(`<span class="pill crit">Vencida ${days(o.fpago, TODAY)} d</span>`); if (o.status === "Pagado" && o.pagado < o.tap - 1) f.push(`<span class="pill warn">Sin pago reg.</span>`); if (o.status !== "Pagado" && o.pagado > 0 && o.pagado >= o.tap - .5 && active(o)) f.push(`<span class="pill warn">Estatus</span>`); if (o.noProg > .5) f.push(`<span class="pill mut">Sin prog. ${compact(o.noProg)}</span>`); if (o.f < 0.9999) f.push(`<span class="pill acc">${pct(o.f,0)} asignado</span>`); return `<div class="flags">${f.join("")}</div>`; };
+  const ncol = cols.length;
+  const body = show.map(o => {
+    const open = OPEN.has(o.k);
+    const main = `<tr class="row" data-k="${esc(o.k)}" aria-expanded="${open}" tabindex="0"><td class="mono">${esc(o.oc)}</td><td class="num" style="white-space:nowrap">${fdate(o.date)}</td>${multi ? `<td class="mono">${esc(o.rfp)}</td>` : ""}<td>${esc(o.prov)}</td><td>${esc(o.tipo)}</td><td class="desc">${esc(o.desc)}</td><td>${statusPill(o.status)}</td><td class="n">${money(o.total)}</td><td class="n">${money(o.pagado)}</td><td class="n">${o.saldo > 0.005 ? money(o.saldo) : "—"}</td><td class="num" style="white-space:nowrap">${fdate(o.fpago)}</td><td>${flags(o)}</td></tr>`;
+    if (!open) return main;
+    const pays = o.pays.length ? `<table style="margin-top:8px;max-width:520px"><thead><tr><th>Fecha de pago</th><th>Medio</th><th class="n">Monto</th></tr></thead><tbody>${o.pays.map(p => `<tr><td>${fdate(p.date)}</td><td>${esc(p.medio)}</td><td class="n">${money(p.amt)}</td></tr>`).join("")}</tbody></table>` : `<div class="muted" style="margin-top:8px">Sin pagos registrados.</div>`;
+    return main + `<tr class="det"><td colspan="${ncol}"><div class="det-grid">
+      <div><span>Subtotal / IVA</span>${money(o.sub)} / ${money(o.iva)}</div><div><span>Monto a pagar programado</span>${money(o.tap)}</div>
+      <div><span>Tipo de pago</span>${esc(o.tpago || "—")}${o.cred ? " · crédito: " + esc(o.cred) : ""}</div><div><span>Fecha de entrega</span>${fdate(o.fent)}</div>
+      <div><span>Solicitó</span>${esc(o.solic || "—")}</div><div><span>Residente</span>${esc(o.res || "—")}</div>
+      <div><span>Factura en sistema</span>${o.fact ? "Sí" : "No"}</div><div><span>RFP</span><span class="mono" style="display:inline;color:inherit;font-size:12px">${esc(o.rfp)}</span>${o.f < .9999 ? " · " + pct(o.f, 0) + " de la OC" : ""}</div>
+    </div><div style="margin-top:6px">${esc(o.desc)}</div>${pays}</td></tr>`;
+  }).join("");
+  $("#oc-table").innerHTML = `<thead><tr>${cols.map(([k,l,n]) => `<th class="${n === "n" ? "n " : ""}${n === true ? "" : "sort"}" ${n === true ? "" : `data-k="${k}"`}>${l}${arrow(k)}</th>`).join("")}</tr></thead><tbody>${body || `<tr><td colspan="${ncol}" class="empty">Ninguna OC coincide con los filtros.</td></tr>`}</tbody>`;
+  $("#oc-table").querySelectorAll("th.sort").forEach(th => th.onclick = () => { const k = th.dataset.k; OC_SORT = { k, dir: OC_SORT.k === k ? -OC_SORT.dir : (["total","pagado","saldo","date"].includes(k) ? -1 : 1) }; renderOcTable(baseFiltered()); });
+  $("#oc-table").querySelectorAll("tr.row").forEach(tr => { const go = () => { const k = tr.dataset.k; OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); renderOcTable(baseFiltered()); }; tr.onclick = go; tr.onkeydown = e => { if (e.key === "Enter") go(); }; });
+  const act = rows.filter(active);
+  $("#oc-count").textContent = `${Math.min(OC_LIMIT, rows.length)} de ${rows.length} OCs · total ${money(act.reduce((s,o)=>s+o.total,0))} · saldo ${money(act.reduce((s,o)=>s+o.saldo,0))}`;
+  $("#oc-more").hidden = rows.length <= OC_LIMIT;
+}
+
+/* ---------- CSV ---------- */
+async function exportCsv() {
+  const rows = ocRows(baseFiltered());
+  const head = ["OC","RFP","% asignado","Fecha OC","Estatus","Proveedor","Tipo","Descripción","Subtotal","IVA","Total","Monto a pagar","Pagado","Saldo","Fecha pago programada","Fecha entrega","Solicitó","Residente","Tipo de pago","Factura","Vencida (días)"];
+  const q = v => { const s = String(v ?? ""); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
+  const n2 = v => (Math.round(v*100)/100).toFixed(2);
+  const lines = [head.join(",")].concat(rows.map(o => [o.oc, o.rfp, (o.f*100).toFixed(2), o.date, o.status, o.prov, o.tipo, o.desc, n2(o.sub), n2(o.iva), n2(o.total), n2(o.tap), n2(o.pagado), n2(o.saldo), o.fpago || "", o.fent || "", o.solic, o.res, o.tpago, o.fact ? "Sí" : "No", (o.saldo > .5 && o.fpago && o.fpago < TODAY) ? days(o.fpago, TODAY) : ""].map(q).join(",")));
+  const name = `OCs_${SEL.pid}_${[...SEL.rfps].join("_").slice(0,80)}_${TODAY}.csv`;
+  const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name.replace(/[^\w.-]+/g, "_");
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+
+/* ---------- Wiring ---------- */
+$("#p-search").addEventListener("input", renderProjects);
+$("#f-res").addEventListener("change", () => { store.set("egr.res", $("#f-res").value); renderProjects(); });
+$("#f-pst").addEventListener("change", renderProjects);
+$("#p-list").addEventListener("click", e => { const b = e.target.closest(".pitem"); if (b) selectProject(b.dataset.pid, []); });
+$("#r-list").addEventListener("change", e => { const c = e.target; if (c.type !== "checkbox") return; c.checked ? SEL.rfps.add(c.value) : SEL.rfps.delete(c.value); c.closest(".ritem").classList.toggle("on", c.checked); updateSelSum(); });
+$("#btn-all").onclick = () => { const e = CAT.byP.get(SEL.pid); const all = e.rfps.every(r => SEL.rfps.has(r[1])); SEL.rfps = new Set(all ? [] : e.rfps.map(r => r[1])); renderRfps(); };
+$("#btn-go").onclick = () => loadDetail(false);
+$("#btn-refresh").onclick = async () => { await loadCatalog(true); if (DATA && SEL.pid && SEL.rfps.size) loadDetail(true); };
+$("#f-status").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const s = b.dataset.s; F.status.has(s) ? F.status.delete(s) : F.status.add(s); b.setAttribute("aria-pressed", F.status.has(s)); OC_LIMIT = 50; render(); });
+$("#f-tipo").onchange = e => { F.tipo = e.target.value; OC_LIMIT = 50; render(); };
+$("#f-prov").onchange = e => { F.prov = e.target.value; OC_LIMIT = 50; render(); };
+$("#f-from").onchange = e => { F.from = e.target.value; render(); };
+$("#f-to").onchange = e => { F.to = e.target.value; render(); };
+$("#btn-clear").onclick = () => { F.tipo = F.prov = F.from = F.to = F.q = ""; F.alert = null; F.status = new Set(["Pagado","Por pagar","Parcialmente pagada","Borrador"]); ["#f-tipo","#f-prov","#f-from","#f-to","#oc-q"].forEach(s => $(s).value = ""); document.querySelectorAll("#f-status button").forEach(b => b.setAttribute("aria-pressed", F.status.has(b.dataset.s))); render(); };
+$("#tl-gran").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; TL.g = b.dataset.g; renderTimeline(baseFiltered()); });
+$("#tl-mode").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; TL.m = b.dataset.m; renderTimeline(baseFiltered()); });
+let qT; $("#oc-q").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => { F.q = e.target.value.trim(); OC_LIMIT = 50; renderOcTable(baseFiltered()); }, 150); });
+$("#oc-more").onclick = () => { OC_LIMIT += 50; renderOcTable(baseFiltered()); };
+$("#btn-csv").onclick = exportCsv;
+let rT; addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(() => { if (DATA && !$("#report").hidden) renderTimeline(baseFiltered()); }, 200); });
+
+/* ---------- Login / Boot ---------- */
+function showApp(on) { $("#login").hidden = on; $("#app").hidden = !on; }
+function logout(msg) {
+  try { sessionStorage.removeItem("egr.auth"); localStorage.removeItem("egr.auth"); } catch {}
+  AUTH.email = AUTH.code = AUTH.nombre = ""; CAT = null; DATA = null; SEL = { pid: null, rfps: new Set() };
+  $("#report").hidden = true; $("#conn-msg").hidden = true; showApp(false);
+  $("#lg-err").hidden = !msg; $("#lg-err").textContent = msg || "";
+}
+async function doLogin(email, code, remember) {
+  AUTH.email = email.trim().toLowerCase(); AUTH.code = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const r = await rpc("egresos_login");
+  AUTH.nombre = r.nombre || "";
+  try { const st = remember ? localStorage : sessionStorage; st.setItem("egr.auth", JSON.stringify({ email: AUTH.email, code: AUTH.code })); } catch {}
+  $("#who").textContent = AUTH.nombre || AUTH.email;
+  showApp(true); loadCatalog(false);
+}
+$("#lg-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = $("#lg-btn"); btn.disabled = true; $("#lg-err").hidden = true;
+  try { await doLogin($("#lg-email").value, $("#lg-code").value, $("#lg-rem").checked); }
+  catch (er) { $("#lg-err").hidden = false; $("#lg-err").textContent = er.code === "bloqueado" ? "Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo." : er.code === "credenciales" ? "El correo o el código no coinciden. Revisa que sea el correo registrado como residente." : er.code === "red" ? "No hay conexión con el servidor. Revisa tu internet." : "No se pudo entrar: " + (er.message || er.code); }
+  finally { btn.disabled = false; }
+});
+$("#btn-logout").onclick = () => logout("");
+(async () => {
+  const { data: { session } } = await SBC.auth.getSession();
+  if (session && session.user && session.user.email) {
+    try { AUTH.email = session.user.email.toLowerCase(); AUTH.code = ""; const r = await rpc("egresos_login"); AUTH.nombre = r.nombre || "";
+      $("#who").textContent = AUTH.nombre || AUTH.email; showApp(true); loadCatalog(false); return; }
+    catch (e) { $("#login").hidden = false; $("#app").hidden = true; $("#login").innerHTML = `<div class="panel login-card"><h2>Solo administradores</h2><p class="muted" style="margin:0">${e.code === "red" ? "No hay conexión con el servidor." : "El control de egresos solo está disponible para administradores."}</p></div>`; return; }
+  }
+  showApp(false);
+})();
+})();
+</script>
+</body>
+</html>

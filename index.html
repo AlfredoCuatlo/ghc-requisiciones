@@ -73,6 +73,7 @@ const MODS=[
   {k:'oc',i:'🧾',l:'OCs',src:'oc.html'},
   {k:'pagos',i:'💳',l:'Pagos',src:'pagos.html'},
   {k:'obras',i:'📸',l:'Obras',src:'fotos.html'},
+  {k:'egresos',i:'📊',l:'Egresos',src:'egresos.html'},
   {k:'admin',i:'⚙',l:'Administración',src:'admin.html'}];
 const ALL=MODS.map(m=>m.k);
 let ME=null,MY=[],CUR=null,RECOVERY=false;const FR={};
@@ -101,7 +102,7 @@ async function start(){
   const {data:u,error}=await sb.from('usuario_app').select('*').ilike('email',session.user.email).maybeSingle();
   if(error)return gate(`<h2>Sin conexión</h2><p>${esc(error.message)}</p><button class="gbtn" type="button" onclick="location.reload()">Reintentar</button>`);
   if(!u||u.activo===false)return gate(`<h2>Sin acceso</h2><p>Tu usuario (${esc(session.user.email)}) no está activo. Pide acceso a un administrador.</p><button class="gbtn" type="button" id="g-o">Entrar con otra cuenta</button>`),$('#g-o').onclick=logout;
-  ME=u;const m=new Set(u.rol==='admin'?ALL:(u.modulos||[]));m.add('obras');if(u.rol==='admin')m.add('admin');
+  ME=u;const m=new Set(u.rol==='admin'?ALL:(u.modulos||[]));m.add('obras');if(u.rol==='admin'){m.add('admin');m.add('egresos')}else{m.delete('admin');m.delete('egresos')}
   MY=MODS.filter(x=>m.has(x.k));
   $('#v-gate').classList.add('hidden');$('#v-app').classList.remove('hidden');
   $('#me-nm').textContent=u.nombre||u.email;$('#pp-n').textContent=u.nombre||'';$('#pp-e').textContent=u.email;
