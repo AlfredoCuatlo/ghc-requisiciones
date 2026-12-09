@@ -32,7 +32,7 @@ async function nomLoadCatalogs(){
   const [p,t]=await Promise.all([sb.from('nom_puesto').select('*').eq('activo',true).order('orden'),sb.from('nom_trabajador').select('*').neq('estatus','Baja').order('nombre').limit(3000)]);
   NOM.puestos=p.data||[];NOM.trab=t.data||[];
 }
-function navSeg(active){return`<nav class="tabs5">${[['mat','#','📦','Material'],['nom','#nomina','👷','Nómina'],['sub','#sub','🏗','Subcontratos'],['des','#des','🔨','Destajos'],['fot','#fotos','📸','Obras']].map(([k,h,i,l])=>`<a href="${h}" class="${active===k?'on':''}"><span>${i}</span>${l}</a>`).join('')}</nav>`}
+function navSeg(active){return`<nav class="tabs5">${[['mat','#','📦','Material'],['nom','#nomina','👷','Nómina'],['sub','#sub','🏗','Subcontratos'],['des','#des','🔨','Destajos']].map(([k,h,i,l])=>`<a href="${h}" class="${active===k?'on':''}"><span>${i}</span>${l}</a>`).join('')}</nav>`}
 
 async function viewNominaList(){
   setHeader('Nómina','GHC · Residente',false);setBar('');

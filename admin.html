@@ -317,7 +317,7 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
 <link rel="icon" type="image/png" href="ghc-icon.png"><link rel="apple-touch-icon" href="ghc-icon.png">
 
 <style>
-html,body{height:auto;min-height:100%}body{overflow:auto}
+html,body{height:100%!important;overflow:hidden!important}.adm-scroll{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .adm{max-width:1280px;margin:0 auto;padding:18px}
 .adm-hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .adm-hd h1{font-size:18px;font-weight:700}.adm-hd p{font-size:12px;color:var(--mut)}
@@ -350,17 +350,21 @@ td.m{text-align:center}
 </head>
 <body>
 <div id="gate"><div class="gbox"><p>Cargando…</p></div></div>
-<div class="adm">
+<div class="adm-scroll"><div class="adm">
   <div class="adm-hd"><div><h1>⚙ Administración</h1><p>Da acceso a cada persona a los módulos que necesita. Los administradores tienen todos; Obras (fotos) lo tienen todos.</p></div>
     <div class="adm-tools"><button class="abtn prim" id="u-new">＋ Nuevo usuario</button></div></div>
-  <div class="adm-card">
-    <div class="adm-bar"><div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="uq" placeholder="Buscar nombre o correo"></div>
-      <label class="fdd-w"><span>Ver</span><select class="fdd" id="uf"><option value="act">Activos</option><option value="todos">Todos</option><option value="sin">Activos sin cuenta</option><option value="residente">Residentes</option><option value="compras">Compras</option><option value="admin">Administradores</option><option value="inact">Inactivos</option></select></label>
-      <span id="u-bulk"></span></div>
-    <div class="tw"><table class="ut"><thead><tr><th></th><th>Persona</th><th>Cuenta</th><th>Rol</th><th>Activo</th><th class="m">📦 Requisiciones</th><th class="m">🛒 Compras</th><th class="m">🧾 OCs</th><th class="m">💳 Pagos</th><th class="m">📸 Obras</th><th>Residente ligado</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
-    <div class="legend"><span>🔑 Contraseña: crea la cuenta si no existe o pone una nueva; es temporal y se cambia al entrar.</span><span>Rol "admin" = todos los módulos y esta pestaña.</span></div>
+  <div class="adm-card" style="margin-bottom:16px">
+    <div class="adm-bar"><b style="font-size:13px">Perfiles</b><span class="mut" style="font-size:11px">Cada perfil define qué módulos tiene quien lo usa. Puedes crear los que necesites.</span><button class="abtn prim" id="pf-new" style="margin-left:auto">＋ Nuevo perfil</button></div>
+    <div class="tw"><table class="ut"><thead><tr><th>Perfil</th><th>Personas</th><th class="m">📦 Requisiciones</th><th class="m">🛒 Compras</th><th class="m">🧾 OCs</th><th class="m">💳 Pagos</th><th class="m">📸 Obras</th><th class="m">⚙ Admin.</th><th></th></tr></thead><tbody id="pb"></tbody></table></div>
   </div>
-</div>
+  <div class="adm-card">
+    <div class="adm-bar"><b style="font-size:13px">Personas</b><div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="uq" placeholder="Buscar nombre o correo"></div>
+      <label class="fdd-w"><span>Ver</span><select class="fdd" id="uf"><option value="act">Activos</option><option value="todos">Todos</option><option value="sin">Activos sin cuenta</option><optgroup label="Por perfil" id="uf-pf"></optgroup><option value="inact">Inactivos</option></select></label>
+      <span id="u-bulk"></span></div>
+    <div class="tw"><table class="ut"><thead><tr><th></th><th>Persona</th><th>Cuenta</th><th>Perfil</th><th>Activo</th><th class="m">📦 Requisiciones</th><th class="m">🛒 Compras</th><th class="m">🧾 OCs</th><th class="m">💳 Pagos</th><th class="m">📸 Obras</th><th>Residente ligado</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
+    <div class="legend"><span>🔑 Contraseña: crea la cuenta si no existe o pone una nueva; es temporal y se cambia al entrar.</span><span>Perfil "Administrador" = todos los módulos y esta pestaña.</span></div>
+  </div>
+</div></div>
 <script>
 try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-compras-auth')||localStorage.getItem('ghc-req-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}
 if(window.top===window)location.replace('index.html#admin');
@@ -372,7 +376,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function toast(m,k){const t=document.createElement('div');t.className='toast'+(k?' '+k:'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),k==='err'?5000:2800)}
 const MODS=[['requisiciones','📦 Requisiciones'],['compras','🛒 Compras'],['oc','🧾 OCs'],['pagos','💳 Pagos'],['obras','📸 Obras']];
 const ALL=['requisiciones','compras','oc','pagos','obras','admin'];
-const DEF={residente:['requisiciones','obras'],compras:['compras','oc','obras'],admin:ALL};
+let DEF={residente:['requisiciones','obras'],compras:['compras','oc','obras'],admin:ALL};let PF=[];
 function ask({title,sub='',input=false,placeholder='',ok='Aceptar',danger=false}){return new Promise(res=>{
   modal(`<div class="modal-title">${esc(title)}</div>${sub?`<div class="modal-sub">${sub}</div>`:''}${input?`<div class="fg"><input id="ask-in" placeholder="${esc(placeholder)}"></div>`:''}
    <div class="modal-footer"><button class="bcancel" id="ask-no">Cancelar</button><button class="bsub" id="ask-ok" style="${danger?'background:var(--red)':''}">${esc(ok)}</button></div>`,b=>{
@@ -417,19 +421,22 @@ function setPassword(email){
 
 let US=[],RS=[],ACC=new Set(),PICK=new Set();
 async function load(){
-  const [{data:us},{data:rs},st]=await Promise.all([sb.from('usuario_app').select('*').order('nombre'),sb.from('resident').select('resident_id,full_name,email,activo').order('full_name'),callAdmin({action:'status_all'})]);
+  const [{data:us},{data:rs},st,{data:pf}]=await Promise.all([sb.from('usuario_app').select('*').order('nombre'),sb.from('resident').select('resident_id,full_name,email,activo').order('full_name'),callAdmin({action:'status_all'}),sb.from('perfil').select('*').order('created_at')]);
+  PF=pf||[];DEF=Object.fromEntries(PF.map(p=>[p.clave,p.clave==='admin'?ALL:p.modulos]));
+  $('#uf-pf').innerHTML=PF.map(p=>`<option value="pf:${p.clave}">${esc(p.nombre)}</option>`).join('');
   US=us||[];RS=rs||[];ACC=new Set(st.con_acceso||[]);if(st.error)toast('No se pudo leer quién tiene cuenta: '+st.error,'err');draw()}
 const ini=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 function rowOk(u){const f=$('#uf').value,q=$('#uq').value.trim().toLowerCase();
   if(q&&!((u.nombre||'')+' '+u.email).toLowerCase().includes(q))return false;
-  if(f==='act')return u.activo;if(f==='inact')return !u.activo;if(f==='sin')return u.activo&&!ACC.has(u.email);if(['residente','compras','admin'].includes(f))return u.activo&&u.rol===f;return true}
+  if(f==='act')return u.activo;if(f==='inact')return !u.activo;if(f==='sin')return u.activo&&!ACC.has(u.email);if(f.startsWith('pf:'))return u.rol===f.slice(3);return true}
 function draw(){
+  drawPF();
   const rows=US.filter(rowOk);
   $('#ub').innerHTML=rows.map(u=>{const adm=u.rol==='admin',m=new Set(adm?ALL:(u.modulos||[]));return`<tr class="${u.activo?'':'off'}">
    <td>${ACC.has(u.email)?'':`<input type="checkbox" data-pick="${esc(u.email)}" ${PICK.has(u.email)?'checked':''} title="Seleccionar para crear cuenta">`}</td>
    <td><div class="who"><div class="av" ${u.foto_url?`style="background-image:url('${esc(u.foto_url)}')"`:''}>${u.foto_url?'':esc(ini(u.nombre||u.email))}</div><div><b>${esc(u.nombre||'—')}</b><small>${esc(u.email)}</small></div></div></td>
    <td>${ACC.has(u.email)?'<span class="acc-ok">✓ Tiene cuenta</span>':'<span class="acc-no">Sin cuenta</span>'}</td>
-   <td><select data-rol="${esc(u.email)}">${['residente','compras','admin'].map(r=>`<option ${u.rol===r?'selected':''}>${r}</option>`).join('')}</select></td>
+   <td><select data-rol="${esc(u.email)}">${PF.map(p=>`<option value="${p.clave}" ${u.rol===p.clave?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select></td>
    <td class="m"><label class="sw"><input type="checkbox" data-act="${esc(u.email)}" ${u.activo?'checked':''}><span></span></label></td>
    ${MODS.map(([k])=>`<td class="m"><label class="sw" title="${k==='obras'?'Todos tienen Obras':adm?'Los administradores tienen todos los módulos':''}"><input type="checkbox" data-mod="${k}" data-u="${esc(u.email)}" ${m.has(k)||k==='obras'?'checked':''} ${adm||k==='obras'?'disabled':''}><span></span></label></td>`).join('')}
    <td style="font-size:11.5px"><select data-res="${esc(u.email)}" style="max-width:170px"><option value="">—</option>${RS.filter(r=>r.activo||r.resident_id===u.resident_id).map(r=>`<option value="${r.resident_id}" ${r.resident_id===u.resident_id?'selected':''}>${esc(r.full_name)}</option>`).join('')}</select></td>
@@ -439,13 +446,41 @@ function draw(){
     upd(u.email,{modulos:[...m],acceso_pagos:m.has('pagos')},`${MODS.find(x=>x[0]===c.dataset.mod)[1]} ${c.checked?'activado':'desactivado'} para ${u.nombre||u.email}`)});
   $('#ub').querySelectorAll('[data-rol]').forEach(sl=>sl.onchange=async()=>{const u=US.find(x=>x.email===sl.dataset.rol);const r=sl.value;
     if(u.email===S.me.email&&r!=='admin'&&!await ask({title:'¿Quitarte el rol de administrador?',sub:'Perderás acceso a esta pestaña.',ok:'Sí, quitar',danger:true})){sl.value=u.rol;return}
-    const cur=new Set(u.modulos||[]);const m=r==='admin'?ALL:[...new Set([...(u.rol==='admin'?[]:cur),...DEF[r]])].filter(x=>x!=='admin');
-    upd(u.email,{rol:r,modulos:m,acceso_pagos:m.includes('pagos')},'Rol actualizado')});
+    const m=r==='admin'?ALL:[...new Set([...(DEF[r]||[]),'obras'])].filter(x=>x!=='admin');
+    upd(u.email,{rol:r,modulos:m,acceso_pagos:m.includes('pagos')},'Perfil cambiado: '+(PF.find(p=>p.clave===r)||{}).nombre)});
   $('#ub').querySelectorAll('[data-act]').forEach(c=>c.onchange=()=>upd(c.dataset.act,{activo:c.checked},c.checked?'Activado':'Desactivado (ya no podrá entrar a la app)'));
   $('#ub').querySelectorAll('[data-res]').forEach(sl=>sl.onchange=()=>upd(sl.dataset.res,{resident_id:sl.value||null},'Residente ligado actualizado'));
   $('#ub').querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>setPassword(b.dataset.pw));
   $('#ub').querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{c.checked?PICK.add(c.dataset.pick):PICK.delete(c.dataset.pick);bulkBar()});
   bulkBar()}
+function drawPF(){
+  $('#pb').innerHTML=PF.map(p=>{const adm=p.clave==='admin',m=new Set(adm?ALL:p.modulos),n=US.filter(u=>u.rol===p.clave&&u.activo).length;return`<tr>
+   <td><b>${esc(p.nombre)}</b>${p.base?' <span class="mut" style="font-size:10px">· base</span>':''}<div class="mut mono" style="font-size:10px">${esc(p.clave)}</div></td>
+   <td>${n}</td>
+   ${MODS.map(([k])=>`<td class="m"><label class="sw"><input type="checkbox" data-pm="${k}" data-p="${p.clave}" ${m.has(k)||k==='obras'?'checked':''} ${adm||k==='obras'?'disabled':''}><span></span></label></td>`).join('')}
+   <td class="m">${adm?'✓':'—'}</td>
+   <td style="white-space:nowrap"><button class="abtn" data-pr="${p.clave}">✎ Nombre</button>${p.base?'':` <button class="abtn red" data-pd="${p.clave}">Borrar</button>`}</td></tr>`}).join('');
+  $('#pb').querySelectorAll('[data-pm]').forEach(c=>c.onchange=async()=>{const p=PF.find(x=>x.clave===c.dataset.p);const m=new Set(p.modulos);m.add('obras');c.checked?m.add(c.dataset.pm):m.delete(c.dataset.pm);
+    const {error}=await sb.from('perfil').update({modulos:[...m]}).eq('clave',p.clave);if(error){c.checked=!c.checked;return toast(error.message,'err')}p.modulos=[...m];DEF[p.clave]=p.modulos;
+    const gente=US.filter(u=>u.rol===p.clave);
+    if(gente.length&&await ask({title:`¿Aplicar a las ${gente.length} persona(s) con perfil ${p.nombre}?`,sub:`${c.checked?'Se les activa':'Se les quita'} ${MODS.find(x=>x[0]===c.dataset.pm)[1]}. Si dices que no, solo cambia para las personas nuevas.`,ok:'Sí, aplicar'})){
+      const {error:e2}=await sb.from('usuario_app').update({modulos:[...m],acceso_pagos:m.has('pagos')}).eq('rol',p.clave);if(e2)return toast(e2.message,'err');gente.forEach(u=>{u.modulos=[...m];u.acceso_pagos=m.has('pagos')});toast('Aplicado a '+gente.length+' persona(s)','ok')}
+    else toast('Perfil actualizado','ok');draw()});
+  $('#pb').querySelectorAll('[data-pr]').forEach(b=>b.onclick=async()=>{const p=PF.find(x=>x.clave===b.dataset.pr);const n=await ask({title:'Nombre del perfil',input:true,placeholder:p.nombre,ok:'Guardar'});if(!n)return;
+    const {error}=await sb.from('perfil').update({nombre:n}).eq('clave',p.clave);if(error)return toast(error.message,'err');p.nombre=n;draw()});
+  $('#pb').querySelectorAll('[data-pd]').forEach(b=>b.onclick=async()=>{const p=PF.find(x=>x.clave===b.dataset.pd);const n=US.filter(u=>u.rol===p.clave).length;
+    if(n)return toast(`Hay ${n} persona(s) con este perfil. Cámbiales el perfil antes de borrarlo.`,'err');
+    if(!await ask({title:`¿Borrar el perfil ${p.nombre}?`,ok:'Borrar',danger:true}))return;const {error}=await sb.from('perfil').delete().eq('clave',p.clave);if(error)return toast(error.message,'err');PF=PF.filter(x=>x!==p);draw()});
+}
+function newProfile(){modal(`<div class="modal-title">Nuevo perfil</div><div class="modal-sub">Ej. Supervisor, Dirección, Contabilidad. Elige a qué módulos tendrá acceso; Obras va incluido.</div>
+  <div class="fg"><label>Nombre</label><input id="pn" placeholder="Supervisor"></div>
+  <div class="fg"><label>Módulos</label>${MODS.filter(([k])=>k!=='obras').map(([k,l])=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px"><input type="checkbox" data-nm="${k}"> ${l}</label>`).join('')}</div>
+  <div class="modal-footer"><button class="bcancel" id="pnx">Cancelar</button><button class="bsub" id="pnok">Crear perfil</button></div>`,b=>{
+  b.querySelector('#pnx').onclick=()=>b.remove();
+  b.querySelector('#pnok').onclick=async()=>{const nombre=b.querySelector('#pn').value.trim();if(!nombre)return toast('Escribe el nombre','err');
+    let clave=nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'perfil';if(PF.some(p=>p.clave===clave))clave+='_'+Date.now().toString(36).slice(-3);
+    const modulos=[...b.querySelectorAll('[data-nm]:checked')].map(c=>c.dataset.nm).concat('obras');
+    const {error}=await sb.from('perfil').insert({clave,nombre,modulos});if(error)return toast(error.message,'err');b.remove();toast('Perfil creado: '+nombre,'ok');load()}})}
 function bulkBar(){const sin=US.filter(u=>u.activo&&!ACC.has(u.email)).length,n=PICK.size;
   $('#u-bulk').innerHTML=`<span class="mut" style="font-size:11px">${sin} activo(s) sin cuenta</span> <button class="abtn" id="ub-all" ${sin?'':'disabled'}>Seleccionar</button> <button class="abtn prim" id="ub-go" ${n?'':'disabled'}>🔑 Crear ${n||''} cuenta(s)</button>`;
   $('#ub-all').onclick=()=>{US.filter(u=>u.activo&&!ACC.has(u.email)).forEach(u=>PICK.add(u.email));draw()};
@@ -453,7 +488,7 @@ function bulkBar(){const sin=US.filter(u=>u.activo&&!ACC.has(u.email)).length,n=
 function newUser(){modal(`<div class="modal-title">Nuevo usuario</div><div class="modal-sub">Se crea su cuenta con una contraseña temporal; la cambiará al entrar.</div>
   <div class="fg"><label>Residente (opcional, para ligar sus obras)</label><select id="nr"><option value="">— Ninguno —</option>${RS.filter(r=>r.activo).map(r=>`<option value="${r.resident_id}" data-e="${esc(r.email||'')}" data-n="${esc(r.full_name)}">${esc(r.full_name)}</option>`).join('')}</select></div>
   <div class="frow c2"><div class="fg"><label>Nombre</label><input id="nn"></div><div class="fg"><label>Correo</label><input id="ne" type="email"></div></div>
-  <div class="frow c2"><div class="fg"><label>Rol</label><select id="nrol"><option>residente</option><option>compras</option><option>admin</option></select></div><div class="fg"><label>Contraseña temporal (mín. 8)</label><input id="np" autocomplete="new-password"></div></div>
+  <div class="frow c2"><div class="fg"><label>Perfil</label><select id="nrol">${PF.map(p=>`<option value="${p.clave}">${esc(p.nombre)}</option>`).join('')}</select></div><div class="fg"><label>Contraseña temporal (mín. 8)</label><input id="np" autocomplete="new-password"></div></div>
   <div class="modal-footer"><button class="bcancel" id="nx">Cancelar</button><button class="bsub" id="nok">Crear</button></div>`,b=>{
   b.querySelector('#nr').onchange=e=>{const o=e.target.selectedOptions[0];if(o.value){b.querySelector('#nn').value=o.dataset.n;b.querySelector('#ne').value=o.dataset.e}};
   b.querySelector('#nx').onclick=()=>b.remove();
@@ -464,6 +499,6 @@ function newUser(){modal(`<div class="modal-title">Nuevo usuario</div><div class
 (async()=>{const {data:{session}}=await sb.auth.getSession();if(!session)return;
   const {data:u}=await sb.from('usuario_app').select('*').ilike('email',session.user.email).maybeSingle();
   if(!u||u.rol!=='admin'){$('#gate').innerHTML='<div class="gbox"><h2>Solo administradores</h2></div>';return}
-  S.me=u;$('#gate').remove();$('#uq').oninput=draw;$('#uf').onchange=draw;$('#u-new').onclick=newUser;load()})();
+  S.me=u;$('#gate').remove();$('#uq').oninput=draw;$('#uf').onchange=draw;$('#u-new').onclick=newUser;$('#pf-new').onclick=newProfile;load()})();
 </script>
 </body></html>

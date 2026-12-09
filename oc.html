@@ -585,14 +585,15 @@ async function ocGate(){
     sb.from('project').select('project_uuid,project_id,project_name,status,supervisor_id,resident_id,client_id,project_address').order('project_name'),
     sb.from('rfp').select('rfp_uuid,rfp_number,titulo,project_uuid').eq('status','Aprobada').order('rfp_number'),
     sb.from('proveedor').select('supplier_id,nombre_corto,razon_social,rfc,bank_id,cuenta,cuenta_clabe,no_tarjeta,credito,telefono,correo').order('nombre_corto'),
-    sb.from('resident').select('resident_id,full_name,email').eq('activo',true).order('full_name'),
+    sb.from('usuario_app').select('email,nombre,resident_id').eq('activo',true).order('nombre'),
     sb.from('empresa_emisora').select('empresa_uuid,nombre,razon_social,rfc').eq('is_active',true).order('nombre'),
     sb.from('banco').select('bank_id,bank_name').order('bank_name'),
     sb.from('gasto_tipo').select('gasto_tipo_id,clave,nombre').eq('activo',true).order('nombre'),
     sb.from('client').select('client_id,client_name').order('client_name'),
   ]);
   projects=r1.data||[];rfps=r2.data||[];clientes=(r8.data||[]);proveedores=r3.data||[];
-  residentes=r4.data||[];
+  {const {data:rx}=await sb.from('resident').select('resident_id,email');const R2E={};(rx||[]).forEach(x=>{if(x.email)R2E[x.resident_id]=x.email.toLowerCase()});
+   residentes=(r4.data||[]).map(u=>({resident_id:u.resident_id||null,full_name:u.nombre||u.email,email:u.email,_rid:new Set([u.resident_id,...Object.keys(R2E).filter(k=>R2E[k]===u.email.toLowerCase())].filter(Boolean).map(String))}));}
   {const {data:ro}=await sb.from('residente_obra').select('email,project_uuid,created_at').order('created_at');window.TOMADA={};(ro||[]).forEach(x=>TOMADA[x.project_uuid]=x.email.toLowerCase())}
 empresas=r5.data||[];bancos=r6.data||[];gastoTipos=r7.data||[];
   const{data:subs}=await sb.from('gasto_subtipo').select('gasto_subtipo_id,gasto_tipo_id,nombre').eq('activo',true).order('nombre');
@@ -1290,7 +1291,7 @@ function onProjChange(){
   // data-sup = supervisor_id → llena campo supervisor
   // data-res = resident_id → llena campo residente
   if(opt.dataset.sup){
-    const r=residentes.find(x=>x.resident_id===opt.dataset.sup);
+    const r=residentes.find(x=>x._rid.has(String(opt.dataset.sup)));
     const el=document.getElementById('f-supervisor');if(el)el.value=r?.full_name||'';
     const em=document.getElementById('f-supervisor-email');if(em)em.textContent=r?.email||'';
   }else{
@@ -1299,7 +1300,7 @@ function onProjChange(){
   }
   const _tk=(window.TOMADA||{})[opt.value]&&residentes.find(x=>(x.email||'').toLowerCase()===TOMADA[opt.value]);
   if(_tk||opt.dataset.res){
-    const r=_tk||residentes.find(x=>x.resident_id===opt.dataset.res);
+    const r=_tk||residentes.find(x=>x._rid.has(String(opt.dataset.res)));
     const el=document.getElementById('f-residente');if(el)el.value=r?.full_name||'';
     const em=document.getElementById('f-residente-email');if(em)em.textContent=r?.email||'';
   }else{

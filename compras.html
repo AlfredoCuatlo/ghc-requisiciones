@@ -354,7 +354,7 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
         </div>
       </div>
     </div>
-    <div class="mseg" id="mseg"><button data-m="mat" class="on" title="Material"><i>📦</i>Material</button><button data-m="nom" title="Nómina"><i>👷</i>Nómina</button><button data-m="sub" title="Subcontratos"><i>🏗</i>Subcontr.</button><button data-m="des" title="Destajos"><i>🔨</i>Destajos</button><button data-m="fot" title="Fotos de obra"><i>📸</i>Obras</button></div>
+    <div class="mseg" id="mseg"><button data-m="mat" class="on" title="Material"><i>📦</i>Material</button><button data-m="nom" title="Nómina"><i>👷</i>Nómina</button><button data-m="sub" title="Subcontratos"><i>🏗</i>Subcontr.</button><button data-m="des" title="Destajos"><i>🔨</i>Destajos</button></div>
     <div class="lsrch hidden" id="fsrch"></div>
     <div class="lsrch hidden" id="ssrch"><div class="srow"><div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" id="sq" placeholder="Folio, obra, RFP, residente, proveedor…"></div><button class="ibtn hidden" id="d-cat" title="Catálogo de destajistas">👥</button></div><div class="chips" id="schips"></div></div>
     <div class="lsrch hidden" id="nsrch">
@@ -785,7 +785,7 @@ async function setAssign(name,silent){
   if(!silent)toast(name?'Asignada a '+name:'Asignación quitada','ok');loadDetail(q.req_uuid);debouncedList();
 }
 async function assign(){
-  const {data}=await sb.from('usuario_app').select('nombre,email').in('rol',['compras','admin']).eq('activo',true).order('nombre');
+  const {data}=await sb.from('usuario_app').select('nombre,email').or('rol.eq.admin,modulos.cs.{compras}').eq('activo',true).order('nombre');
   modal(`<div class="modal-title">Asignar requisición</div><div class="modal-sub">¿Quién de Compras la atiende?</div>
    <select id="as">${(data||[]).map(u=>`<option ${(u.nombre||u.email)===S.detail.q.asignado_a?'selected':''}>${esc(u.nombre||u.email)}</option>`).join('')}</select>
    <div class="modal-footer"><button class="bcancel" id="asx">Quitar asignación</button><button class="bcancel" id="asc">Cancelar</button><button class="bsub" id="asok">Asignar</button></div>`,b=>{
@@ -1025,8 +1025,8 @@ function setPassword(email){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.me)location.reload()});
 document.addEventListener('DOMContentLoaded',boot);
 </script>
-<script src="comp-nomina.js?v=46" ></script>
-<script src="comp-sub.js?v=46"></script>
+<script src="comp-nomina.js?v=51" ></script>
+<script src="comp-sub.js?v=51"></script>
 <script src="comp-fotos.js?v=50"></script>
 </body>
 </html>
