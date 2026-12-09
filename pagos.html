@@ -573,7 +573,13 @@ const KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 
 // Create client with ops schema
 const sb = supabase.createClient(URL_, KEY, { db: { schema: 'ops' }, auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-auth'} });
+;(function(){if(window.top===window)return;try{const H=parent.GHCRT;if(!H)return;sb.channel=n=>H.channel(n,window);sb.removeChannel=c=>{H.remove(c);return Promise.resolve('ok')};sb.removeAllChannels=()=>{H.dropWin(window);return Promise.resolve([])};addEventListener('pagehide',()=>H.dropWin(window))}catch(e){}})();
 
+
+
+/* v5.4 catálogos pequeños guardados en el navegador (se renuevan solos al caducar) */
+async function cacheQ(key,ttlMin,fn){const K='ghc-cat-'+key;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<ttlMin*6e4)return {data:c.d,error:null}}catch(e){}
+  const r=await fn();if(!r.error&&Array.isArray(r.data)){try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d:r.data}))}catch(e){}}return r}
 // ── STATE ──
 let OCs=[], OCsCanceladas=[], pmap={}, cuentas=[], cajas=[];
 let pagosAll=[]; // todos los pagos aplicados (para dashboard/chart)
@@ -616,8 +622,8 @@ async function pagosGate(){
 (async () => {
   if(!await pagosGate())return;
   const [r1, r2] = await Promise.all([
-    sb.from('cuenta_bancaria').select('*').eq('activa', true).order('nombre_cuenta'),
-    sb.from('caja').select('*').eq('activa', true).order('nombre_caja'),
+    cacheQ('cuenta_bancaria',60,()=>sb.from('cuenta_bancaria').select('*').eq('activa', true).order('nombre_cuenta')),
+    cacheQ('caja',60,()=>sb.from('caja').select('*').eq('activa', true).order('nombre_caja')),
   ]);
   if (r1.error) console.error('cuentas error:', r1.error.message, r1.error);
   if (r2.error) console.error('cajas error:', r2.error.message, r2.error);
@@ -657,6 +663,8 @@ async function pagosGate(){
 
 // ── REFRESH OCs (reutilizable) ──
 let _refreshing = false;
+let PG_FULL=false;
+function pgHistorial(){if(PG_FULL)return;PG_FULL=true;_refreshing=false;refreshOCs(false)}
 async function refreshOCs(silent) {
   if (_refreshing) return;
   _refreshing = true;
@@ -676,9 +684,10 @@ async function refreshOCs(silent) {
   const _step = 1000;
   let lastErr = null;
   while (true) {
-    const { data: chunk, error: chErr } = await sb
-      .from('oc').select(ocCols)
-      .not('status','eq','Borrador')
+    let _q = sb.from('oc').select(ocCols).not('status','eq','Borrador');
+    // v5.4: últimos 6 meses + todas las pendientes de pago; historial completo bajo demanda
+    if (!PG_FULL) { const _d = new Date(Date.now()-183*864e5).toISOString().slice(0,10); _q = _q.or(`oc_date.gte.${_d},status.in.("Por pagar","Parcialmente pagada")`); }
+    const { data: chunk, error: chErr } = await _q
       .order('oc_date', { ascending: false })
       .range(_ofs, _ofs + _step - 1);
     if (chErr) { lastErr = chErr; break; }
@@ -910,7 +919,8 @@ function renderList() {
   });
 
   const el = document.getElementById('olist');
-  if (!list.length) { el.innerHTML = '<div class="lempty">Sin resultados</div>'; return; }
+  const _hb = PG_FULL ? '' : `<div style="padding:12px;text-align:center;font-size:11px;color:var(--mut)">Se muestran los últimos 6 meses y todo lo pendiente de pago.<br><button onclick="pgHistorial()" style="margin-top:8px;background:var(--s2);border:1.5px solid var(--bdr);padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:700;color:var(--acc);font-family:var(--sans)">Ver historial completo</button></div>`;
+  if (!list.length) { el.innerHTML = '<div class="lempty">Sin resultados</div>' + _hb; return; }
 
   el.innerHTML = list.map(o => {
     const tot = getTotalReal(o), pd = pmap[o.oc_uuid]||0;
@@ -966,7 +976,7 @@ function renderList() {
         <div class="mpct">${Math.round(pct)}%</div>
       </div>
     </div>`;
-  }).join('');
+  }).join('') + _hb;
 }
 
 function badgeCls(s){

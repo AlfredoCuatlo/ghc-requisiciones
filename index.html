@@ -77,6 +77,21 @@ const MODS=[
   {k:'admin',i:'⚙',l:'Administración',src:'admin.html'}];
 const ALL=MODS.map(m=>m.k);
 let ME=null,MY=[],CUR=null,RECOVERY=false;const FR={};
+/* v5.4 Tiempo real centralizado: un canal por tabla para toda la app; los módulos se suscriben aquí */
+const RT={tables:{},subs:new Set()};
+function rtEnsure(schema,table){const k=schema+'.'+table;if(RT.tables[k])return;RT.tables[k]=sb.channel('hub-'+k).on('postgres_changes',{event:'*',schema,table},p=>rtDispatch(k,p)).subscribe()}
+function rtDispatch(k,p){RT.subs.forEach(ch=>{let dead=false;try{dead=!ch._win||ch._win.closed}catch(e){dead=true}if(dead){RT.subs.delete(ch);return}
+  ch._l.forEach(l=>{if(l.k!==k)return;if(l.ev!=='*'&&l.ev!==p.eventType)return;
+    if(l.f){const row=(p.new&&Object.keys(p.new).length)?p.new:(p.old||{});if(String(row[l.f[0]])!==l.f[1])return}
+    try{l.cb(p)}catch(e){console.warn('RT',e)}})})}
+window.GHCRT={
+  channel(name,win){const ch={_win:win,_l:[],topic:name,
+    on(type,opt,cb){if(type==='postgres_changes'){const m=/^(\w+)=eq\.(.*)$/.exec(opt.filter||'');this._l.push({k:(opt.schema||'public')+'.'+opt.table,ev:opt.event||'*',f:m?[m[1],m[2]]:null,cb})}return this},
+    subscribe(cb){RT.subs.add(this);this._l.forEach(l=>{const [sc,tb]=l.k.split('.');rtEnsure(sc,tb)});if(typeof cb==='function')setTimeout(()=>{try{cb('SUBSCRIBED')}catch(e){}},0);return this},
+    unsubscribe(){RT.subs.delete(this);return Promise.resolve('ok')}};return ch},
+  remove(ch){RT.subs.delete(ch)},
+  dropWin(win){RT.subs.forEach(ch=>{if(ch._win===win)RT.subs.delete(ch)})}};
+
 function gate(html,fn){$('#v-app').classList.add('hidden');const g=$('#v-gate');g.classList.remove('hidden');
   g.innerHTML=`<form class="gbox" id="g-f"><img src="ghc-logo.png" alt="GHC Soluciones">${html}<div class="gerr" id="g-e"></div></form>`;
   if(fn)$('#g-f').onsubmit=async e=>{e.preventDefault();const b=$('#g-f .gbtn');if(b)b.disabled=true;const er=await fn();if(er){$('#g-e').textContent=er;if(b)b.disabled=false}}}
@@ -112,7 +127,7 @@ async function start(){
   const h=location.hash.slice(1);go(MY.some(x=>x.k===h)?h:(localStorage.getItem('ghc-tab-'+u.email)&&MY.some(x=>x.k===localStorage.getItem('ghc-tab-'+u.email))?localStorage.getItem('ghc-tab-'+u.email):MY[0].k));
   badges();
 }
-function go(k){const mod=MY.find(x=>x.k===k);if(!mod)return;CUR=k;
+function go(k){const mod=MY.find(x=>x.k===k);if(!mod)return;if(CUR==='obras'&&k!=='obras'){try{localStorage.setItem('ghc-obras-seen-'+ME.email,new Date().toISOString())}catch(e){}}CUR=k;
   $('#tabs').querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   const tb=$(`#tabs .tab[data-k="${k}"]`);if(tb)tb.scrollIntoView({inline:'nearest',block:'nearest'});
   if(!FR[k]){const f=document.createElement('iframe');f.src=mod.src+'?v=50';f.title=mod.l;f.setAttribute('allow','clipboard-write');$('#stage').appendChild(f);FR[k]=f}
@@ -121,11 +136,27 @@ function go(k){const mod=MY.find(x=>x.k===k);if(!mod)return;CUR=k;
   if(location.hash!=='#'+k)history.replaceState(null,'','#'+k);
   try{localStorage.setItem('ghc-tab-'+ME.email,k)}catch(e){}
   const b=$('#bd-'+k);if(b&&k==='oc'){b.textContent='';try{localStorage.setItem('ghc-oc-seen',new Date().toISOString())}catch(e){}}
+  if(b&&k==='obras'){b.textContent='';try{localStorage.setItem('ghc-obras-seen-'+ME.email,new Date().toISOString())}catch(e){}}
   document.title=mod.l+' · GHC'}
+function bump(k,n){const b=$('#bd-'+k);if(!b||CUR===k)return;const v=(parseInt(b.textContent)||0)+(n||1);b.textContent=v>99?'99+':v}
+async function obrasBadge(){
+  const seenK='ghc-obras-seen-'+ME.email;let seen=null;try{seen=localStorage.getItem(seenK)}catch(e){}
+  if(!seen){seen=new Date().toISOString();try{localStorage.setItem(seenK,seen)}catch(e){}}
+  const {data:mine}=await sb.from('obra_post').select('post_uuid').eq('autor_email',ME.email);const MP=new Set((mine||[]).map(x=>x.post_uuid));
+  if(MP.size&&CUR!=='obras'){const ids=[...MP];const [l,c]=await Promise.all([
+      sb.from('obra_post_like').select('post_uuid',{count:'exact',head:true}).in('post_uuid',ids).neq('email',ME.email).gt('created_at',seen),
+      sb.from('obra_post_comentario').select('id',{count:'exact',head:true}).in('post_uuid',ids).neq('autor_email',ME.email).gt('created_at',seen)]);
+    bump('obras',(l.count||0)+(c.count||0))}
+  const me=GHCRT.channel('shell-obras',window)
+    .on('postgres_changes',{event:'INSERT',schema:'ops',table:'obra_post'},p=>{if(p.new.autor_email===ME.email)MP.add(p.new.post_uuid)})
+    .on('postgres_changes',{event:'INSERT',schema:'ops',table:'obra_post_like'},p=>{if(MP.has(p.new.post_uuid)&&p.new.email!==ME.email)bump('obras')})
+    .on('postgres_changes',{event:'INSERT',schema:'ops',table:'obra_post_comentario'},p=>{if(MP.has(p.new.post_uuid)&&p.new.autor_email!==ME.email)bump('obras')}).subscribe();
+}
 async function badges(){
+  obrasBadge();
   if(MY.some(x=>x.k==='oc')){let seen=null;try{seen=localStorage.getItem('ghc-oc-seen')}catch(e){}
     if(seen){const {count}=await sb.from('oc').select('oc_uuid',{count:'exact',head:true}).gt('created_at',seen).or(`correo_comprador.is.null,correo_comprador.neq.${ME.email}`);if(CUR!=='oc'&&count)$('#bd-oc').textContent=count>99?'99+':count}
-    sb.channel('shell-oc').on('postgres_changes',{event:'INSERT',schema:'ops',table:'oc'},p=>{if(p.new.correo_comprador===ME.email||CUR==='oc')return;const b=$('#bd-oc');b.textContent=(parseInt(b.textContent)||0)+1}).subscribe()}
+    GHCRT.channel('shell-oc',window).on('postgres_changes',{event:'INSERT',schema:'ops',table:'oc'},p=>{if(p.new.correo_comprador===ME.email)return;bump('oc')}).subscribe()}
 }
 async function logout(){await sb.auth.signOut();Object.values(FR).forEach(f=>f.remove());for(const k in FR)delete FR[k];location.replace(location.pathname)}
 $('#me-av').onclick=e=>{e.stopPropagation();$('#me-pop').classList.toggle('hidden')};

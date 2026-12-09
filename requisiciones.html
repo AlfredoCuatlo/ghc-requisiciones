@@ -583,6 +583,8 @@ function imgThumb(url){return imgOK()?`<a class="thumb" href="${esc(url)}" targe
 function loadImgEl(el){const u=el.dataset.limg;if(!u)return;el.style.backgroundImage=`url('${u}')`;el.innerHTML='';el.classList.remove('limg');delete el.dataset.limg}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-limg]');if(el){e.preventDefault();loadImgEl(el)}},true);
 const sb=supabase.createClient(SB_URL,SB_KEY,{db:{schema:'ops'},auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-auth',detectSessionInUrl:true}});
+;(function(){if(window.top===window)return;try{const H=parent.GHCRT;if(!H)return;sb.channel=n=>H.channel(n,window);sb.removeChannel=c=>{H.remove(c);return Promise.resolve('ok')};sb.removeAllChannels=()=>{H.dropWin(window);return Promise.resolve([])};addEventListener('pagehide',()=>H.dropWin(window))}catch(e){}})();
+
 
 /* ================= HELPERS ================= */
 const $=s=>document.querySelector(s);

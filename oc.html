@@ -547,7 +547,13 @@ textarea{resize:vertical;min-height:50px;}
 const SB_URL='https://fssbqencxpmmjmxgnmpe.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzc2JxZW5jeHBtbWpteGdubXBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ2NzM5NzUsImV4cCI6MjA3MDI0OTk3NX0.fsWpdmHPaKYn8P767fo5rqPHkBsQbDjplXs2xbGg9MY';
 const sb=supabase.createClient(SB_URL,SB_KEY,{db:{schema:'ops'},auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-auth'}});
+;(function(){if(window.top===window)return;try{const H=parent.GHCRT;if(!H)return;sb.channel=n=>H.channel(n,window);sb.removeChannel=c=>{H.remove(c);return Promise.resolve('ok')};sb.removeAllChannels=()=>{H.dropWin(window);return Promise.resolve([])};addEventListener('pagehide',()=>H.dropWin(window))}catch(e){}})();
 
+
+
+/* v5.4 catálogos pequeños guardados en el navegador (se renuevan solos al caducar) */
+async function cacheQ(key,ttlMin,fn){const K='ghc-cat-'+key;try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&Date.now()-c.t<ttlMin*6e4)return {data:c.d,error:null}}catch(e){}
+  const r=await fn();if(!r.error&&Array.isArray(r.data)){try{localStorage.setItem(K,JSON.stringify({t:Date.now(),d:r.data}))}catch(e){}}return r}
 let ocs=[],projects=[],rfps=[],proveedores=[],residentes=[],empresas=[],bancos=[],clientes=[];
 let gastoTipos=[],gastoSubtipos=[];
 let filt='all',cur=null,formItems=[],formState={};
@@ -585,22 +591,23 @@ async function ocGate(){
     sb.from('rfp').select('rfp_uuid,rfp_number,titulo,project_uuid').eq('status','Aprobada').order('rfp_number'),
     sb.from('proveedor').select('supplier_id,nombre_corto,razon_social,rfc,bank_id,cuenta,cuenta_clabe,no_tarjeta,credito,telefono,correo').order('nombre_corto'),
     sb.from('usuario_app').select('email,nombre,resident_id').eq('activo',true).order('nombre'),
-    sb.from('empresa_emisora').select('empresa_uuid,nombre,razon_social,rfc').eq('is_active',true).order('nombre'),
-    sb.from('banco').select('bank_id,bank_name').order('bank_name'),
-    sb.from('gasto_tipo').select('gasto_tipo_id,clave,nombre').eq('activo',true).order('nombre'),
-    sb.from('client').select('client_id,client_name').order('client_name'),
+    cacheQ('empresa_emisora',720,()=>sb.from('empresa_emisora').select('empresa_uuid,nombre,razon_social,rfc').eq('is_active',true).order('nombre')),
+    cacheQ('banco',720,()=>sb.from('banco').select('bank_id,bank_name').order('bank_name')),
+    cacheQ('gasto_tipo',720,()=>sb.from('gasto_tipo').select('gasto_tipo_id,clave,nombre').eq('activo',true).order('nombre')),
+    cacheQ('client',180,()=>sb.from('client').select('client_id,client_name').order('client_name')),
   ]);
   projects=r1.data||[];rfps=r2.data||[];clientes=(r8.data||[]);proveedores=r3.data||[];
   {const {data:rx}=await sb.from('resident').select('resident_id,email');const R2E={};(rx||[]).forEach(x=>{if(x.email)R2E[x.resident_id]=x.email.toLowerCase()});
    residentes=(r4.data||[]).map(u=>({resident_id:u.resident_id||null,full_name:u.nombre||u.email,email:u.email,_rid:new Set([u.resident_id,...Object.keys(R2E).filter(k=>R2E[k]===u.email.toLowerCase())].filter(Boolean).map(String))}));}
   {const {data:ro}=await sb.from('residente_obra').select('email,project_uuid,created_at').order('created_at');window.TOMADA={};(ro||[]).forEach(x=>TOMADA[x.project_uuid]=x.email.toLowerCase())}
 empresas=r5.data||[];bancos=r6.data||[];gastoTipos=r7.data||[];
-  const{data:subs}=await sb.from('gasto_subtipo').select('gasto_subtipo_id,gasto_tipo_id,nombre').eq('activo',true).order('nombre');
+  const{data:subs}=await cacheQ('gasto_subtipo',720,()=>sb.from('gasto_subtipo').select('gasto_subtipo_id,gasto_tipo_id,nombre').eq('activo',true).order('nombre'));
   gastoSubtipos=subs||[];
   await loadOCs();
 })();
 
-let OC_COLS='';
+let OC_COLS='',OC_FULL=false;
+async function loadHistorial(){if(OC_FULL)return;OC_FULL=true;const el=document.getElementById('oc-hist');if(el)el.innerHTML='<span class="spin"></span> Cargando historial…';const keep=cur&&cur.oc_uuid;await loadOCs();if(keep){cur=ocs.find(o=>o.oc_uuid===keep)||cur}}
 async function loadOCs(){
   // Supabase pagina a 1000 filas por defecto; traemos en chunks para no perder OCs.
   const cols = OC_COLS = 'oc_uuid,oc_number,empresa,project_id,project_name,rfp_number,rfp_name,'+
@@ -613,11 +620,15 @@ async function loadOCs(){
     'requisition_number,project_uuid,rfp_uuid,supplier_id,factura_proveedor_uuid,'+
     'direccion_entrega,datos_entrega,fecha_pago,cotizacion_origen_url,'+
     'factura_pdf_url,factura_xml_url,factura_uploaded_at,comprador,correo_comprador';
+  // v5.4: primero los últimos 6 meses + todas las abiertas; el historial completo solo bajo demanda
+  const desde=new Date(Date.now()-183*864e5).toISOString().slice(0,10);
   let acc = [];
   let from = 0;
   const step = 1000;
   while (true) {
-    const { data, error } = await sb.from('oc').select(cols)
+    let qy = sb.from('oc').select(cols);
+    if(!OC_FULL) qy = qy.or(`oc_date.gte.${desde},created_at.gte.${desde},status.in.(Borrador,"Por pagar","Parcialmente pagada")`);
+    const { data, error } = await qy
       .order('created_at', { ascending: false })
       .range(from, from + step - 1);
     if (error) {
@@ -693,7 +704,8 @@ function renderList(){
     return[o.oc_number,o.proveedor_nombre_corto,o.project_name,o.rfp_number,o.tipo_compra,o.detalle_compra].some(s=>s&&s.toLowerCase().includes(q));
   });
   const el=document.getElementById('rlist');
-  if(!list.length){el.innerHTML='<div class="lempty">Sin resultados</div>';return;}
+  const histBtn=OC_FULL?'':`<div id="oc-hist" style="padding:12px;text-align:center;font-size:11px;color:var(--mut)">Se muestran los últimos 6 meses y todas las OCs abiertas.<br><button class="btn-new" style="margin:8px auto 0;background:var(--s2);color:var(--acc);border:1.5px solid var(--bdr)" onclick="loadHistorial()">Ver historial completo</button></div>`;
+  if(!list.length){el.innerHTML='<div class="lempty">Sin resultados'+(q&&!OC_FULL?' en los últimos 6 meses':'')+'</div>'+histBtn;return;}
   el.innerHTML=list.map(o=>`
   <div class="ritem ${cur?.oc_uuid===o.oc_uuid?'sel':''}" onclick="pick('${o.oc_uuid}')">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
@@ -708,7 +720,7 @@ function renderList(){
         <span class="bdg ${BC[o.status]||'b-pp'}" style="display:inline-block;margin-top:3px">${o.status}</span>
       </div>
     </div>
-  </div>`).join('');
+  </div>`).join('')+histBtn;
 }
 
 async function pick(uuid){
