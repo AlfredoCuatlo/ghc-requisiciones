@@ -241,7 +241,7 @@ textarea{resize:vertical;min-height:50px;}
 <div id="gate"><div class="gbox"><h2>Cargando…</h2></div></div>
 <div class="shell" id="shell">
 <div class="L">
-  <div class="appnav"><a href="compras.html">📋 Requisiciones</a><a class="on" href="oc.html">🧾 Órdenes de compra</a></div>
+  <div class="appnav"><a href="compras.html">📋 Requisiciones</a><a class="on" href="oc.html">🧾 Órdenes de compra</a><a href="pagos.html" id="nav-pg" style="display:none">💳 Pagos</a></div>
   <div class="lhd">
     <div class="lhd-top">
       <div class="brand"><img src="ghc-mark.png" class="blogo" alt="GHC"><div><h1 title="Órdenes de compra">Órdenes</h1><p id="me-line">GHC · Compras</p></div></div>
@@ -567,9 +567,9 @@ let ME=null;
 async function ocGate(){
   const g=document.getElementById('gate');
   try{const {data:{session}}=await sb.auth.getSession();
-    if(session){const em=session.user.email;const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,activo,foto_url').ilike('email',em).maybeSingle();
+    if(session){const em=session.user.email;const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,activo,foto_url,acceso_pagos').ilike('email',em).maybeSingle();
       if(u&&u.activo!==false&&['compras','admin'].includes(u.rol)){ME={email:u.email,nombre:u.nombre||u.email,foto:u.foto_url};
-        document.getElementById('me-line').textContent=ME.nombre;
+        document.getElementById('me-line').textContent=ME.nombre;if(u.acceso_pagos)document.getElementById('nav-pg').style.display='';
         g.remove();return true}
       g.innerHTML='<div class="gbox"><h2>Sin acceso</h2><p>Tu usuario no es de Compras. Pide acceso a un administrador.</p><a href="compras.html">Ir a Requisiciones</a></div>';return false}
   }catch(e){}

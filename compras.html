@@ -332,7 +332,7 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
 
 <div class="shell hidden" id="v-app">
   <div class="L">
-    <div class="appnav"><a class="on" href="compras.html">📋 Requisiciones</a><a href="oc.html" id="nav-oc">🧾 Órdenes de compra<b id="oc-new"></b></a></div>
+    <div class="appnav"><a class="on" href="compras.html">📋 Requisiciones</a><a href="oc.html" id="nav-oc">🧾 Órdenes de compra<b id="oc-new"></b></a><a href="pagos.html" id="nav-pg" class="hidden">💳 Pagos</a></div>
     <div class="lhd">
       <div class="lhd-top">
         <div class="brand"><img src="ghc-mark.png" class="blogo" alt="GHC"><div><h1>Compras</h1><p id="me-line">GHC · Compras</p></div></div>
@@ -463,6 +463,7 @@ function paintFiltCount(){const n=['#f-obra','#f-cli','#f-sol','#f-asg','#f-desd
 async function boot(){const {data:{session}}=await sb.auth.getSession();if(session&&await loadMe(session))return showApp();$('#v-login').classList.remove('hidden')}
 async function loadMe(session){
   const {data}=await sb.from('usuario_app').select('*').eq('email',session.user.email.toLowerCase()).maybeSingle();
+  if(data&&data.activo&&data.acceso_pagos&&!['compras','admin'].includes(data.rol)){location.replace('pagos.html');return false}
   if(!data||!data.activo||!['compras','admin'].includes(data.rol)){await sb.auth.signOut();$('#l-err').textContent='Tu usuario no tiene acceso a Compras.';$('#l-err').classList.remove('hidden');return false}
   S.me=data;S.session=session;return true;
 }
@@ -502,7 +503,7 @@ function showApp(){
   $('#nq').addEventListener('input',debounce(renderNomList,150));$('#n-sem').addEventListener('change',renderNomList);$('#n-puestos').onclick=editPuestos;$('#n-trab').onclick=editTrabajadores;$('#n-fest').onclick=verFestivos;$('#n-raya').onclick=printRayaWeek;
   loadNom();
   sb.channel('nomina').on('postgres_changes',{event:'*',schema:'ops',table:'nom_bloque'},p=>{const b=p.new||{};if(b.estatus==='Enviada')nomAlertSoon(b.bloque_uuid);debouncedNom()}).subscribe();
-  $('#b-dash').onclick=()=>{closePop();viewDashboard()};$('#b-users').onclick=()=>{closePop();viewUsers()};$('#b-xls').onclick=()=>{closePop();exportXls()};$('#b-bell').onclick=enableBell;$('#b-foto').onclick=()=>{closePop();changeMyPhoto()};bindLeftUI();ocBadgeInit();
+  $('#b-dash').onclick=()=>{closePop();viewDashboard()};$('#b-users').onclick=()=>{closePop();viewUsers()};$('#b-xls').onclick=()=>{closePop();exportXls()};$('#b-bell').onclick=enableBell;$('#b-foto').onclick=()=>{closePop();changeMyPhoto()};bindLeftUI();ocBadgeInit();if(S.me.acceso_pagos)$('#nav-pg').classList.remove('hidden');
   if('Notification' in window&&Notification.permission==='granted')$('#b-bell').classList.add('on');
   loadList(true);
   S.chList=sb.channel('lista').on('postgres_changes',{event:'*',schema:'ops',table:'requisicion'},p=>{if(p.eventType==='INSERT')notifyNew(p.new);debouncedList()})
@@ -945,16 +946,18 @@ async function viewUsers(){
    <div style="padding:10px 18px;border-bottom:1px solid var(--bdr)"><div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="uq" placeholder="Buscar"></div></div>
    <div id="uw"></div></div></div>`;
   const draw=()=>{const q=$('#uq').value.toLowerCase();
-    $('#uw').innerHTML=`<table class="items-table"><thead><tr><th style="width:28px"></th><th>Nombre</th><th>Correo</th><th>Acceso</th><th>Rol</th><th>Residente ligado</th><th>Activo</th><th></th></tr></thead><tbody>${(us||[]).filter(u=>!q||(u.nombre+' '+u.email).toLowerCase().includes(q)).map(u=>`<tr class="${pick.has(u.email)?'sel':''}">
+    $('#uw').innerHTML=`<table class="items-table"><thead><tr><th style="width:28px"></th><th>Nombre</th><th>Correo</th><th>Acceso</th><th>Rol</th><th>Residente ligado</th><th>Activo</th><th title="Acceso a la app de registro de pagos">💳 Pagos</th><th></th></tr></thead><tbody>${(us||[]).filter(u=>!q||(u.nombre+' '+u.email).toLowerCase().includes(q)).map(u=>`<tr class="${pick.has(u.email)?'sel':''}">
      <td>${acc.has(u.email)?'':`<input type="checkbox" data-pick="${esc(u.email)}" ${pick.has(u.email)?'checked':''}>`}</td>
      <td>${esc(u.nombre||'')}</td><td class="mono" style="font-size:11px">${esc(u.email)}</td>
      <td>${acc.has(u.email)?'<span class="bdg st-Pagado">✓ Tiene acceso</span>':'<span class="bdg st-Pendiente">Sin acceso</span>'}</td>
      <td><select data-rol="${esc(u.email)}" style="width:auto">${['residente','compras','admin'].map(r=>`<option ${u.rol===r?'selected':''}>${r}</option>`).join('')}</select></td>
      <td style="font-size:11px">${esc(S.residents.find(r=>r.resident_id===u.resident_id)?.full_name||'—')}</td>
      <td><input type="checkbox" data-act="${esc(u.email)}" ${u.activo?'checked':''}></td>
+     <td><input type="checkbox" data-pg="${esc(u.email)}" ${u.acceso_pagos?'checked':''}></td>
      <td><button class="abtn" data-pw="${esc(u.email)}">🔑 Contraseña</button></td></tr>`).join('')}</tbody></table>`;
     $('#uw').querySelectorAll('[data-rol]').forEach(s=>s.onchange=async()=>{const {error}=await sb.from('usuario_app').update({rol:s.value}).eq('email',s.dataset.rol);toast(error?error.message:'Rol actualizado',error?'err':'ok')});
     $('#uw').querySelectorAll('[data-act]').forEach(c=>c.onchange=async()=>{const {error}=await sb.from('usuario_app').update({activo:c.checked}).eq('email',c.dataset.act);toast(error?error.message:'Actualizado',error?'err':'ok')});
+    $('#uw').querySelectorAll('[data-pg]').forEach(c=>c.onchange=async()=>{const {error}=await sb.from('usuario_app').update({acceso_pagos:c.checked}).eq('email',c.dataset.pg);const x=(us||[]).find(u=>u.email===c.dataset.pg);if(x&&!error)x.acceso_pagos=c.checked;toast(error?error.message:(c.checked?'Acceso a Pagos dado':'Acceso a Pagos quitado'),error?'err':'ok')});
     $('#uw').querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>setPassword(b.dataset.pw));
     $('#uw').querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{c.checked?pick.add(c.dataset.pick):pick.delete(c.dataset.pick);c.closest('tr').classList.toggle('sel',c.checked);bulkBar()});
     bulkBar();
