@@ -32,7 +32,7 @@ async function nomLoadCatalogs(){
   const [p,t]=await Promise.all([sb.from('nom_puesto').select('*').eq('activo',true).order('orden'),sb.from('nom_trabajador').select('*').neq('estatus','Baja').order('nombre').limit(3000)]);
   NOM.puestos=p.data||[];NOM.trab=t.data||[];
 }
-function navSeg(active){return`<div class="seg"><a href="#" class="${active==='mat'?'on':''}">📦 Material</a><a href="#nomina" class="${active==='nom'?'on':''}">👷 Nómina</a></div>`}
+function navSeg(active){return`<nav class="tabs5">${[['mat','#','📦','Material'],['nom','#nomina','👷','Nómina'],['sub','#sub','🏗','Subcontratos'],['des','#des','🔨','Destajos'],['fot','#fotos','📸','Obras']].map(([k,h,i,l])=>`<a href="${h}" class="${active===k?'on':''}"><span>${i}</span>${l}</a>`).join('')}</nav>`}
 
 async function viewNominaList(){
   setHeader('Nómina','GHC · Residente',false);setBar('');
@@ -54,6 +54,7 @@ async function viewNominaList(){
      ${(s.bloques||[]).map(b=>`<div class="ri-sub" style="margin-top:3px"><b class="mono" style="color:var(--acc)">${esc(b.codigo||'')}</b> · ${esc(b.project?.project_name||'')} · ${fMoney(b.total)} ${b.oc?'· '+esc(b.oc.oc_number):''} ${b.estatus!==s.estatus?nchip(b.estatus):''}${b.revision_nota&&b.estatus==='Borrador'?`<div style="color:var(--red)">↩ ${esc(b.revision_nota)}</div>`:''}</div>`).join('')}
      <div class="row between ri-sub" style="margin-top:5px"><span>${(s.bloques||[]).length} obra(s)</span><b class="mono">${fMoney(tot)}</b></div></a>`}).join(''):'<div class="empty">Aún no has enviado nóminas.</div>'}</div>`;
   const nb=$('#nn-new');if(nb)nb.onclick=()=>nomCreate(mon,null);
+  setMenu(cur?[['👷',cur.estatus==='Borrador'?'Continuar nómina de esta semana':'Ver nómina de esta semana',()=>location.hash='nom/'+cur.sol_uuid]]:[['＋','Nueva nómina',()=>nomCreate(mon,null)],...(prev?[['⟳','Repetir semana pasada',()=>nomCreate(mon,prev)]]:[])]);
   const rp=$('#nn-rep');if(rp)rp.onclick=()=>nomCreate(mon,prev);
   S.channel=sb.channel('nomlist').on('postgres_changes',{event:'UPDATE',schema:'ops',table:'nom_solicitud',filter:`residente_email=eq.${S.me.email}`},debounce(()=>{if(location.hash==='#nomina')viewNominaList()},500)).subscribe();
 }
@@ -64,9 +65,9 @@ async function nomCreate(mon,prev){
   if(prev){
     const {data:bs}=await sb.from('nom_bloque').select('*,lineas:nom_linea(*)').eq('sol_uuid',prev.sol_uuid).order('orden');
     for(const b of bs||[]){
-      const {data:nb,error:e1}=await sb.from('nom_bloque').insert({sol_uuid:s.sol_uuid,project_uuid:b.project_uuid,rfp_uuid:b.rfp_uuid,orden:b.orden,dias_jornada:b.dias_jornada,he_valor:b.he_valor,viatico_residente:b.viatico_residente}).select().single();
+      const {data:nb,error:e1}=await sb.from('nom_bloque').insert({sol_uuid:s.sol_uuid,project_uuid:b.project_uuid,rfp_uuid:b.rfp_uuid,orden:b.orden,dias_jornada:b.dias_jornada,he_valor:b.he_valor,viatico_residente:b.viatico_residente,nocturno_pct:b.nocturno_pct??25}).select().single();
       if(e1){toast(e1.message,'err');continue}
-      const ls=(b.lineas||[]).map(l=>({bloque_uuid:nb.bloque_uuid,trab_uuid:l.trab_uuid,orden:l.orden,nombre:l.nombre,puesto:l.puesto,nss:l.nss,sueldo_semanal:l.sueldo_semanal,dias:l.dias,horas_extra:0,he_valor:l.he_valor,dia_extra_valor:l.dia_extra_valor,festivo_valor:l.festivo_valor,viatico:l.viatico,justificacion:l.justificacion}));
+      const ls=(b.lineas||[]).map(l=>({bloque_uuid:nb.bloque_uuid,trab_uuid:l.trab_uuid,orden:l.orden,nombre:l.nombre,puesto:l.puesto,nss:l.nss,sueldo_semanal:l.sueldo_semanal,dias:l.dias,noches:l.noches||[0,0,0,0,0,0,0],nocturno_pct:l.nocturno_pct,horas_extra:0,he_valor:l.he_valor,dia_extra_valor:l.dia_extra_valor,festivo_valor:l.festivo_valor,viatico:l.viatico,justificacion:l.justificacion}));
       if(ls.length)await sb.from('nom_linea').insert(ls);
     }
     toast('Copiada la semana pasada: revisa días y horas extra','ok');
@@ -110,10 +111,12 @@ function calcLine(l,b){
   const hd=(l.he_dias||[]).reduce((s,v)=>s+Number(v||0),0);const hx=hd>0?hd:Number(l.horas_extra||0);const heMonto=negHe?hx*he:Math.min(hx,9)*heLey+Math.max(hx-9,0)*diario/8*3;
   const prima=(l.dia_extra_valor==null||l.dia_extra_valor==='')?dom*diario*.25:0;
   const fnt=Number(l.detalle?.festivos_no_trab||0);
-  const imp=norm*diario+fnt*diario+desc*dia+prima+fw*fv+heMonto+Number(l.viatico||0)+Number(l.ajuste||0);
+  const noct=(l.dias||[]).filter((v,i)=>+v===1&&+((l.noches||[])[i]||0)===1).length;
+  const npct=Math.min(50,Math.max(0,l.nocturno_pct!=null&&l.nocturno_pct!==''?+l.nocturno_pct:Number(b.nocturno_pct??25)));const nmonto=noct*diario*npct/100;
+  const imp=norm*diario+fnt*diario+desc*dia+prima+fw*fv+heMonto+nmonto+Number(l.viatico||0)+Number(l.ajuste||0);
   const p=NOM.puestos.find(x=>x.puesto===l.puesto)||{};
   const fuera=(p.sueldo_min!=null&&+l.sueldo_semanal<+p.sueldo_min)||(p.sueldo_max!=null&&+l.sueldo_semanal>+p.sueldo_max);
-  return{diario,norm,desc,dom,fw,fnt,diaLey,festLey,heLey,dia,fv,he,heMonto,negHe,prima,imp:Math.round(imp*100)/100,fuera,p};
+  return{diario,norm,desc,dom,fw,fnt,diaLey,festLey,heLey,dia,fv,he,heMonto,negHe,prima,noct,npct,nmonto,imp:Math.round(imp*100)/100,fuera,p};
 }
 function otherConflicts(l){const out=[];(l.dias||[]).forEach((v,i)=>{if(+v===1&&l.trab_uuid&&NOM.ocup[l.trab_uuid+':'+i])out.push(DIAS_L[i]+' con '+NOM.ocup[l.trab_uuid+':'+i].join(', '))});return out}
 function dupDays(){
@@ -132,6 +135,7 @@ function lineIssues(l,b){const c=calcLine(l,b);const out=[];
   if(dupDays().has(l.linea_uuid))out.push({k:'dup',t:otherConflicts(l).length?'Ya está en otra nómina: '+otherConflicts(l).join(', '):'Día repetido en otra obra'});
   return out}
 function nomRender(){
+  if(!NOM.sol||location.hash!=='#nom/'+NOM.sol.sol_uuid)return;
   const s=NOM.sol,ed=nomEditable(),m=$('#main');
   setHeader('Nómina S'+s.semana,weekLabel(s),true);
   const today=isoD(mxNow());const dates=[...Array(7)].map((_,i)=>addDays(s.semana_inicio,i));
@@ -150,6 +154,14 @@ function nomRender(){
   else if(!ed&&NOM.blocks.length&&NOM.blocks.every(b=>b.estatus==='Enviada'))setBar(`<button class="btn ghost" id="nm-edit">✎ Editar (aún no la revisan)</button>`);
   else setBar('');
   const sd=$('#nm-send');if(sd)sd.onclick=sendNomina;
+  const edB=NOM.blocks.filter(b=>blkEditable(b));const canReopen=!ed&&NOM.blocks.length&&NOM.blocks.every(b=>b.estatus==='Enviada');
+  setMenu([...(canReopen?[['✎','Editar nómina (aún no la revisan)',()=>$('#nm-edit')?.click()]]:[]),
+    ...(ed?[['＋','Agregar otra obra',addBlock]]:[]),
+    ...edB.map(b=>['👷','Agregar trabajadores · '+(b.project?.project_name||'obra').slice(0,22),()=>pickWorkers(b)]),
+    ...edB.map(b=>['⚙','Opciones · '+(b.project?.project_name||'obra').slice(0,22)+' (viático, noche)',()=>blockOptions(b)]),
+    ...(edB.length?[['✓','Marcar asistencia a todos',()=>bulkDays(edB[0])],['⏱','Mismas horas extra a todos',()=>bulkHe(edB[0])]]:[]),
+    ...(ed&&NOM.blocks.length?[['📤','Enviar nómina',sendNomina]]:[]),
+    ['📋','Ver mis nóminas',()=>location.hash='nomina']]);
   const ee=$('#nm-edit');if(ee)ee.onclick=async()=>{await sb.from('nom_bloque').update({estatus:'Borrador'}).eq('sol_uuid',s.sol_uuid).eq('estatus','Enviada');await sb.from('nom_solicitud').update({estatus:'Borrador'}).eq('sol_uuid',s.sol_uuid);nomLoad(s.sol_uuid)};
 }
 function blockHtml(b,bi,ed,dates,today){
@@ -163,15 +175,16 @@ function blockHtml(b,bi,ed,dates,today){
      <div style="text-align:right;flex:none">${nchip(b.estatus)}${b.oc?`<div class="nblk-sub" style="margin-top:4px">${esc(b.oc.oc_number)}</div>`:''}${ed?`<div><button class="nb-opt" title="Opciones de esta obra">⚙</button></div>`:''}</div></div>
    ${b.revision_nota&&b.estatus==='Borrador'?`<div class="warn" style="margin:8px 10px 0">↩ Compras la regresó: ${esc(b.revision_nota)}</div>`:''}
    <div class="nblk-bar"><div class="tog sm"><button class="${b.dias_jornada===5?'on':''}" data-j="5" ${ed?'':'disabled'}>5 días</button><button class="${b.dias_jornada===6?'on':''}" data-j="6" ${ed?'':'disabled'}>6 días</button></div>
-     <div class="mtabs"><button class="${mode==='dias'?'on':''}" data-m="dias">✓ Asistencia</button><button class="${mode==='he'?'on':''}" data-m="he">⏱ Horas extra</button></div></div>
+     <div class="mtabs"><button class="${mode==='dias'?'on':''}" data-m="dias">✓ Asistencia</button><button class="${mode==='he'?'on':''}" data-m="he">⏱ Extra</button><button class="${mode==='noc'?'on':''}" data-m="noc">🌙 Noche</button></div></div>
    ${lines.length?`<table class="ts"><thead><tr><th class="tn">Trabajador</th>${dates.map((d,i)=>`<th class="${i>=b.dias_jornada?'desc':''} ${fest.includes(d)?'fest':''} ${d===today?'hoy':''}" data-col="${i}" title="${ed?'Toca para aplicar a toda la cuadrilla':''}">${DIAS[i]}<small>${new Date(d+'T12:00:00').getDate()}</small></th>`).join('')}<th class="dk">Importe</th></tr></thead><tbody>
     ${lines.map(l=>{const c=calcLine(l,b);const iss=lineIssues(l,b);return`<tr data-l="${l.linea_uuid}">
-     <td class="tn"><div class="nm">${esc(l.nombre)}</div><div class="ri-sub">${esc(l.puesto||'')} · <b class="mono" style="color:var(--txt)">${fMoney(c.imp)}</b>${(l.he_dias||[]).some(v=>+v>0)||+l.horas_extra?` · ${(l.he_dias||[]).reduce((s,v)=>s+Number(v||0),0)||l.horas_extra}h`:''}</div>${iss.length?`<div class="iss">⚠ ${esc(iss[0].t)}${iss.length>1?' (+'+(iss.length-1)+')':''}</div>`:''}</td>
-     ${dates.map((d,i)=>{const on=+(l.dias||[])[i]===1;const he=+(l.he_dias||[])[i]||0;return mode==='dias'
-       ?`<td class="c ${on?'on':''} ${d>today?'proy':''} ${i>=b.dias_jornada?'desc':''}" data-d="${i}">${on?'✓':''}</td>`
-       :`<td class="c he ${he?'on':''} ${on?'':'off'}" data-h="${i}">${he||(on?'·':'')}</td>`}).join('')}<td class="dk mono">${fMoney(c.imp)}</td></tr>`}).join('')}
-    </tbody></table>${ed?`<div class="tip">${mode==='dias'?'Toca una casilla para marcar el día · toca la <b>letra del día</b> para marcarlo a toda la cuadrilla · toca el <b>nombre</b> para sueldo, motivo y viático':'Toca una casilla para poner las horas de ese día · toca la <b>letra del día</b> para ponerlas a toda la cuadrilla'}</div>`:''}`:'<div class="empty" style="padding:16px">Sin trabajadores todavía.</div>'}
-   ${ed?`<div class="nblk-act"><button class="btn sec nb-addl" style="flex:1;min-height:44px">＋ Agregar trabajadores</button>${lines.length>1?`<button class="abtn nb-bulk">${mode==='dias'?'Marcar a todos…':'Mismas horas a todos…'}</button>`:''}</div>`:''}
+     <td class="tn"><div class="nm">${esc(l.nombre)}</div><div class="ri-sub">${esc(l.puesto||'')} · <b class="mono" style="color:var(--txt)">${fMoney(c.imp)}</b>${(l.he_dias||[]).some(v=>+v>0)||+l.horas_extra?` · ${(l.he_dias||[]).reduce((s,v)=>s+Number(v||0),0)||l.horas_extra}h`:''}${c.noct?` · 🌙${c.noct}`:''}</div>${iss.length?`<div class="iss">⚠ ${esc(iss[0].t)}${iss.length>1?' (+'+(iss.length-1)+')':''}</div>`:''}</td>
+     ${dates.map((d,i)=>{const on=+(l.dias||[])[i]===1;const he=+(l.he_dias||[])[i]||0;const nt=on&&+((l.noches||[])[i]||0)===1;return mode==='dias'
+       ?`<td class="c ${on?'on':''} ${nt?'nite':''} ${d>today?'proy':''} ${i>=b.dias_jornada?'desc':''}" data-d="${i}">${on?(nt?'☾':'✓'):''}</td>`
+       :mode==='he'?`<td class="c he ${he?'on':''} ${on?'':'off'}" data-h="${i}">${he||(on?'·':'')}</td>`
+       :`<td class="c nt ${nt?'on':''} ${on?'':'off'}" data-n="${i}">${nt?'🌙':(on?'·':'')}</td>`}).join('')}<td class="dk mono">${fMoney(c.imp)}</td></tr>`}).join('')}
+    </tbody></table>${ed?`<div class="tip">${mode==='dias'?'Toca una casilla para marcar el día · toca la <b>letra del día</b> para marcarlo a toda la cuadrilla · toca el <b>nombre</b> para sueldo, motivo y viático':mode==='he'?'Toca una casilla para poner las horas de ese día · toca la <b>letra del día</b> para ponerlas a toda la cuadrilla':`Toca un día trabajado para marcarlo como <b>turno de noche</b> (se paga +${Number(b.nocturno_pct??25)}% del día; cámbialo en ⚙ hasta 50%) · la <b>letra del día</b> lo marca a toda la cuadrilla`}</div>`:''}`:'<div class="empty" style="padding:16px">Sin trabajadores todavía.</div>'}
+   ${ed?`<div class="nblk-act"><button class="btn sec nb-addl" style="flex:1;min-height:44px">＋ Agregar trabajadores</button>${lines.length>1&&mode!=='noc'?`<button class="abtn nb-bulk">${mode==='dias'?'Marcar a todos…':'Mismas horas a todos…'}</button>`:''}</div>`:''}
    <div class="nblk-ft"><span>${lines.length} trabajador(es)${+b.viatico_residente?' · mi viático '+fMoney(b.viatico_residente):''}</span><b class="mono">${fMoney(sub)}</b></div></div>`;
 }
 function bindBlock(el){
@@ -185,16 +198,20 @@ function bindBlock(el){
   el.querySelector('.nb-addl').onclick=()=>pickWorkers(b);
   const bk=el.querySelector('.nb-bulk');if(bk)bk.onclick=()=>(MODE[b.bloque_uuid]==='he'?bulkHe(b):bulkDays(b));
   el.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{const l=NOM.lines.find(y=>y.linea_uuid===x.closest('tr').dataset.l);const i=+x.dataset.d;
-    l.dias=[...(l.dias||[0,0,0,0,0,0,0])];l.dias[i]=+l.dias[i]===1?0:1;if(!l.dias[i]&&l.he_dias&&+l.he_dias[i]){l.he_dias=[...l.he_dias];l.he_dias[i]=0}l._dirty=true;nomRender();saveLine(l)});
+    l.dias=[...(l.dias||[0,0,0,0,0,0,0])];l.dias[i]=+l.dias[i]===1?0:1;if(!l.dias[i]&&l.he_dias&&+l.he_dias[i]){l.he_dias=[...l.he_dias];l.he_dias[i]=0}if(!l.dias[i]&&l.noches&&+l.noches[i]){l.noches=[...l.noches];l.noches[i]=0}l._dirty=true;nomRender();saveLine(l)});
+  el.querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>{const l=NOM.lines.find(y=>y.linea_uuid===x.closest('tr').dataset.l);const i=+x.dataset.n;
+    if(+(l.dias||[])[i]!==1)return toast('Primero marca que asistió ese día','err');l.noches=[...(l.noches||[0,0,0,0,0,0,0])];l.noches[i]=+l.noches[i]===1?0:1;l._dirty=true;nomRender();saveLine(l)});
   el.querySelectorAll('[data-h]').forEach(x=>x.onclick=()=>{const l=NOM.lines.find(y=>y.linea_uuid===x.closest('tr').dataset.l);heSheet([l],b,+x.dataset.h)});
   el.querySelectorAll('[data-col]').forEach(x=>x.onclick=()=>{const i=+x.dataset.col;const L=ls();if(!L.length)return;
     if((MODE[b.bloque_uuid]||'dias')==='he')return heSheet(L.filter(l=>+(l.dias||[])[i]===1),b,i,true);
+    if(MODE[b.bloque_uuid]==='noc'){const W=L.filter(l=>+(l.dias||[])[i]===1);if(!W.length)return toast('Nadie asistió ese día','err');const allN=W.every(l=>+((l.noches||[])[i]||0)===1);
+      return applyAll(W,l=>{l.noches=[...(l.noches||[0,0,0,0,0,0,0])];l.noches[i]=allN?0:1},`${DIAS_L[i]}: ${allN?'quitado':'turno de noche'} a ${W.length} trabajador(es)`)}
     const allOn=L.every(l=>+(l.dias||[])[i]===1);applyAll(L,l=>{l.dias=[...(l.dias||[0,0,0,0,0,0,0])];l.dias[i]=allOn?0:1},`${DIAS_L[i]}: ${allOn?'desmarcado':'marcado'} a todos`)});
 }
 async function applyAll(L,fn,msg){
   L.forEach(l=>{fn(l);l._dirty=true});nomRender();
   L.forEach(l=>clearTimeout(_slT[l.linea_uuid]));
-  const R=await Promise.all(L.map(l=>nomUpdate('nom_linea','linea_uuid',l.linea_uuid,{dias:l.dias,he_dias:l.he_dias||[0,0,0,0,0,0,0]})));
+  const R=await Promise.all(L.map(l=>nomUpdate('nom_linea','linea_uuid',l.linea_uuid,{dias:l.dias,he_dias:l.he_dias||[0,0,0,0,0,0,0],noches:l.noches||[0,0,0,0,0,0,0]})));
   R.forEach((d,k)=>{const l=L[k];if(d){l.importe=d.importe;l.detalle=d.detalle;l.horas_extra=d.horas_extra;l._dirty=false}});
   nomCache();nomRender();if(msg)toast(msg,'ok');
 }
@@ -218,7 +235,7 @@ function bulkDays(b){
     o.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{const a=x.dataset.a;
       if(a==='copy'){o.querySelector('.sheet').innerHTML=`<div class="grab"></div><h3>¿De quién copio los días?</h3>${L.map(l=>`<div class="pick" data-c="${l.linea_uuid}"><div style="flex:1"><b>${esc(l.nombre)}</b><div class="mini7">${(l.dias||[]).map((v,i)=>`<i class="${+v===1?'on':''}">${DIAS[i]}</i>`).join('')}</div></div></div>`).join('')}`;
         o.querySelectorAll('[data-c]').forEach(y=>y.onclick=()=>{const src=L.find(l=>l.linea_uuid===y.dataset.c);closeSheet();applyAll(L,l=>{l.dias=[...src.dias]},'Días copiados a todos')});return}
-      closeSheet();const pat={lv:[1,1,1,1,1,0,0],ls:[1,1,1,1,1,1,0],clr:[0,0,0,0,0,0,0]}[a];applyAll(L,l=>{l.dias=[...pat];if(a==='clr')l.he_dias=[0,0,0,0,0,0,0]},'Listo')})});
+      closeSheet();const pat={lv:[1,1,1,1,1,0,0],ls:[1,1,1,1,1,1,0],clr:[0,0,0,0,0,0,0]}[a];applyAll(L,l=>{l.dias=[...pat];l.noches=(l.noches||[0,0,0,0,0,0,0]).map((v,i)=>pat[i]?v:0);if(a==='clr'){l.he_dias=[0,0,0,0,0,0,0];l.noches=[0,0,0,0,0,0,0]}},'Listo')})});
 }
 function bulkHe(b){
   const L=NOM.lines.filter(l=>l.bloque_uuid===b.bloque_uuid);
@@ -234,9 +251,12 @@ function blockOptions(b){
   sheet(`<h3>Opciones de ${esc(b.project?.project_name||'la obra')}</h3>
    <span class="lbl">Mi viático esta semana $</span><input class="i mono" id="ov" inputmode="decimal" value="${+b.viatico_residente||''}" placeholder="0">
    <span class="lbl">Valor de la hora extra para todos $ (vacío = el de ley)</span><input class="i mono" id="oh" inputmode="decimal" value="${b.he_valor??''}" placeholder="Ley: diario ÷ 8 × 2">
+   <span class="lbl">🌙 Extra por turno de noche (% del día, máximo 50%)</span><div class="row" style="gap:6px"><input class="i mono" id="on" inputmode="decimal" value="${Number(b.nocturno_pct??25)}" style="flex:1"><div class="chips">${[0,25,35,50].map(v=>`<span class="chip" data-np="${v}">${v}%</span>`).join('')}</div></div>
    <button class="btn block" id="ook" style="margin-top:14px">Guardar</button><button class="btn red block" id="odel" style="margin-top:8px">Quitar esta obra de la nómina</button>`,o=>{
-    o.querySelector('#ook').onclick=async()=>{const v=num(o.querySelector('#ov').value),h=o.querySelector('#oh').value.trim();closeSheet();
-      await nomUpdate('nom_bloque','bloque_uuid',b.bloque_uuid,{viatico_residente:v,he_valor:h===''?null:num(h)});nomLoad(NOM.sol.sol_uuid)};
+    o.querySelectorAll('[data-np]').forEach(c=>c.onclick=()=>o.querySelector('#on').value=c.dataset.np);
+    o.querySelector('#ook').onclick=async()=>{const v=num(o.querySelector('#ov').value),h=o.querySelector('#oh').value.trim(),np=num(o.querySelector('#on').value);
+      if(np<0||np>50)return toast('El extra de noche no puede ser mayor a 50% del día','err');closeSheet();
+      await nomUpdate('nom_bloque','bloque_uuid',b.bloque_uuid,{viatico_residente:v,he_valor:h===''?null:num(h),nocturno_pct:np});nomLoad(NOM.sol.sol_uuid)};
     o.querySelector('#odel').onclick=async()=>{if(!confirmInline(o.querySelector('#odel')))return;closeSheet();await sb.from('nom_bloque').delete().eq('bloque_uuid',b.bloque_uuid);nomLoad(NOM.sol.sol_uuid)};
   });
 }
@@ -252,12 +272,13 @@ function workerSheet(l,b){
      <div class="grid2"><div><span class="lbl">Viático semanal $</span><input class="i mono" data-k="viatico" inputmode="decimal" value="${+l.viatico||''}" placeholder="0" ${ed?'':'disabled'}></div>
       <div><span class="lbl">Ajuste $ (− descuenta)</span><input class="i mono" data-k="ajuste" inputmode="decimal" value="${+l.ajuste||''}" placeholder="0" ${ed?'':'disabled'}></div></div>
      ${num(l.ajuste)!==0?`<span class="lbl">Motivo del ajuste *</span><input class="i" data-k="ajuste_nota" value="${esc(l.ajuste_nota||'')}" placeholder="Ej. no vino el sábado pasado" ${ed?'':'disabled'}>`:''}
-     <details class="neg" ${l.he_valor!=null||l.dia_extra_valor!=null||l.festivo_valor!=null?'open':''}><summary>Valores negociados (opcional)</summary>
+     <details class="neg" ${l.he_valor!=null||l.dia_extra_valor!=null||l.festivo_valor!=null||l.nocturno_pct!=null?'open':''}><summary>Valores negociados (opcional)</summary>
       <div class="grid3"><div><span class="lbl">Hora extra $</span><input class="i mono" data-k="he_valor" inputmode="decimal" value="${l.he_valor??''}" placeholder="${c.heLey.toFixed(0)}" ${ed?'':'disabled'}></div>
       <div><span class="lbl">Día descanso $</span><input class="i mono" data-k="dia_extra_valor" inputmode="decimal" value="${l.dia_extra_valor??''}" placeholder="${c.diaLey.toFixed(0)}" ${ed?'':'disabled'}></div>
       <div><span class="lbl">Festivo $</span><input class="i mono" data-k="festivo_valor" inputmode="decimal" value="${l.festivo_valor??''}" placeholder="${c.festLey.toFixed(0)}" ${ed?'':'disabled'}></div></div>
+      <span class="lbl">🌙 Extra de noche para este trabajador (% del día, máx. 50)</span><input class="i mono" data-k="nocturno_pct" inputmode="decimal" value="${l.nocturno_pct??''}" placeholder="De la obra: ${Number(b.nocturno_pct??25)}%" ${ed?'':'disabled'}>
       <div class="ri-sub" style="margin-top:4px">Vacío = lo que marca la ley.</div></details>
-     <div class="calc">${c.norm} día(s) × ${fMoney(c.diario)}${c.fnt?` + ${c.fnt} festivo no trab.`:''}${c.desc?` + ${c.desc} descanso × ${fMoney(c.dia)}`:''}${c.prima?` + prima dom. ${fMoney(c.prima)}`:''}${c.fw?` + ${c.fw} festivo × ${fMoney(c.fv)}`:''}${c.heMonto?` + horas extra ${fMoney(c.heMonto)}`:''}${+l.viatico?` + viático ${fMoney(l.viatico)}`:''}${+l.ajuste?` ${+l.ajuste<0?'−':'+'} ajuste ${fMoney(Math.abs(l.ajuste))}`:''} = <b>${fMoney(c.imp)}</b></div>
+     <div class="calc">${c.norm} día(s) × ${fMoney(c.diario)}${c.fnt?` + ${c.fnt} festivo no trab.`:''}${c.desc?` + ${c.desc} descanso × ${fMoney(c.dia)}`:''}${c.prima?` + prima dom. ${fMoney(c.prima)}`:''}${c.fw?` + ${c.fw} festivo × ${fMoney(c.fv)}`:''}${c.heMonto?` + horas extra ${fMoney(c.heMonto)}`:''}${c.nmonto?` + ${c.noct} noche(s) +${c.npct}% ${fMoney(c.nmonto)}`:''}${+l.viatico?` + viático ${fMoney(l.viatico)}`:''}${+l.ajuste?` ${+l.ajuste<0?'−':'+'} ajuste ${fMoney(Math.abs(l.ajuste))}`:''} = <b>${fMoney(c.imp)}</b></div>
      <button class="btn block" id="ws-ok" style="margin-top:12px">Listo</button>${ed?'<button class="btn red block" id="ws-del" style="margin-top:8px">Quitar de esta obra</button>':''}`;
     const sh=o.querySelector('.sheet');
     sh.querySelectorAll('[data-k]').forEach(x=>{const ev=x.tagName==='SELECT'?'change':'input';x.addEventListener(ev,()=>{const k=x.dataset.k;l[k]=x.value;l._dirty=true;saveLine(l);
@@ -271,7 +292,7 @@ function workerSheet(l,b){
 }
 const _slT={};function saveLine(l){clearTimeout(_slT[l.linea_uuid]);_slT[l.linea_uuid]=setTimeout(()=>{delete _slT[l.linea_uuid];_saveLine(l)},600)}
 async function _saveLine(l){const row={puesto:l.puesto,sueldo_semanal:num(l.sueldo_semanal),dias:l.dias,he_dias:(l.he_dias||[0,0,0,0,0,0,0]).map(v=>num(v)),viatico:num(l.viatico),justificacion:l.justificacion||null,ajuste:String(l.ajuste??'').trim()===''?0:Number(String(l.ajuste).replace(',','.'))||0,ajuste_nota:l.ajuste_nota||null,
-  he_valor:l.he_valor===''||l.he_valor==null?null:num(l.he_valor),dia_extra_valor:l.dia_extra_valor===''||l.dia_extra_valor==null?null:num(l.dia_extra_valor),festivo_valor:l.festivo_valor===''||l.festivo_valor==null?null:num(l.festivo_valor)};
+  noches:(l.noches||[0,0,0,0,0,0,0]).map(v=>+v?1:0),nocturno_pct:l.nocturno_pct===''||l.nocturno_pct==null?null:Math.min(50,Math.max(0,num(l.nocturno_pct))),he_valor:l.he_valor===''||l.he_valor==null?null:num(l.he_valor),dia_extra_valor:l.dia_extra_valor===''||l.dia_extra_valor==null?null:num(l.dia_extra_valor),festivo_valor:l.festivo_valor===''||l.festivo_valor==null?null:num(l.festivo_valor)};
   const d=await nomUpdate('nom_linea','linea_uuid',l.linea_uuid,row);
   if(d){l.importe=d.importe;l.detalle=d.detalle;l.fuera_rango=d.fuera_rango;l.horas_extra=d.horas_extra;l._dirty=false;
     const sib=NOM.lines.filter(x=>x.trab_uuid&&x.trab_uuid===l.trab_uuid&&x!==l);

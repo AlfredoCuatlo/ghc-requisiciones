@@ -165,6 +165,19 @@ textarea{resize:vertical;min-height:50px;}
 .login .fcard{width:370px;background:#fff;border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden}
 .fhd{padding:11px 18px;background:var(--acc);color:#fff;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}
 @media(max-width:900px){html,body{height:auto;overflow:auto}.shell{flex-direction:column;height:auto}.L{width:100%;height:auto;max-height:50vh}.amounts,.kpis{grid-template-columns:repeat(2,1fr)}.mgrid{grid-template-columns:1fr 1fr}}
+
+.mseg{display:flex;gap:3px;padding:2px 12px 8px}
+.mseg button{position:relative;flex:1;min-width:0;border:1.5px solid var(--bdr);background:#fff;border-radius:16px;font-size:10px;font-weight:700;color:var(--mut);padding:5px 3px;overflow:visible;cursor:pointer;white-space:nowrap;font-family:var(--sans)}
+.mseg button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.mseg button[data-badge]:not([data-badge=""])::after{content:attr(data-badge);position:absolute;top:-6px;right:-4px;background:var(--red);color:#fff;font-size:9px;border-radius:9px;padding:1px 5px}
+.bell-b{background:var(--acc);color:#fff;border-radius:9px;padding:0 6px;font-size:9.5px}
+.dcard.msg-hot{border-color:var(--acc)}
+.onota-c{background:#FFF8E6;border-radius:6px}
+
+.pl-list{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--bdr);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:20;max-height:240px;overflow:auto}
+.pl-list>div{padding:7px 10px;font-size:12px;cursor:pointer;border-bottom:1px solid var(--s3)}
+.pl-list>div:hover{background:var(--acc-lt)}
+.est-c{padding:10px 18px;border-top:1px solid var(--bdr)}
 </style>
 </head>
 <body>
@@ -187,7 +200,7 @@ textarea{resize:vertical;min-height:50px;}
       <div class="lhd-top">
         <div class="brand"><div class="mark">GHC</div><div><h1>Requisiciones</h1><p id="me-line">GHC · Compras</p></div></div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
-          <button class="btn-new alt" id="b-mode" title="Cambiar entre Material y Nómina">👷 Nómina</button>
+          <button class="btn-new alt hidden" id="b-mode">👷 Nómina</button>
           <button class="btn-new alt" id="b-dash" title="Tablero">📊</button>
           <button class="btn-new alt" id="b-xls" title="Exportar a Excel lo filtrado">⬇ XLS</button>
           <button class="btn-new alt hidden" id="b-users" title="Usuarios">👤</button>
@@ -196,6 +209,9 @@ textarea{resize:vertical;min-height:50px;}
         </div>
       </div>
     </div>
+    <div class="mseg" id="mseg"><button data-m="mat" class="on">📦 Material</button><button data-m="nom">👷 Nómina</button><button data-m="sub" title="Subcontratos">🏗 Subcontr.</button><button data-m="des">🔨 Destajos</button></div>
+    <div class="lsrch hidden" id="ssrch"><div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" id="sq" placeholder="Folio, obra, RFP, residente, proveedor…"></div><div class="chips" id="schips"></div>
+      <button class="btn-new alt hidden" id="d-cat" style="margin-top:5px;justify-content:center;width:100%">👥 Destajistas</button></div>
     <div class="lsrch hidden" id="nsrch">
       <div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" id="nq" placeholder="Código, obra, RFP, residente, OC…"></div>
       <div class="chips" id="nchips"></div>
@@ -255,6 +271,7 @@ const S={me:null,list:[],filter:'sin_tomar',selId:null,detail:null,chList:null,c
 const myName=()=>S.me?.nombre||S.me?.email;
 const FILTERS=[
   ['sin_tomar','Sin tomar',r=>r.n_pendiente>0&&r.estatus!=='Cancelada'],
+  ['msg','💬 Con mensajes',r=>!!(S.msgUnread&&S.msgUnread[r.req_uuid])],
   ['mias','Mías',r=>(r.asignado_a===myName()||(r.tomado_por||'').split(', ').includes(myName()))&&!['Pagada','Cancelada','En proceso de pago'].includes(r.estatus)],
   ['en_compra','En compra',r=>r.estatus==='En compra'],
   ['parcial','OC parcial',r=>r.estatus==='OC parcial'],
@@ -295,17 +312,33 @@ function showApp(){
   if(S.me.rol==='admin')$('#b-users').classList.remove('hidden');
   ['#q','#f-obra','#f-cli','#f-sol','#f-asg','#f-sort','#f-desde','#f-hasta','#f-urg'].forEach(s=>$(s).addEventListener(s==='#q'?'input':'change',debounce(renderList,150)));
   S.mode='mat';$('#b-mode').onclick=()=>setMode(S.mode==='nom'?'mat':'nom');
+  document.querySelectorAll('#mseg [data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+  $('#sq').addEventListener('input',debounce(()=>renderModList(),150));$('#d-cat').onclick=()=>desCatalogC();
+  loadModUnread();loadMods();sb.channel('mods').on('postgres_changes',{event:'INSERT',schema:'ops',table:'mod_mensaje'},p=>{const n=p.new;if(n.de_compras)return;
+      const L=n.modulo==='sub'?MS.sub:MS.des;const x=L.find(z=>(z.sub_uuid||z.sol_uuid)===n.ref_uuid);
+      if(MS.sel!==n.ref_uuid){MS.unread[n.modulo][n.ref_uuid]=(MS.unread[n.modulo][n.ref_uuid]||0)+1;paintModBadges();debMods()}
+      toast(`💬 ${x?x.folio+' · ':''}${n.autor_nombre||'Residente'}: ${n.texto.slice(0,70)}`,'ok');
+      if('Notification' in window&&Notification.permission==='granted'){try{const nn=new Notification('💬 '+(x?x.folio:(n.modulo==='sub'?'Subcontrato':'Destajo'))+' · '+(n.autor_nombre||''),{body:n.texto,tag:'mm-'+n.id});nn.onclick=()=>{window.focus();setMode(n.modulo);n.modulo==='sub'?openSub(n.ref_uuid):openDes(n.ref_uuid)}}catch(e){}}}).on('postgres_changes',{event:'*',schema:'ops',table:'sub_solicitud'},p=>{if(p.eventType==='INSERT')modAlert('🏗 Nuevo subcontrato '+(p.new.folio||''),p.new.titulo);debMods()})
+    .on('postgres_changes',{event:'*',schema:'ops',table:'sub_estimacion'},p=>{if(p.new?.estatus==='Enviada'&&p.old?.estatus!=='Enviada')modAlert('🏗 Estimación por revisar '+(p.new.codigo||''),'');debMods()})
+    .on('postgres_changes',{event:'*',schema:'ops',table:'des_solicitud'},p=>{if(p.new?.estatus==='Enviada'&&p.old?.estatus!=='Enviada')modAlert('🔨 Destajo por revisar '+(p.new.folio||''),p.new.residente_nombre||'');debMods()}).subscribe();
   $('#nq').addEventListener('input',debounce(renderNomList,150));$('#n-sem').addEventListener('change',renderNomList);$('#n-puestos').onclick=editPuestos;$('#n-trab').onclick=editTrabajadores;$('#n-fest').onclick=verFestivos;$('#n-raya').onclick=printRayaWeek;
   loadNom();
   sb.channel('nomina').on('postgres_changes',{event:'*',schema:'ops',table:'nom_bloque'},p=>{const b=p.new||{};if(b.estatus==='Enviada')nomAlertSoon(b.bloque_uuid);debouncedNom()}).subscribe();
   $('#b-dash').onclick=viewDashboard;$('#b-users').onclick=viewUsers;$('#b-xls').onclick=exportXls;$('#b-bell').onclick=enableBell;
   if('Notification' in window&&Notification.permission==='granted')$('#b-bell').classList.add('on');
   loadList(true);
-  S.chList=sb.channel('lista').on('postgres_changes',{event:'*',schema:'ops',table:'requisicion'},p=>{if(p.eventType==='INSERT')notifyNew(p.new);debouncedList()}).subscribe();
+  S.chList=sb.channel('lista').on('postgres_changes',{event:'*',schema:'ops',table:'requisicion'},p=>{if(p.eventType==='INSERT')notifyNew(p.new);debouncedList()})
+    .on('postgres_changes',{event:'INSERT',schema:'ops',table:'requisicion_mensaje'},p=>{const n=p.new;if(n.de_compras)return;const r=(S.list||[]).find(x=>x.req_uuid===n.req_uuid);
+      toast(`💬 ${r?r.folio+' · ':''}${n.autor_nombre||'Residente'}: ${n.texto.slice(0,70)}`,'ok');
+      if(S.selId!==n.req_uuid){S.msgUnread=S.msgUnread||{};S.msgUnread[n.req_uuid]=(S.msgUnread[n.req_uuid]||0)+1;paintMsgBadges()}
+      if(document.hidden){S.unread++;document.title=`(${S.unread}) Requisiciones · Compras`}
+      if('Notification' in window&&Notification.permission==='granted'){const nn=new Notification('💬 '+(r?r.folio:'Requisición')+' · '+(n.autor_nombre||''),{body:n.texto,tag:'msg-'+n.id});nn.onclick=()=>{window.focus();if(S.mode!=='mat')setMode('mat');openDetail(n.req_uuid)}}}).subscribe();
+  loadMsgUnread();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){S.unread=0;document.title='Requisiciones · Compras · GHC'}});
 }
 const debouncedList=debounce(()=>loadList(),700);
 const debouncedNom=debounce(()=>loadNom(),700);
+const debMods=debounce(()=>loadMods(),700);
 const nomAlertSoon=debounce(async id=>{const {data}=await sb.from('v_nom_bloque').select('bloque_uuid,codigo,fuera_rango,estatus').eq('bloque_uuid',id).maybeSingle();if(data&&data.estatus==='Enviada')nomAlert(data)},1500);
 
 /* Avisos */
@@ -320,6 +353,9 @@ function notifyNew(r){
   if('Notification' in window&&Notification.permission==='granted'){const n=new Notification('Nueva requisición '+r.folio,{body:(r.solicitante_nombre||'')+(r.urgente?' · URGENTE':''),tag:r.req_uuid});n.onclick=()=>{window.focus();openDetail(r.req_uuid)}}
 }
 
+/* Mensajes sin leer */
+async function loadMsgUnread(){const {data}=await sb.from('requisicion_mensaje').select('req_uuid').eq('de_compras',false).is('leido_at',null).limit(1000);S.msgUnread={};(data||[]).forEach(x=>S.msgUnread[x.req_uuid]=(S.msgUnread[x.req_uuid]||0)+1);paintMsgBadges()}
+function paintMsgBadges(){const n=Object.values(S.msgUnread||{}).reduce((a,b)=>a+b,0);const mb=document.querySelector('#mseg [data-m=mat]');if(mb)mb.dataset.badge=n||'';if(S.mode==='mat'&&S.list)renderList()}
 /* LISTA */
 async function loadList(first){
   const {data,error}=await sb.from('v_req').select('*').order('created_at',{ascending:false}).limit(2000);
@@ -350,6 +386,7 @@ function sortRows(rows){
 }
 function renderList(){
   if(S.mode==='nom')return renderNomList();
+  if(S.mode==='sub'||S.mode==='des')return renderModList();
   const base=applyFilters(S.list);
   $('#chips').innerHTML=FILTERS.map(([k,l,f])=>`<span class="chip ${S.filter===k?'on':''}" data-k="${k}">${l}<span class="c">${base.filter(f).length}</span></span>`).join('');
   $('#chips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.filter=c.dataset.k;renderList()});
@@ -357,7 +394,7 @@ function renderList(){
   S.filtered=rows;
   $('#lcount').textContent=rows.length+' de '+S.list.length;
   $('#rlist').innerHTML=rows.length?rows.map(r=>`<div class="ritem ${r.req_uuid===S.selId?'sel':''} ${r.urgente?'urg':''}" data-id="${r.req_uuid}">
-    <div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><span class="ri-num">${esc(r.folio)}${r.n_adjuntos?' 📎':''}${r.n_cotizaciones?' 💲':''}</span><span>${r.urgente?'<span class="bdg b-urg">URG</span> ':''}${chip(r.estatus)}</span></div>
+    <div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><span class="ri-num">${esc(r.folio)}${r.n_adjuntos?' 📎':''}${r.n_cotizaciones?' 💲':''}${S.msgUnread?.[r.req_uuid]?` <span class="bell-b">💬 ${S.msgUnread[r.req_uuid]}</span>`:''}</span><span>${r.urgente?'<span class="bdg b-urg">URG</span> ':''}${chip(r.estatus)}</span></div>
     <div class="ri-tit">${esc(r.project_id?r.project_id+' · ':'')}${esc(r.project_name)}</div>
     <div class="ri-sub">${esc(r.solicitante_nombre||r.solicitante_email)} · ${fDate(r.created_at)}${r.asignado_a?' · 👤 '+esc(r.asignado_a):''}</div>
     <div style="display:flex;justify-content:space-between;margin-top:3px" class="ri-sub"><span class="${dueCls(r.proxima_fecha)}">${r.proxima_fecha?'Req. '+fDate(r.proxima_fecha):'—'}</span><span class="mono">${r.total_items}p · ${r.pct_oc>=100?'✅':Math.round(r.pct_oc)+'%'} OC${(r.pct_recibido||0)>0?' · '+Math.round((r.pct_recibido||0))+'% rec':''}</span></div>
@@ -376,8 +413,9 @@ async function openDetail(id){
   S.chDet=sb.channel('det-'+id)
    .on('postgres_changes',{event:'*',schema:'ops',table:'requisicion_item',filter:`req_uuid=eq.${id}`},rl)
    .on('postgres_changes',{event:'*',schema:'ops',table:'requisicion_cotizacion',filter:`req_uuid=eq.${id}`},rl)
-   .on('postgres_changes',{event:'INSERT',schema:'ops',table:'requisicion_cot_comentario',filter:`req_uuid=eq.${id}`},p=>{if(p.new.autor_email!==S.me.email){beep();toast('💬 Comentario de '+(p.new.autor_nombre||'el solicitante'),'ok')}rl()})
-   .on('postgres_changes',{event:'INSERT',schema:'ops',table:'requisicion_evento',filter:`req_uuid=eq.${id}`},rl).subscribe();
+   .on('postgres_changes',{event:'INSERT',schema:'ops',table:'requisicion_cot_comentario',filter:`req_uuid=eq.${id}`},p=>{if(p.new.autor_email!==S.me.email){toast('💬 Comentario de '+(p.new.autor_nombre||'el solicitante'),'ok')}rl()})
+   .on('postgres_changes',{event:'INSERT',schema:'ops',table:'requisicion_evento',filter:`req_uuid=eq.${id}`},rl)
+   .on('postgres_changes',{event:'INSERT',schema:'ops',table:'requisicion_mensaje',filter:`req_uuid=eq.${id}`},rl).subscribe();
 }
 async function loadDetail(id){
   const [r,it,sp,ad,ev,ct,cmt,pf]=await Promise.all([
@@ -390,6 +428,8 @@ async function loadDetail(id){
     sb.from('requisicion_cot_comentario').select('*').eq('req_uuid',id).order('created_at'),
     sb.from('requisicion').select('cot_preferida,cot_preferida_motivo,cot_preferida_por,cot_preferida_at').eq('req_uuid',id).maybeSingle()
   ]);
+  const [msg,onota]=await Promise.all([sb.from('requisicion_mensaje').select('*').eq('req_uuid',id).order('created_at'),r.data?.project_uuid?sb.from('obra_nota_entrega').select('*').eq('project_uuid',r.data.project_uuid).maybeSingle():{data:null}]);
+  if((msg.data||[]).some(x=>!x.de_compras&&!x.leido_at)){sb.from('requisicion_mensaje').update({leido_at:new Date().toISOString()}).eq('req_uuid',id).eq('de_compras',false).is('leido_at',null).then(()=>{});if(S.msgUnread){delete S.msgUnread[id];paintMsgBadges()}}
   if(S.selId!==id)return;
   if(!r.data){$('#R').innerHTML='<div class="empty-r"><h2>No encontrada</h2></div>';return}
   const items=it.data||[];
@@ -399,22 +439,22 @@ async function loadDetail(id){
   const linked=new Set(items.flatMap(x=>(x.links||[]).map(l=>l.oc?.oc_uuid)));
   const ocs=[...new Map(items.flatMap(x=>(x.links||[]).map(l=>[l.oc?.oc_uuid,l.oc]))).values()].filter(Boolean);
   const {data:ent}=ocs.length?await sb.from('oc_entrega_info').select('*').in('oc_uuid',ocs.map(o=>o.oc_uuid)):{data:[]};
-  S.detail={q:r.data,items,split:sp.data||[],adj:ad.data||[],ev:ev.data||[],isp,cot:ct.data||[],cmt:cmt.data||[],pref:pf.data||{},ocs,ent:Object.fromEntries((ent||[]).map(e=>[e.oc_uuid,e])),ocSug:(ocf||[]).filter(o=>!linked.has(o.oc_uuid))};
+  S.detail={q:r.data,items,split:sp.data||[],adj:ad.data||[],ev:ev.data||[],isp,cot:ct.data||[],cmt:cmt.data||[],pref:pf.data||{},ocs,ent:Object.fromEntries((ent||[]).map(e=>[e.oc_uuid,e])),ocSug:(ocf||[]).filter(o=>!linked.has(o.oc_uuid)),msg:msg.data||[],onota:onota.data};
   S.sel=new Set([...S.sel].filter(x=>items.some(i=>i.item_uuid===x)));
   renderDetail();
 }
 function adjThumbs(list){return list.length?`<div class="thumbs">${list.map(a=>a.mime?.startsWith('image/')?`<a class="thumb" target="_blank" href="${esc(a.url)}" title="${esc(a.nombre)}" style="background-image:url('${esc(a.url)}')"></a>`:`<a class="thumb" target="_blank" href="${esc(a.url)}" title="${esc(a.nombre)}">📄</a>`).join('')}</div>`:''}
 function renderDetail(){
-  const {q,items,split,adj,ev,isp,cot,ocSug,cmt,pref,ocs,ent}=S.detail;
+  const {q,items,split,adj,ev,isp,cot,ocSug,cmt,pref,ocs,ent,msg,onota}=S.detail;
   const addr=[q.project_address,q.project_city_state].filter(Boolean).join(', ');
-  const scroll=$('#R').scrollTop;
+  const scroll=$('#R').scrollTop;const _kt=document.getElementById('m-txt'),_keep=_kt?_kt.value:'',_kf=_kt&&document.activeElement===_kt;
   $('#R').innerHTML=`<div class="detail">
    ${ocSug.map(o=>`<div class="banner"><span>🔗 La OC <b class="mono">${esc(o.oc_number)}</b> (${esc(o.proveedor_nombre_corto||'')} · ${fMoney(o.total)}) menciona este folio y no tiene partidas ligadas.</span><button class="abtn vio" data-sug="${o.oc_uuid}">Ligar partidas</button></div>`).join('')}
    <div class="dcard">
     <div class="dcard-hd"><div style="min-width:0"><div class="dcard-num">${esc(q.folio)} ${q.urgente?'<span class="bdg b-urg">URGENTE</span>':''}</div><div class="dcard-tit">${esc(q.project_id?q.project_id+' · ':'')}${esc(q.project_name)}</div>
       <div class="dcard-sub">${esc(q.client_name||'')} · Pidió <b>${esc(q.solicitante_nombre||q.solicitante_email)}</b> · ${fDT(q.created_at)}</div></div>
      <div class="hd-r"><div>${chip(q.estatus)} ${q.pct_oc>=100?'<span class="bdg st-100-con-OC">✅ 100% con OC</span>':''}</div>
-      <div class="abar"><button class="abtn" id="a-asg">👤 ${q.asignado_a?'Reasignar':'Asignar'}</button><button class="abtn" id="a-urg">${q.urgente?'Quitar urgente':'Marcar urgente'}</button><button class="abtn" id="a-xls">⬇ XLS</button></div></div></div>
+      <div class="abar"><button class="abtn prim" id="a-msg" title="Escribir al residente">💬 Escribir</button><button class="abtn" id="a-asg">👤 ${q.asignado_a?'Reasignar':'Asignar'}</button><button class="abtn" id="a-urg">${q.urgente?'Quitar urgente':'Marcar urgente'}</button><button class="abtn" id="a-xls">⬇ XLS</button></div></div></div>
     <div class="amounts">
      <div class="ait"><div class="albl">Partidas</div><div class="aval">${q.total_items}</div></div>
      <div class="ait"><div class="albl">Con OC</div><div class="aval">${Math.round(q.pct_oc)}%</div><div class="prog"><div style="width:${Math.min(100,q.pct_oc)}%"></div></div></div>
@@ -427,6 +467,7 @@ function renderDetail(){
      <div class="mit"><div class="mlbl">Asignada a</div><div class="mval">${esc(q.asignado_a||'—')}${q.asignado_at?' <span class="mut" style="font-size:10px">'+fDT(q.asignado_at)+'</span>':''}</div></div>
      <div class="mit"><div class="mlbl">Dirección de obra</div><div class="mval">${esc(addr||'—')}</div></div>
      <div class="mit full"><div class="mlbl">Notas</div><div class="mval" style="white-space:pre-wrap">${esc(q.notas||'—')}</div></div>
+     ${onota?.nota?`<div class="mit full onota-c"><div class="mlbl">📝 Indicaciones de entrega de la obra (las escribió el residente)</div><div class="mval" style="white-space:pre-wrap">${esc(onota.nota)}</div></div>`:''}
      ${adj.some(a=>!a.item_uuid)?`<div class="mit full"><div class="mlbl" style="margin-bottom:5px">Adjuntos generales</div>${adjThumbs(adj.filter(a=>!a.item_uuid))}</div>`:''}
     </div>
    </div>
@@ -446,6 +487,9 @@ function renderDetail(){
      <td>${adjThumbs(adj.filter(a=>a.item_uuid===x.item_uuid))}</td></tr>`}).join('')}
     </tbody></table>
    </div>
+   <div class="dcard ${msg.some(x=>!x.de_compras)?'msg-hot':''}"><div class="cardt"><h3>💬 Mensajes con ${esc(q.solicitante_nombre||'el residente')} (${msg.length})</h3></div>
+    <div style="padding:8px 18px 12px">${msg.map(k=>`<div class="cmt ${k.de_compras?'cp':''}"><b>${esc(k.autor_nombre||k.autor_email)}</b> <span class="mut" style="font-size:10px">${fDT(k.created_at)}${k.de_compras&&k.leido_at?' · ✓✓ visto':''}</span><div style="white-space:pre-wrap">${esc(k.texto)}</div></div>`).join('')||'<div class="mut" style="font-size:11px">Sin mensajes todavía. Escríbele al residente: le llega una notificación en su app.</div>'}
+     <div style="display:flex;gap:6px;margin-top:6px"><input id="m-txt" placeholder="Escribir a ${esc((q.solicitante_nombre||'el residente').split(' ')[0])}…" style="flex:1;padding:7px 10px;border:1.5px solid var(--bdr);border-radius:8px;font-size:12px"><button class="abtn prim" id="m-send">Enviar</button></div></div></div>
    <div class="dcard"><div class="cardt"><h3>Cotizaciones de proveedores (${cot.length})</h3><button class="abtn prim" id="c-add">＋ Agregar cotización</button></div>
     ${cot.length?`<table class="items-table"><thead><tr><th>Proveedor</th><th class="r">Monto</th><th class="r">Días entrega</th><th>Notas</th><th>Archivo</th><th></th></tr></thead><tbody>
     ${cot.map(c=>`<tr class="${c.elegida?'sel':''} ${pref.cot_preferida===c.id?'pref':''}"><td><b>${esc(c.proveedor)}</b>${c.elegida?' <span class="bdg b-rec">Elegida</span>':''}${pref.cot_preferida===c.id?` <span class="bdg" style="background:#E0A800;color:#fff">⭐ Preferida por ${esc(pref.cot_preferida_por||'el solicitante')}</span>${pref.cot_preferida_motivo?`<div style="font-size:11px;color:#7A5C00">“${esc(pref.cot_preferida_motivo)}”</div>`:''}`:''}<div class="mut" style="font-size:10px">${esc(c.subido_por||'')} · ${fDT(c.created_at)}</div>
@@ -472,8 +516,13 @@ function renderDetail(){
   $('#R').querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const o=ocSug.find(x=>x.oc_uuid===b.dataset.sug);linkOC(items.filter(x=>!x.cancelado&&x.cantidad_con_oc<x.cantidad),o)});
   $('#a-asg').onclick=assign;$('#a-urg').onclick=toggleUrg;$('#a-xls').onclick=()=>exportXls([q]);
   $('#c-add').onclick=addCot;
-  $('#R').querySelectorAll('[data-crs]').forEach(b=>b.onclick=async()=>{const inp=$('#R').querySelector(`[data-cr="${b.dataset.crs}"]`);const t=inp.value.trim();if(!t)return;
-    const {error}=await sb.from('requisicion_cot_comentario').insert({cot_id:b.dataset.crs,req_uuid:q.req_uuid,autor_email:S.me.email,autor_nombre:myName(),texto:t});if(error)return toast(error.message,'err');toast('Respuesta enviada','ok');loadDetail(q.req_uuid)});
+  $('#R').querySelectorAll('[data-crs]').forEach(b=>b.onclick=async()=>{const inp=$('#R').querySelector(`[data-cr="${b.dataset.crs}"]`);const t=inp.value.trim();if(!t||b.disabled)return;b.disabled=true;
+    const {error}=await sb.from('requisicion_cot_comentario').insert({cot_id:b.dataset.crs,req_uuid:q.req_uuid,autor_email:S.me.email,autor_nombre:myName(),texto:t});if(error){b.disabled=false;return toast(error.message,'err')}toast('Respuesta enviada','ok');loadDetail(q.req_uuid)});
+{const t=document.getElementById('m-txt');if(t&&_keep){t.value=_keep;if(_kf)t.focus()}}
+  const ms=$('#m-send'),mt=$('#m-txt');const sendM=async()=>{const t=mt.value.trim();if(!t||ms.disabled)return;ms.disabled=true;
+    const {error}=await sb.from('requisicion_mensaje').insert({req_uuid:q.req_uuid,autor_email:S.me.email,autor_nombre:myName(),de_compras:true,texto:t});ms.disabled=false;if(error)return toast(error.message,'err');mt.value='';toast('Mensaje enviado al residente','ok');loadDetail(q.req_uuid)};
+  ms.onclick=sendM;mt.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sendM()}};
+  $('#a-msg').onclick=()=>{mt.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>mt.focus(),300)};
   $('#R').querySelectorAll('[data-last]').forEach(b=>b.onclick=async()=>{
     const {data}=await sb.from('oc_entrega_info').select('contacto_nombre,telefono,correo,nota,oc:oc_uuid!inner(proveedor_nombre_corto)').eq('oc.proveedor_nombre_corto',b.dataset.prov).order('updated_at',{ascending:false}).limit(1);
     if(!data||!data.length)return toast('Compras aún no ha escrito un contacto para '+b.dataset.prov,'err');
@@ -759,6 +808,7 @@ function setPassword(email){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.me)location.reload()});
 document.addEventListener('DOMContentLoaded',boot);
 </script>
-<script src="comp-nomina.js?v=33"></script>
+<script src="comp-nomina.js?v=40" ></script>
+<script src="comp-sub.js?v=40"></script>
 </body>
 </html>
