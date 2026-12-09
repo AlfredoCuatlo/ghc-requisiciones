@@ -515,6 +515,7 @@ details.itd[open]>summary{border-bottom:1px solid var(--bdr);background:var(--s2
 .pub2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .pub2 .btn{flex-direction:column;gap:2px;min-height:62px;line-height:1.15}
 .pub2 .btn small{font-size:10.5px;font-weight:500;opacity:.85}
+.edtag{font-size:10.5px;color:#7A4F00;background:#FEF3DC;border-radius:6px;padding:2px 7px;display:inline-block;margin-top:3px}
 </style>
 </head>
 <body>
@@ -1417,9 +1418,9 @@ async function loadDetail(id){
   ${ocSummary(items)}
   ${msgSection()}
   <p class="stitle">Partidas (${items.length})${items.length>6?' <span class="ri-sub" style="text-transform:none;letter-spacing:0">· toca una para ver detalle</span>':''}</p><div class="items-grid ${items.length>6?'compact-list':''}">
-  ${items.map(x=>{const many=items.length>6;const links=x.links||[];const s=isp.filter(y=>y.item_uuid===x.item_uuid);const canRecv=!x.cancelado&&(x.cantidad_con_oc>0||['En pago','En proceso de pago','Pagado'].includes(x.estatus))&&(x.cantidad_recibida||0)<x.cantidad;const canEdit=editable&&x.estatus==='Pendiente';const full=(x.cantidad_recibida||0)>=x.cantidad&&!x.cancelado;return`${many?`<details class="item itd" ${canRecv&&x.cantidad_con_oc>0?'':''}><summary><span class="n">#${x.partida}</span><span class="itd-d">${esc(x.descripcion)}</span><span class="mono itd-q">${fNum(x.cantidad)} ${esc(x.unidad||'')}</span>${full?'<span class="bdg b-rec">✓</span>':chip(x.estatus)}</summary>`:`<div class="item">
+  ${items.map(x=>{const many=items.length>6;const links=x.links||[];const s=isp.filter(y=>y.item_uuid===x.item_uuid);const canRecv=!x.cancelado&&(x.cantidad_con_oc>0||['En pago','En proceso de pago','Pagado'].includes(x.estatus))&&(x.cantidad_recibida||0)<x.cantidad;const canEdit=editable&&itemEditable(x);const full=(x.cantidad_recibida||0)>=x.cantidad&&!x.cancelado;return`${many?`<details class="item itd" ${canRecv&&x.cantidad_con_oc>0?'':''}><summary><span class="n">#${x.partida}</span><span class="itd-d">${esc(x.descripcion)}</span><span class="mono itd-q">${fNum(x.cantidad)} ${esc(x.unidad||'')}</span>${full?'<span class="bdg b-rec">✓</span>':chip(x.estatus)}</summary>`:`<div class="item">
     <div class="item-hd"><span class="n">#${x.partida}</span>${chip(x.estatus)}</div>`}<div class="item-bd" style="padding-top:8px">
-    <div style="font-weight:600">${esc(x.descripcion)}</div>${x.especificacion?`<div class="ri-sub">${esc(x.especificacion)}</div>`:''}${x.notas?`<div class="ri-sub">📝 ${esc(x.notas)}</div>`:''}
+    <div style="font-weight:600">${esc(x.descripcion)}</div>${x.editado_at?`<div class="edtag">✏️ Editada ${fDT(x.editado_at)} · ${x.editado_visto?'✓ Compras ya vio el cambio':'Compras aún no lo ve'}</div>`:''}${x.especificacion?`<div class="ri-sub">${esc(x.especificacion)}</div>`:''}${x.notas?`<div class="ri-sub">📝 ${esc(x.notas)}</div>`:''}
     ${stepper(x)}
     <div class="row between small" style="margin-top:6px"><span class="mono"><b>${fNum(x.cantidad)}</b> ${esc(x.unidad||'')}</span><span class="mut mono">${x.cantidad_con_oc>0?fNum(Math.min(x.cantidad_con_oc,x.cantidad))+'/'+fNum(x.cantidad)+' OC':''}${x.cantidad_recibida>0?' · '+fNum(x.cantidad_recibida)+' recib.':''}</span></div>
     <div class="ri-sub" style="margin-top:4px">📅 ${fDate(x.fecha_requerida)} · ${ENTREGA_ICO[x.entrega_tipo]} ${x.entrega_tipo==='obra'?esc(addr||'Obra'):esc(x.entrega_direccion||'')}${x.entrega_contacto?' · '+esc(x.entrega_contacto):''}${x.entrega_telefono?' · '+esc(x.entrega_telefono):''}</div>
@@ -1463,14 +1464,14 @@ function ocSummary(items){
 }
 async function ocSheet(id){
   sheet('<div class="center"><div class="spin d"></div></div>',()=>{});
-  const [o,p,e,lk]=await Promise.all([sb.from('oc').select('oc_number,oc_date,status,proveedor_nombre_corto,razon_social,project_name,rfp_number,rfp_name,requisition_number,tipo_compra,descripcion_general,fecha_entrega,direccion_entrega,datos_entrega,subtotal,descuento,tipo_iva,iva_pct,iva_monto,total,total_a_pagar,tipo_pago,credito,items_json,notas,factura_pdf_url,cotizacion_origen_url,fecha_pago').eq('oc_uuid',id).maybeSingle(),
+  const [o,p,e,lk]=await Promise.all([sb.from('oc').select('oc_number,oc_date,status,proveedor_nombre_corto,razon_social,project_name,rfp_number,rfp_name,requisition_number,tipo_compra,descripcion_general,fecha_entrega,direccion_entrega,datos_entrega,subtotal,descuento,tipo_iva,iva_pct,iva_monto,total,total_a_pagar,tipo_pago,credito,items_json,notas,factura_pdf_url,cotizacion_origen_url,fecha_pago,comprador').eq('oc_uuid',id).maybeSingle(),
     sb.from('vw_oc_estado_pago').select('monto_pagado,saldo_pendiente,estado_pago').eq('oc_uuid',id).maybeSingle(),
     sb.from('oc_entrega_info').select('*').eq('oc_uuid',id).maybeSingle(),
     sb.from('oc_requisicion_item').select('cantidad,item:item_uuid(partida,descripcion,unidad,cantidad,cantidad_recibida,req:req_uuid(folio))').eq('oc_uuid',id)]);
   const x=o.data;if(!x){closeSheet();return toast('No se encontró la OC','err')}
   const its=Array.isArray(x.items_json)?x.items_json:[];const pg=p.data||{};
   sheet(`<div class="row between" style="align-items:flex-start"><div><h3 style="margin:0">🧾 ${esc(x.oc_number)}</h3><div class="ri-sub">${fDate(x.oc_date)} · ${esc(x.tipo_compra||'')}</div></div>${chip(x.status==='Pagado'?'Pagado':x.status)}</div>
-   <dl class="kv" style="margin-top:10px"><dt>Proveedor</dt><dd><b>${esc(x.proveedor_nombre_corto||'')}</b>${x.razon_social&&x.razon_social!==x.proveedor_nombre_corto?`<div class="ri-sub">${esc(x.razon_social)}</div>`:''}</dd>
+   <dl class="kv" style="margin-top:10px"><dt>Proveedor</dt><dd><b>${esc(x.proveedor_nombre_corto||'')}</b>${x.razon_social&&x.razon_social!==x.proveedor_nombre_corto?`<div class="ri-sub">${esc(x.razon_social)}</div>`:''}</dd>${x.comprador?`<dt>Comprador</dt><dd>${esc(x.comprador)}</dd>`:''}
     <dt>Obra</dt><dd class="small">${esc(x.project_name||'')}<div class="ri-sub mono">${esc(x.rfp_number||'')} ${esc(x.rfp_name||'')}</div></dd>
     ${x.requisition_number?`<dt>Requisición</dt><dd class="mono small">${esc(x.requisition_number)}</dd>`:''}
     <dt>Entrega</dt><dd class="small">${x.fecha_entrega?'📅 '+fDate(x.fecha_entrega)+'<br>':''}${esc(x.direccion_entrega||'')}${x.datos_entrega?`<div class="ri-sub">${esc(x.datos_entrega)}</div>`:''}</dd>
@@ -1584,12 +1585,25 @@ function editExistingRestore(x,v,ent){editExisting(x);const o=$('#ov');o.querySe
   o.querySelector('#ee').innerHTML=entregaText(ent,{project_address:DET.q.project_address,project_city_state:DET.q.project_city_state});
   o.querySelector('#ee').onclick=()=>editEntrega(ent,false,{project_address:DET.q.project_address,project_city_state:DET.q.project_city_state},e=>editExistingRestore(x,{d:o.querySelector('#ed').value,q:o.querySelector('#eq').value,u:o.querySelector('#eu').value,s:o.querySelector('#es').value,f:o.querySelector('#ef').value},e));
   o.querySelector('#eok').onclick=()=>saveExisting(x,{d:o.querySelector('#ed').value,q:o.querySelector('#eq').value,u:o.querySelector('#eu').value,s:o.querySelector('#es').value,f:o.querySelector('#ef').value},ent)}
+function itemEditable(x){return !x.cancelado&&!(x.cantidad_con_oc>0)&&!(x.links||[]).length&&!['En pago','En proceso de pago','Pagado'].includes(x.estatus)}
+function editDiff(x,r){const out=[];const t=v=>(v??'').toString().trim();
+  if(t(x.descripcion)!==t(r.descripcion))out.push(`descripción: "${t(x.descripcion).slice(0,40)}" → "${t(r.descripcion).slice(0,40)}"`);
+  if(Number(x.cantidad)!==Number(r.cantidad))out.push(`cantidad: ${fNum(x.cantidad)} → ${fNum(r.cantidad)}`);
+  if(t(x.unidad)!==t(r.unidad))out.push(`unidad: ${t(x.unidad)||'—'} → ${t(r.unidad)||'—'}`);
+  if(t(x.especificacion)!==t(r.especificacion))out.push(`especificación: ${t(x.especificacion)||'—'} → ${t(r.especificacion)||'—'}`);
+  if(t(x.fecha_requerida)!==t(r.fecha_requerida))out.push(`fecha: ${t(x.fecha_requerida)||'—'} → ${t(r.fecha_requerida)||'—'}`);
+  if(t(x.entrega_tipo)!==t(r.entrega_tipo)||t(x.entrega_direccion)!==t(r.entrega_direccion)||t(x.entrega_contacto)!==t(r.entrega_contacto)||t(x.entrega_telefono)!==t(r.entrega_telefono)||t(x.entrega_notas)!==t(r.entrega_notas))out.push('datos de entrega');
+  return out.join(' · ')}
 async function saveExisting(x,v,ent){
   if(!v.d.trim()||!(num(v.q)>0))return toast('Falta descripción o cantidad','err');
   const row={descripcion:v.d.trim(),cantidad:num(v.q),unidad:v.u,especificacion:v.s||null,fecha_requerida:v.f||null,entrega_tipo:ent.tipo,entrega_direccion:ent.direccion||null,entrega_contacto:ent.contacto||null,entrega_telefono:ent.telefono||null,entrega_notas:ent.notas||null};
   let error;
-  if(x){({error}=await sb.from('requisicion_item').update(row).eq('item_uuid',x.item_uuid).eq('estatus','Pendiente'));
-    if(!error)await sb.from('requisicion_evento').insert({req_uuid:DET.q.req_uuid,item_uuid:x.item_uuid,tipo:'edicion',detalle:`Partida ${x.partida} editada por el solicitante`,usuario:S.me.nombre||S.me.email})}
+  if(x){if(!itemEditable(x)){closeSheet();return toast('Esta partida ya tiene orden de compra; pídele el cambio a Compras con 🔔','err')}
+    const det=editDiff(x,row);if(!det){closeSheet();return toast('Sin cambios')}
+    const who=S.me.nombre||S.me.email;
+    let data;({data,error}=await sb.from('requisicion_item').update({...row,editado_at:new Date().toISOString(),editado_por:who,editado_detalle:det,editado_visto:false,editado_visto_por:null}).eq('item_uuid',x.item_uuid).eq('cantidad_con_oc',0).eq('cancelado',false).select('item_uuid'));
+    if(!error&&!(data||[]).length){closeSheet();toast('Compras ya generó la orden de compra de esta partida; ya no se puede editar','err');return loadDetail(DET.q.req_uuid)}
+    if(!error)await sb.from('requisicion_evento').insert({req_uuid:DET.q.req_uuid,item_uuid:x.item_uuid,tipo:'edicion',detalle:`Partida ${x.partida} editada por el solicitante: ${det}`,usuario:who})}
   else{const partida=Math.max(0,...DET.items.map(i=>i.partida))+1;
     ({error}=await sb.from('requisicion_item').insert({...row,req_uuid:DET.q.req_uuid,partida}));
     if(!error)await sb.from('requisicion_evento').insert({req_uuid:DET.q.req_uuid,tipo:'edicion',detalle:`Partida ${partida} agregada: ${row.descripcion}`,usuario:S.me.nombre||S.me.email})}
