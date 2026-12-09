@@ -229,7 +229,13 @@ textarea{resize:vertical;min-height:50px;}
 .oc-box .ttl{grid-column:1/-1;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#666;margin-bottom:2px}
 .oc-box .oc-field{margin:0}
 .oc-box .full{grid-column:1/-1}
+.blogo{height:20px;width:auto;display:block}.brand{gap:10px}.brand>div{border-left:1px solid var(--bdr);padding-left:10px}
+.fdd-w{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.fdd{flex:1;appearance:none;-webkit-appearance:none;font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--txt);padding:7px 30px 7px 10px;border:1.5px solid var(--bdr);border-radius:8px;cursor:pointer;outline:none;text-transform:none;letter-spacing:0;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236A6760' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center}
+.fdd:hover,.fdd:focus{border-color:var(--acc)}.fdd.act{border-color:var(--acc);background-color:var(--acc-lt);color:var(--acc)}
+.lhd-top{flex-wrap:nowrap!important}.brand{min-width:0;flex:1}.brand>div{min-width:0}.brand h1,.brand p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blogo{height:15px!important;flex-shrink:0}
 </style>
+<link rel="icon" type="image/png" href="ghc-icon.png"><link rel="apple-touch-icon" href="ghc-icon.png">
 </head>
 <body>
 <div id="gate"><div class="gbox"><h2>Cargando…</h2></div></div>
@@ -238,7 +244,7 @@ textarea{resize:vertical;min-height:50px;}
   <div class="appnav"><a href="compras.html">📋 Requisiciones</a><a class="on" href="oc.html">🧾 Órdenes de compra</a></div>
   <div class="lhd">
     <div class="lhd-top">
-      <div class="brand"><div class="mark" id="me-av">GHC</div><div><h1>Órdenes de compra</h1><p id="me-line">GHC · Compras</p></div></div>
+      <div class="brand"><img src="ghc-mark.png" class="blogo" alt="GHC"><div><h1 title="Órdenes de compra">Órdenes</h1><p id="me-line">GHC · Compras</p></div></div>
       <div style="display:flex;gap:5px;align-items:center">
         <button class="btn-new" onclick="openConfigEmail()" style="background:var(--s2);color:var(--mut);border:1.5px solid var(--bdr);padding:5px 8px" title="Configurar correo SMTP para envío automático de OCs">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -255,16 +261,10 @@ textarea{resize:vertical;min-height:50px;}
       <svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
       <input type="text" id="q" placeholder="OC, proveedor, proyecto…" oninput="renderList()">
     </div>
-    <div class="chips" id="chips">
-      <span class="chip on" onclick="setF(this,'all')">Todas</span>
-      <span class="chip" onclick="setF(this,'Borrador')" style="border-color:#3B2FA0;color:#3B2FA0">Borrador</span>
-      <span class="chip" onclick="setF(this,'Por pagar')">Por pagar</span>
-      <span class="chip" onclick="setF(this,'Pagado')">Pagado</span>
-      <span class="chip" onclick="setF(this,'Cancelado')">Cancelado</span>
-    </div>
+    <label class="fdd-w" style="margin-top:7px"><span>Ver</span><select class="fdd" id="f-status" onchange="filt=this.value;this.classList.toggle('act',filt!=='all');renderList()">
+      <option value="all">Todas</option><option value="Borrador">Borrador</option><option value="Por pagar">Por pagar</option><option value="Pagado">Pagado</option><option value="Cancelado">Cancelado</option></select></label>
     <div style="margin-top:6px">
-      <select id="filtro-cliente" onchange="renderList()"
-        style="font-size:11px;padding:5px 8px;border-radius:var(--r);border:1.5px solid var(--bdr);background:var(--s2);width:100%;font-family:var(--sans)">
+      <select id="filtro-cliente" class="fdd" style="width:100%" onchange="this.classList.toggle('act',!!this.value);renderList()">
         <option value="">Todos los clientes</option>
       </select>
     </div>
@@ -569,7 +569,7 @@ async function ocGate(){
   try{const {data:{session}}=await sb.auth.getSession();
     if(session){const em=session.user.email;const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,activo,foto_url').ilike('email',em).maybeSingle();
       if(u&&u.activo!==false&&['compras','admin'].includes(u.rol)){ME={email:u.email,nombre:u.nombre||u.email,foto:u.foto_url};
-        document.getElementById('me-line').textContent=ME.nombre;const m=document.getElementById('me-av');if(ME.foto){m.style.backgroundImage=`url('${ME.foto}')`;m.textContent=''}
+        document.getElementById('me-line').textContent=ME.nombre;
         g.remove();return true}
       g.innerHTML='<div class="gbox"><h2>Sin acceso</h2><p>Tu usuario no es de Compras. Pide acceso a un administrador.</p><a href="compras.html">Ir a Requisiciones</a></div>';return false}
   }catch(e){}
@@ -580,14 +580,16 @@ async function ocGate(){
     sb.from('project').select('project_uuid,project_id,project_name,status,supervisor_id,resident_id,client_id,project_address').order('project_name'),
     sb.from('rfp').select('rfp_uuid,rfp_number,titulo,project_uuid').eq('status','Aprobada').order('rfp_number'),
     sb.from('proveedor').select('supplier_id,nombre_corto,razon_social,rfc,bank_id,cuenta,cuenta_clabe,no_tarjeta,credito,telefono,correo').order('nombre_corto'),
-    sb.from('resident').select('resident_id,full_name,email').order('full_name'),
+    sb.from('resident').select('resident_id,full_name,email').eq('activo',true).order('full_name'),
     sb.from('empresa_emisora').select('empresa_uuid,nombre,razon_social,rfc').eq('is_active',true).order('nombre'),
     sb.from('banco').select('bank_id,bank_name').order('bank_name'),
     sb.from('gasto_tipo').select('gasto_tipo_id,clave,nombre').eq('activo',true).order('nombre'),
     sb.from('client').select('client_id,client_name').order('client_name'),
   ]);
   projects=r1.data||[];rfps=r2.data||[];clientes=(r8.data||[]);proveedores=r3.data||[];
-  residentes=r4.data||[];empresas=r5.data||[];bancos=r6.data||[];gastoTipos=r7.data||[];
+  residentes=r4.data||[];
+  {const {data:ro}=await sb.from('residente_obra').select('email,project_uuid,created_at').order('created_at');window.TOMADA={};(ro||[]).forEach(x=>TOMADA[x.project_uuid]=x.email.toLowerCase())}
+empresas=r5.data||[];bancos=r6.data||[];gastoTipos=r7.data||[];
   const{data:subs}=await sb.from('gasto_subtipo').select('gasto_subtipo_id,gasto_tipo_id,nombre').eq('activo',true).order('nombre');
   gastoSubtipos=subs||[];
   await loadOCs();
@@ -1290,8 +1292,9 @@ function onProjChange(){
     const el=document.getElementById('f-supervisor');if(el)el.value='';
     const em=document.getElementById('f-supervisor-email');if(em)em.textContent='';
   }
-  if(opt.dataset.res){
-    const r=residentes.find(x=>x.resident_id===opt.dataset.res);
+  const _tk=(window.TOMADA||{})[opt.value]&&residentes.find(x=>(x.email||'').toLowerCase()===TOMADA[opt.value]);
+  if(_tk||opt.dataset.res){
+    const r=_tk||residentes.find(x=>x.resident_id===opt.dataset.res);
     const el=document.getElementById('f-residente');if(el)el.value=r?.full_name||'';
     const em=document.getElementById('f-residente-email');if(em)em.textContent=r?.email||'';
   }else{
@@ -3491,7 +3494,7 @@ function imprimirOC(buildOnly){
   <div class="oc-doc">
     <div class="oc-doc-header">
       <div>
-        <div class="oc-doc-title">ORDEN DE COMPRA</div>
+        ${/^GHC/i.test(o.empresa||'')?'<img src="ghc-logo.png" alt="GHC Soluciones" style="height:46px;width:auto;display:block;margin-bottom:8px">':''}<div class="oc-doc-title">ORDEN DE COMPRA</div>
         <div class="oc-doc-num">${o.oc_number||'BORRADOR'} &nbsp;·&nbsp; ${o.rfp_number||'—'}</div>
         <div class="oc-doc-emp">${emi?.razon_social||o.empresa||'—'}</div>
         ${emi?.rfc&&!/^[A-Z]{3}0{9}$/.test(emi.rfc)?`<div class="oc-emisor">RFC ${emi.rfc}</div>`:''}

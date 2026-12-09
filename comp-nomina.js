@@ -26,8 +26,7 @@ async function loadNom(){
 function renderNomList(){
   const q=$('#nq').value.trim().toLowerCase(),sem=$('#n-sem').value;
   const base=N.list.filter(b=>(!sem||b.semana_inicio===sem)&&(!q||[b.codigo,b.project_id,b.project_name,b.rfp_number,b.residente_nombre,b.oc_number].join(' ').toLowerCase().includes(q)));
-  $('#nchips').innerHTML=NF.map(([k,l,f])=>`<span class="chip ${N.filter===k?'on':''}" data-k="${k}">${l}<span class="c">${base.filter(f).length}</span></span>`).join('');
-  $('#nchips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{N.filter=c.dataset.k;renderNomList()});
+  filtDD($('#nchips'),NF.map(([k,l,f])=>[k,l,base.filter(f).length]),N.filter,k=>{N.filter=k;renderNomList()});
   const rows=base.filter(NF.find(f=>f[0]===N.filter)[2]);
   $('#lcount').textContent=rows.length+' de '+N.list.length;
   $('#rlist').innerHTML=rows.length?rows.map(b=>`<div class="ritem ${b.bloque_uuid===N.sel?'sel':''} ${b.fuera_rango?'urg':''}" data-n="${b.bloque_uuid}">

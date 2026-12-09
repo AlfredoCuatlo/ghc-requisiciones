@@ -1,3 +1,4 @@
+function dlImp(l){const q=num(l.cantidad),p=num(l.precio_unitario);return (q||p)?`${fNum(q)} ${l.unidad||''} × ${fMoney(p)} = ${fMoney(q*p)}`:fMoney(0)}
 /* ===== 🏗 Subcontratos y 🔨 Destajos (residente) ===== */
 const MST={Solicitada:'b-pend','En cotización':'b-comp',Contratada:'b-oc',Terminada:'b-rec',Cancelada:'b-can',Borrador:'b-pend',Enviada:'b-comp',Regresada:'b-urg',Aprobada:'b-oc','Con OC':'b-oc',Pagada:'b-rec',Pendiente:'b-pend',Pagado:'b-rec'};
 const mchip=s=>`<span class="bdg mst ${MST[s]||''}">${esc(s)}</span>`;
@@ -222,7 +223,7 @@ function drawDes(){
        <div style="text-align:right;flex:none">${g.oc?`<div class="nblk-code">🧾 ${esc(g.oc.oc_number)}</div>`:''}${g.estatus!=='Pendiente'?mchip(g.estatus):''}${ed?'<div><button class="nb-opt" data-gopt title="Opciones">⚙</button></div>':''}</div></div>
      <div class="dl-tbl">${g.lineas.map(l=>`<div class="dl-row" data-l="${l.linea_uuid}"><input class="i" data-k="concepto" list="dl-dc" value="${esc(l.concepto==='—'?'':l.concepto)}" placeholder="Concepto" ${ed?'':'disabled'}>
         <input class="i mono" data-k="cantidad" inputmode="decimal" value="${+l.cantidad?fNum(l.cantidad):''}" placeholder="Cant." ${ed?'':'disabled'}><input class="i" data-k="unidad" list="dl-us" value="${esc(l.unidad||'')}" placeholder="Unidad" ${ed?'':'disabled'}>
-        <input class="i mono" data-k="precio_unitario" inputmode="decimal" value="${+l.precio_unitario?fNum(l.precio_unitario):''}" placeholder="$ P.U." ${ed?'':'disabled'}><b class="mono dl-imp">${fMoney(num(l.cantidad)*num(l.precio_unitario))}</b>${ed?`<button class="abtn red" data-lx>✕</button>`:''}</div>`).join('')||'<div class="ri-sub" style="padding:10px">Sin conceptos.</div>'}</div>
+        <input class="i mono" data-k="precio_unitario" inputmode="decimal" value="${+l.precio_unitario?fNum(l.precio_unitario):''}" placeholder="$ P.U." ${ed?'':'disabled'}><b class="mono dl-imp">${dlImp(l)}</b>${ed?`<button class="abtn red" data-lx>✕</button>`:''}</div>`).join('')||'<div class="ri-sub" style="padding:10px">Sin conceptos.</div>'}</div>
      ${ed?`<div class="nblk-act"><button class="btn sec" data-addl style="flex:1;min-height:42px">＋ Concepto</button></div>`:''}
      <div class="nblk-ft"><span>${g.lineas.length} concepto(s)</span><b class="mono">${fMoney(st)}</b></div></div>`}).join('')}
    <datalist id="dl-us">${UNI_SUB.map(u=>`<option value="${u}">`).join('')}</datalist><datalist id="dl-dc"></datalist>
@@ -242,7 +243,7 @@ function drawDes(){
       el.querySelector('[data-addl]').onclick=()=>addDesLine(g);
       el.querySelector('[data-gopt]').onclick=()=>grupoOpts(g);
       el.querySelectorAll('.dl-row').forEach(row=>{const l=g.lineas.find(z=>z.linea_uuid===row.dataset.l);
-        row.querySelectorAll('[data-k]').forEach(i=>i.addEventListener('input',()=>{l[i.dataset.k]=i.value;row.querySelector('.dl-imp').textContent=fMoney(num(l.cantidad)*num(l.precio_unitario));updDesTotals();saveDesLine(l)}));
+        row.querySelectorAll('[data-k]').forEach(i=>i.addEventListener('input',()=>{l[i.dataset.k]=i.value;row.querySelector('.dl-imp').textContent=dlImp(l);updDesTotals();saveDesLine(l)}));
         row.querySelector('[data-k=concepto]').addEventListener('change',()=>{const h=DES.hist?.[normT(l.concepto)];if(h&&!num(l.precio_unitario)){l.precio_unitario=h.precio_unitario;l.unidad=l.unidad||h.unidad;row.querySelector('[data-k=precio_unitario]').value=fNum(h.precio_unitario);if(!row.querySelector('[data-k=unidad]').value)row.querySelector('[data-k=unidad]').value=h.unidad||'';row.querySelector('.dl-imp').textContent=fMoney(num(l.cantidad)*num(l.precio_unitario));updDesTotals();saveDesLine(l);toast('Precio de la última vez: '+fMoney(h.precio_unitario))}});
         row.querySelector('[data-lx]').onclick=async()=>{await sb.from('des_linea').delete().eq('linea_uuid',l.linea_uuid);g.lineas=g.lineas.filter(z=>z!==l);drawDes()};
         row.querySelectorAll('input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addDesLine(g)}}));

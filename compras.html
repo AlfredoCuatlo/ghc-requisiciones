@@ -290,13 +290,37 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
 .appnav a{position:relative}
 #oc-new{background:var(--red);color:#fff;font-size:9px;border-radius:9px;padding:0 5px;margin-left:4px;font-family:var(--mono);line-height:15px;display:inline-block}
 #oc-new:empty{display:none}
+
+/* v4.6 filtros desplegables */
+.lsrch{position:relative}
+.chips{display:block!important;overflow:visible!important;mask-image:none!important;margin-top:7px}
+.fdd-w{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.fdd{flex:1;appearance:none;-webkit-appearance:none;font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--txt);padding:7px 30px 7px 10px;border:1.5px solid var(--bdr);border-radius:8px;cursor:pointer;outline:none;text-transform:none;letter-spacing:0;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236A6760' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center}
+.fdd:hover,.fdd:focus{border-color:var(--acc)}
+.fdd.act{border-color:var(--acc);background-color:var(--acc-lt);color:var(--acc)}
+.fpanel{position:absolute;left:10px;right:10px;top:46px;z-index:55;margin-top:0!important;background:#fff!important;box-shadow:0 12px 32px rgba(0,0,0,.16);border-radius:11px!important;padding:12px!important}
+.fpanel::before{content:"Más filtros";display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-bottom:8px}
+#nfilt.fpanel::before{content:"Semana y herramientas"}
+.fpanel .fsel{background:var(--s2)!important}
+.ftog.on b,.ftog b:not(:empty){background:var(--acc)}
+
+.lhead{background:#fff;padding:26px 18px 14px;text-align:center;border-bottom:1px solid var(--bdr)}
+.lhead img{width:190px;max-width:70%;height:auto;display:block;margin:0 auto}
+.lhead div{margin-top:12px;font-size:12px;font-weight:700;color:var(--acc);letter-spacing:.02em}
+.mark.logo{background:#fff url(ghc-mark.png) center/78% auto no-repeat;border:1px solid var(--bdr);color:transparent}
+.blogo{height:20px;width:auto;display:block}
+.brand{gap:10px}.brand>div{border-left:1px solid var(--bdr);padding-left:10px}
+.ibtn.av{border-radius:50%;font-size:10px;font-weight:700;color:var(--acc);background-color:var(--acc-lt);background-size:cover;background-position:center}
+.lhd-top{flex-wrap:nowrap!important}.brand{min-width:0;flex:1}.brand>div{min-width:0}.brand h1,.brand p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blogo{height:15px!important;flex-shrink:0}
 </style>
+<link rel="icon" type="image/png" href="ghc-icon.png"><link rel="apple-touch-icon" href="ghc-icon.png">
 </head>
 <body>
 
 <section id="v-login" class="login hidden">
   <div class="fcard">
-    <div class="fhd"><div class="mark" style="background:#fff;color:var(--acc);width:26px;height:26px;font-size:9px">GHC</div>Requisiciones · Compras</div>
+    <div class="lhead"><img src="ghc-logo.png" alt="GHC Soluciones"><div>Requisiciones · Compras</div></div>
     <form id="f-login" style="padding:18px">
       <div class="fg"><label>Correo</label><input id="l-email" type="email" autocomplete="username" required></div>
       <div class="fg"><label>Contraseña</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
@@ -311,9 +335,10 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
     <div class="appnav"><a class="on" href="compras.html">📋 Requisiciones</a><a href="oc.html" id="nav-oc">🧾 Órdenes de compra<b id="oc-new"></b></a></div>
     <div class="lhd">
       <div class="lhd-top">
-        <div class="brand"><div class="mark" id="me-av" title="Cambiar mi foto de perfil" style="cursor:pointer">GHC</div><div><h1>Compras</h1><p id="me-line">GHC · Compras</p></div></div>
+        <div class="brand"><img src="ghc-mark.png" class="blogo" alt="GHC"><div><h1>Compras</h1><p id="me-line">GHC · Compras</p></div></div>
         <div class="hdacts">
           <button class="btn-new alt hidden" id="b-mode">👷 Nómina</button>
+          <button class="ibtn av" id="me-av" title="Cambiar mi foto de perfil"></button>
           <button class="ibtn" id="b-bell" title="Avisos de requisiciones nuevas">🔔</button>
           <button class="ibtn" id="b-more" title="Más opciones">⋯</button>
           <div class="pop hidden" id="p-more">
@@ -350,7 +375,7 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
           <input class="fsel" type="date" id="f-desde" title="Creadas desde">
           <input class="fsel" type="date" id="f-hasta" title="Creadas hasta">
         </div>
-        <div class="frow2"><label><input type="checkbox" id="f-urg"> Solo urgentes</label><button class="lnk" id="f-clear">Limpiar filtros</button></div>
+        <div class="frow2"><label><input type="checkbox" id="f-urg"> Solo urgentes</label><span><button class="lnk" id="f-clear">Limpiar</button> <button class="abtn prim" id="f-ok" style="padding:4px 12px">Listo</button></span></div>
       </div>
     </div>
     <div class="rlist" id="rlist"><div class="lempty"><span class="spin"></span>Cargando…</div></div>
@@ -404,14 +429,18 @@ const FILTERS=[
 
 
 /* v4.4 panel izquierdo */
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!document.querySelector('.modal-ov')){const q=[...document.querySelectorAll('#q,#nq,#sq')].find(i=>i.offsetParent);if(q){e.preventDefault();q.focus()}}});
 function closePop(){const p=$('#p-more');if(p)p.classList.add('hidden')}
 function bindLeftUI(){
   $('#b-more').onclick=e=>{e.stopPropagation();$('#p-more').classList.toggle('hidden')};
   document.addEventListener('click',e=>{if(!e.target.closest('#p-more,#b-more'))closePop()});
   document.querySelectorAll('.ftog').forEach(b=>{const id=b.dataset.p,k='ghc-ftog-'+id;
     if(localStorage.getItem(k)==='1'){$('#'+id).classList.remove('hidden');b.classList.add('on')}
-    b.onclick=()=>{const h=$('#'+id).classList.toggle('hidden');b.classList.toggle('on',!h);try{localStorage.setItem(k,h?'0':'1')}catch(e){}}});
+    $('#'+id).classList.add('hidden');b.classList.remove('on');
+    b.onclick=e=>{e.stopPropagation();const h=$('#'+id).classList.toggle('hidden');b.classList.toggle('on',!h)}});
+  document.addEventListener('click',e=>{if(e.target.closest('.fpanel,.ftog'))return;document.querySelectorAll('.fpanel').forEach(p=>p.classList.add('hidden'));document.querySelectorAll('.ftog').forEach(b=>b.classList.remove('on'))});
   document.querySelectorAll('.chips').forEach(c=>c.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){c.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false}));
+  $('#f-ok').onclick=()=>{$('#mfilt').classList.add('hidden');document.querySelector('.ftog[data-p=mfilt]').classList.remove('on')};
   $('#f-clear').onclick=()=>{['#f-obra','#f-cli','#f-sol','#f-asg','#f-desde','#f-hasta'].forEach(s=>$(s).value='');$('#f-sort').value='fecha';$('#f-urg').checked=false;renderList()};
 }
 async function ocBadgeInit(){
@@ -423,6 +452,12 @@ async function ocBadgeInit(){
     S.ocNew=(S.ocNew||0)+1;paintOcBadge();toast(`🧾 Nueva OC ${n.oc_number||'(borrador)'} · ${n.proveedor_nombre_corto||''}${n.comprador?' · '+n.comprador:''}`,'ok')}).subscribe();
 }
 function paintOcBadge(){const b=$('#oc-new');if(b)b.textContent=S.ocNew?S.ocNew>99?'99+':S.ocNew:''}
+/* v4.6 filtro de estado como lista desplegable */
+function filtDD(el,opts,cur,pick){if(!el)return;let sel=el.querySelector('select.fdd');
+  const txt=([k,l,n])=>`${l.replace(/<[^>]+>/g,'')}  (${n})`;
+  if(!sel||sel.options.length!==opts.length){el.innerHTML=`<label class="fdd-w"><span>Ver</span><select class="fdd">${opts.map(o=>`<option value="${o[0]}">${esc(txt(o))}</option>`).join('')}</select></label>`;sel=el.querySelector('select');sel.onchange=()=>pick(sel.value)}
+  else opts.forEach((o,i)=>{const t=txt(o);if(sel.options[i].text!==t)sel.options[i].text=t});
+  sel.value=cur;sel.classList.toggle('act',!!cur&&cur!==opts[0][0]&&cur!=='todas')}
 function paintFiltCount(){const n=['#f-obra','#f-cli','#f-sol','#f-asg','#f-desde','#f-hasta'].filter(s=>$(s)&&$(s).value).length+($('#f-urg')&&$('#f-urg').checked?1:0);const b=$('#mf-n');if(b)b.textContent=n||''}
 /* AUTH */
 async function boot(){const {data:{session}}=await sb.auth.getSession();if(session&&await loadMe(session))return showApp();$('#v-login').classList.remove('hidden')}
@@ -450,7 +485,7 @@ function showApp(){
   if(S.session?.user?.user_metadata?.must_change)return forceChange();
   if(location.hash==='#go-oc'){location.replace('oc.html');return}
   $('#v-login').classList.add('hidden');$('#v-app').classList.remove('hidden');
-  $('#me-line').textContent='GHC · '+(S.me.rol==='admin'?'Admin':'Compras')+' · '+myName();
+  $('#me-line').textContent=myName()+(S.me.rol==='admin'?' · Admin':'');
   paintMeAv();$('#me-av').onclick=changeMyPhoto;loadFotosMapC();
   if(S.me.rol==='admin')$('#b-users').classList.remove('hidden');
   ['#q','#f-obra','#f-cli','#f-sol','#f-asg','#f-sort','#f-desde','#f-hasta','#f-urg'].forEach(s=>$(s).addEventListener(s==='#q'?'input':'change',debounce(renderList,150)));
@@ -502,7 +537,7 @@ function notifyNew(r){
 async function loadFotosMapC(){const {data}=await sb.from('usuario_app').select('email,foto_url').not('foto_url','is',null);S.fotos=Object.fromEntries((data||[]).map(x=>[x.email,x.foto_url]));if(S.view==='det'&&S.selId&&S.detail)renderDetail()}
 function avC(email,nombre){const f=S.fotos&&S.fotos[email];const ini=((nombre||email||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase();
   return f?`<span class="avc" style="background-image:url('${esc(f)}')"></span>`:`<span class="avc ini">${esc(ini)}</span>`}
-function paintMeAv(){const m=$('#me-av');if(!m)return;if(S.me.foto_url){m.style.backgroundImage=`url('${S.me.foto_url}')`;m.style.backgroundSize='cover';m.style.backgroundPosition='center';m.style.borderRadius='50%';m.textContent=''}}
+function paintMeAv(){const m=$('#me-av');if(!m)return;m.textContent=(myName()||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();if(S.me.foto_url){m.style.backgroundImage=`url('${S.me.foto_url}')`;m.style.backgroundSize='cover';m.style.backgroundPosition='center';m.style.borderRadius='50%';m.textContent=''}}
 function changeMyPhoto(){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;toast('Subiendo foto…');
   try{const bmp=await createImageBitmap(f);const k=Math.min(1,600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
     const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.8));const path=`perfiles/${S.me.email.replace(/[^a-z0-9]/gi,'_')}_${Date.now()}.jpg`;
@@ -560,8 +595,7 @@ function renderList(){
   if(S.mode==='fot')return;
   const base=applyFilters(S.list);
   paintFiltCount();
-  $('#chips').innerHTML=FILTERS.map(([k,l,f])=>`<span class="chip ${S.filter===k?'on':''}" data-k="${k}">${l}<span class="c">${base.filter(f).length}</span></span>`).join('');
-  $('#chips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.filter=c.dataset.k;renderList()});
+  filtDD($('#chips'),FILTERS.map(([k,l,f])=>[k,l,base.filter(f).length]),S.filter,k=>{S.filter=k;renderList()});
   const rows=sortRows(base.filter(FILTERS.find(f=>f[0]===S.filter)[2]));
   S.filtered=rows;
   $('#lcount').textContent=rows.length+' de '+S.list.length;
@@ -985,8 +1019,8 @@ function setPassword(email){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.me)location.reload()});
 document.addEventListener('DOMContentLoaded',boot);
 </script>
-<script src="comp-nomina.js?v=42" ></script>
-<script src="comp-sub.js?v=42"></script>
+<script src="comp-nomina.js?v=46" ></script>
+<script src="comp-sub.js?v=46"></script>
 <script src="comp-fotos.js?v=43"></script>
 </body>
 </html>

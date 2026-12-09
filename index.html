@@ -246,7 +246,7 @@ textarea.i{min-height:60px;resize:vertical}
 .sheet .grab{width:40px;height:4px;background:var(--bdr);border-radius:2px;margin:4px auto 10px}
 .sheet h3{font-size:15px;font-weight:700;margin-bottom:8px}
 
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + var(--safe-b));background:var(--txt);color:#fff;padding:10px 15px;border-radius:8px;z-index:80;font-size:13px;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + var(--safe-b));background:var(--txt);color:#fff;padding:10px 15px;border-radius:8px;z-index:80;font-size:13px;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .toast.err{background:var(--red)}.toast.ok{background:var(--grn)}
 .empty{text-align:center;color:var(--mut);padding:36px 10px;font-size:13px;white-space:pre-line}
 .spin{width:20px;height:20px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite}
@@ -467,7 +467,7 @@ textarea.i{min-height:60px;resize:vertical}
 @media (min-width:1000px){
  .feed{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
  .story .sb-img{max-width:min(100%,560px);margin:0 auto}
- .dl-row{grid-template-columns:1fr 90px 90px 110px 120px 34px}
+ .dl-row{grid-template-columns:1fr 80px 90px 100px 210px 34px}
  .dl-row [data-k=concepto],.dl-row .dl-imp{grid-column:auto}
  .dl-row .abtn{grid-column:auto;grid-row:auto}
  .drange{max-width:520px}
@@ -516,7 +516,13 @@ details.itd[open]>summary{border-bottom:1px solid var(--bdr);background:var(--s2
 .pub2 .btn{flex-direction:column;gap:2px;min-height:62px;line-height:1.15}
 .pub2 .btn small{font-size:10.5px;font-weight:500;opacity:.85}
 .edtag{font-size:10.5px;color:#7A4F00;background:#FEF3DC;border-radius:6px;padding:2px 7px;display:inline-block;margin-top:3px}
+
+.lhead{background:#fff;padding:26px 18px 14px;text-align:center;border-bottom:1px solid var(--bdr)}
+.lhead img{width:190px;max-width:70%;height:auto;display:block;margin:0 auto}
+.lhead div{margin-top:12px;font-size:12px;font-weight:700;color:var(--acc);letter-spacing:.02em}
+.mark.logo{background:#fff url(ghc-mark.png) center/78% auto no-repeat;border:1px solid var(--bdr);color:transparent}
 </style>
+<link rel="icon" type="image/png" href="ghc-icon.png"><link rel="apple-touch-icon" href="ghc-icon.png">
 </head>
 <body>
 
@@ -524,7 +530,7 @@ details.itd[open]>summary{border-bottom:1px solid var(--bdr);background:var(--s2
 <section id="v-login" class="hidden">
   <div class="login-wrap">
     <div class="login-card">
-      <div class="fhd"><div class="mark" style="width:28px;height:28px;background:#fff;color:var(--acc);font-size:10px">GHC</div>Requisiciones de material</div>
+      <div class="lhead"><img src="ghc-logo.png" alt="GHC Soluciones"><div>Requisiciones · Residentes</div></div>
       <form id="f-login" style="padding:18px">
         <p class="mut small" style="margin-bottom:6px">Entra con tu correo y contraseña.</p>
         <label class="lbl">Correo</label>
@@ -544,7 +550,7 @@ details.itd[open]>summary{border-bottom:1px solid var(--bdr);background:var(--s2
 <section id="v-app" class="hidden">
   <header class="top">
     <button class="ib hidden" id="h-back" aria-label="Regresar">←</button>
-    <div class="mark" id="h-mark">GHC</div>
+    <div class="mark logo" id="h-mark"></div>
     <div class="tt"><h1 id="h-title">Requisiciones</h1><p id="h-sub">GHC · Residente</p></div>
     <button class="ib" id="h-menu" aria-label="Menú">⋮</button>
   </header>
@@ -708,7 +714,7 @@ async function loadFotosMap(){try{const {data}=await sb.from('usuario_app').sele
 function notifyUser(title,body,hash){toast(title+(body?': '+body.slice(0,70):''),'ok');
   if(document.hidden&&'Notification' in window&&Notification.permission==='granted'){try{const n=new Notification(title,{body:body||'',tag:hash||title});n.onclick=()=>{window.focus();if(hash)location.hash=hash}}catch(e){}}}
 const avatarHtml=(foto,nombre,cls)=>foto&&imgOK()?`<span class="av ${cls||''}" style="background-image:url('${esc(foto)}')"></span>`:`<span class="av ${cls||''} ini">${esc(((nombre||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase())}</span>`;
-function paintAvatar(){const m=$('#h-mark');if(!m||!S.me)return;const pic=S.me.foto_url&&!NET.weak;m.outerHTML=`<div class="mark ${pic?'pic':''}" id="h-mark" ${pic?`style="background-image:url('${esc(S.me.foto_url)}')"`:''}>${pic?'':'GHC'}</div>`;const n=$('#h-mark');if(n)n.onclick=()=>$('#h-menu').click()}
+function paintAvatar(){const m=$('#h-mark');if(!m||!S.me)return;const pic=S.me.foto_url&&!NET.weak;m.outerHTML=`<div class="mark ${pic?'pic':'logo'}" id="h-mark" ${pic?`style="background-image:url('${esc(S.me.foto_url)}')"`:''}></div>`;const n=$('#h-mark');if(n)n.onclick=()=>$('#h-menu').click()}
 async function changePhoto(){const fs=await pickRaw(false);if(!fs.length)return;toast('Subiendo foto…');
   try{const f=await processFile(fs[0]);const path=`perfiles/${S.me.email.replace(/[^a-z0-9]/gi,'_')}_${Date.now()}.jpg`;
     const up=await sb.storage.from('requisiciones').upload(path,f.blob,{contentType:f.mime,upsert:false});if(up.error)throw up.error;
@@ -836,8 +842,8 @@ async function viewHome(){
   $('#b-new').onclick=()=>location.hash='nueva';
   setMenu([['＋','Nueva requisición',()=>location.hash='nueva'],['📦','Confirmar material que llegó',async()=>receiptSheet(S.pending||await loadPending(),false)],['📝','Indicaciones de entrega de una obra',pickObraForNota],['⊟','Contraer / expandir RFPs',()=>{const ks=[...new Set(LIST.map(r=>r.rfps||'Sin RFP'))];S.collapsed=S.collapsed&&S.collapsed.size?new Set():new Set(ks);renderList()}],['📸','Subir foto de obra',()=>{location.hash='fotos';setTimeout(()=>window.newPost&&newPost(),400)}]]);
   await loadList();
-  checkPending(true);
-  fotoNudge();
+  await checkPending(true);
+  if(!$('#pendbox .pend, .pend'))fotoNudge();
   S.channel=sb.channel('home').on('postgres_changes',{event:'*',schema:'ops',table:'requisicion'},debounce(loadList,600)).subscribe();
 }
 async function loadList(){
@@ -1411,7 +1417,7 @@ async function loadDetail(id){
       <div class="ait"><div class="albl">Pagado</div><div class="aval">${Math.round(q.pct_pagado)}%</div><div class="prog g"><div style="width:${Math.min(100,q.pct_pagado)}%"></div></div></div>
       <div class="ait"><div class="albl">Recibido</div><div class="aval">${Math.round((q.pct_recibido||0))}%</div><div class="prog v"><div style="width:${Math.min(100,(q.pct_recibido||0))}%"></div></div></div></div>
     <div class="dcard-bd" style="border-top:1px solid var(--bdr)"><div class="row between"><span class="live">Se actualiza en vivo</span>${q.asignado_a?`<span class="ri-sub">Atiende: <b>${esc(q.asignado_a)}</b></span>`:''}</div>
-      <div class="minirow"><button class="abtn prim" id="d-bell">🔔 Mensaje a Compras</button>${editable?'<button class="abtn" id="d-add">＋ Partida</button>':''}<button class="abtn" id="d-adj">📎 Adjuntar</button><button class="abtn" id="d-rep">⟳ Repetir</button>${editable&&items.some(x=>x.estatus==='Pendiente')?'<button class="abtn red" id="d-can">Cancelar</button>':''}</div></div>
+      <div class="minirow"><button class="abtn prim" id="d-bell">🔔 Mensaje a Compras</button>${editable?'<button class="abtn" id="d-add">＋ Partida</button>':''}<button class="abtn" id="d-adj">📎 Adjuntar</button></div></div>
   </div>
   <div class="dcard"><div class="dcard-bd"><dl class="kv"><dt>RFP</dt><dd>${DET.split.map(s=>`<span class="mono small">${esc(s.rfp?.rfp_number||'')}</span> <b>${s.pct}%</b>`).join('<br>')}</dd>
    ${q.notas?`<dt>Notas</dt><dd style="white-space:pre-wrap">${esc(q.notas)}</dd>`:''}<dt>Obra</dt><dd class="small">${esc(addr||'—')}</dd>${DET.onota?.nota?`<dt>Entregas</dt><dd class="small" style="white-space:pre-wrap">📝 ${esc(DET.onota.nota)}</dd>`:''}</dl>${adjH(adj.filter(a=>!a.item_uuid))}</div></div></div>
@@ -1449,7 +1455,7 @@ async function loadDetail(id){
   m.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editExisting(items.find(x=>x.item_uuid===b.dataset.edit)));
   $('#d-adj').onclick=()=>addLaterFile();
   bindCot(m);
-  $('#d-rep').onclick=()=>repeatReq();
+
   const a=$('#d-add');if(a)a.onclick=()=>editExisting(null);
   const c=$('#d-can');if(c)c.onclick=()=>cancelOwn();
 }
@@ -1661,7 +1667,7 @@ netState();
 document.addEventListener('DOMContentLoaded',boot);
 </script>
 <script src="res-nomina.js?v=42"></script>
-<script src="res-sub.js?v=42"></script>
+<script src="res-sub.js?v=46"></script>
 <script src="res-social.js?v=43"></script>
 </body>
 </html>

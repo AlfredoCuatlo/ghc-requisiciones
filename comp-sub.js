@@ -27,8 +27,7 @@ async function loadMods(){
 function renderModList(){
   const m=S.mode,L=m==='sub'?MS.sub:MS.des,F=m==='sub'?SF:DF;const q=($('#sq').value||'').trim().toLowerCase();
   const base=L.filter(x=>!q||[x.folio,x.titulo,x.project_id,x.project_name,x.rfp_number,x.solicitante_nombre,x.residente_nombre,x.proveedor_nombre,x.destajistas].join(' ').toLowerCase().includes(q));
-  $('#schips').innerHTML=F.map(([k,l,f])=>`<span class="chip ${MS.filt[m]===k?'on':''}" data-k="${k}">${l}<span class="c">${base.filter(f).length}</span></span>`).join('');
-  $('#schips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{MS.filt[m]=c.dataset.k;renderModList()});
+  filtDD($('#schips'),F.map(([k,l,f])=>[k,l,base.filter(f).length]),MS.filt[m],k=>{MS.filt[m]=k;renderModList()});
   const rows=base.filter((F.find(f=>f[0]===MS.filt[m])||F[F.length-1])[2]);
   $('#lcount').textContent=rows.length+' de '+L.length;
   $('#rlist').innerHTML=rows.length?rows.map(x=>m==='sub'?`<div class="ritem ${x.sub_uuid===MS.sel?'sel':''}" data-id="${x.sub_uuid}">
