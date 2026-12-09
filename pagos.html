@@ -376,7 +376,7 @@ input[readonly]{background:var(--s2)!important;color:var(--mut)}
 
 <!-- LEFT -->
 <div class="L">
-  <div class="appnav" id="appnav"><a href="compras.html" data-need="compras">📋 Requisiciones</a><a href="oc.html" data-need="compras">🧾 Órdenes de compra</a><a class="on" href="pagos.html">💳 Pagos</a></div>
+  <div class="appnav" id="appnav"><a href="compras.html" data-need="compras">📋 Requisiciones</a><a href="oc.html" data-need="compras" title="Órdenes de compra">🧾 OCs</a><a class="on" href="pagos.html">💳 Pagos</a><a href="fotos.html">📸 Obras</a></div>
   <div class="lhd" style="display:flex;justify-content:space-between;align-items:center;gap:6px">
     <div class="brand"><img src="ghc-mark.png" class="blogo" alt="GHC"><div><h1>Pagos</h1><p id="me-line">GHC · DCP · CEJA</p></div></div>
     <div style="display:flex;gap:5px">
@@ -590,7 +590,9 @@ function ddPick(id,sel){const v=sel.value;const ch=[...document.querySelectorAll
 async function pagosGate(){
   const g=document.getElementById('gate');
   const {data:{session}}=await sb.auth.getSession();
-  if(session){const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,activo,acceso_pagos').ilike('email',session.user.email).maybeSingle();
+  if(session){if(session.user.user_metadata?.must_change){const g=document.getElementById('gate');g.innerHTML='<form class="gbox" id="mc-f" style="display:flex;flex-direction:column;gap:9px"><img src="ghc-logo.png" style="width:170px;margin:0 auto 6px"><h2>Crea tu contraseña</h2><p>Por seguridad, cambia la contraseña temporal antes de continuar.</p><input id="mc-a" type="password" placeholder="Nueva contraseña (mín. 8)" autocomplete="new-password" required style="padding:10px 12px;border:1.5px solid var(--bdr);border-radius:8px;font-size:14px"><input id="mc-b" type="password" placeholder="Repítela" autocomplete="new-password" required style="padding:10px 12px;border:1.5px solid var(--bdr);border-radius:8px;font-size:14px"><div id="mc-e" style="color:#b91c1c;font-size:11px"></div><button style="background:var(--acc);color:#fff;border:none;border-radius:8px;padding:11px;font-weight:700;cursor:pointer">Guardar y continuar</button></form>';
+      document.getElementById('mc-f').onsubmit=async e=>{e.preventDefault();const a=document.getElementById('mc-a').value,b=document.getElementById('mc-b').value,er=document.getElementById('mc-e');if(a.length<8){er.textContent='Mínimo 8 caracteres';return}if(a!==b){er.textContent='No coinciden';return}const {error}=await sb.auth.updateUser({password:a,data:{must_change:false}});if(error){er.textContent=error.message;return}location.reload()};return false}
+    const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,activo,acceso_pagos').ilike('email',session.user.email).maybeSingle();
     if(u&&u.activo!==false&&u.acceso_pagos){ME={email:u.email,nombre:u.nombre||u.email,rol:u.rol};
       try{localStorage.setItem('ghc_actor_pago',ME.nombre)}catch(e){}
       document.getElementById('me-line').textContent=ME.nombre;
