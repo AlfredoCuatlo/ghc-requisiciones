@@ -6,6 +6,9 @@
 <title>Requisiciones · Compras · GHC</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-compras-auth')||localStorage.getItem('ghc-req-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}
+if(window.top===window)location.replace('index.html#compras');else document.documentElement.classList.add('emb');</script>
+<style>html.emb .blogo{display:none!important}html.emb .brand>div{border-left:none!important;padding-left:0!important}html.emb .appnav{display:none!important}html.emb #mseg [data-m=fot]{display:none!important}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 /* === VARIABLES BASE (GHC azul) — mismas que Órdenes de Compra === */
@@ -391,7 +394,7 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
 const SB_URL='https://fssbqencxpmmjmxgnmpe.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzc2JxZW5jeHBtbWpteGdubXBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ2NzM5NzUsImV4cCI6MjA3MDI0OTk3NX0.fsWpdmHPaKYn8P767fo5rqPHkBsQbDjplXs2xbGg9MY';
 const BUCKET='requisiciones';
-const sb=supabase.createClient(SB_URL,SB_KEY,{db:{schema:'ops'},auth:{persistSession:true,storageKey:'ghc-req-compras-auth'}});
+const sb=supabase.createClient(SB_URL,SB_KEY,{db:{schema:'ops'},auth:{persistSession:true,storageKey:'ghc-auth'}});
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -461,10 +464,10 @@ function filtDD(el,opts,cur,pick){if(!el)return;let sel=el.querySelector('select
 function paintFiltCount(){const n=['#f-obra','#f-cli','#f-sol','#f-asg','#f-desde','#f-hasta'].filter(s=>$(s)&&$(s).value).length+($('#f-urg')&&$('#f-urg').checked?1:0);const b=$('#mf-n');if(b)b.textContent=n||''}
 /* AUTH */
 async function boot(){const {data:{session}}=await sb.auth.getSession();if(session&&await loadMe(session))return showApp();$('#v-login').classList.remove('hidden')}
+const _MODS=u=>u.rol==='admin'?['requisiciones','compras','oc','pagos','obras','admin']:(u.modulos||[]);
 async function loadMe(session){
   const {data}=await sb.from('usuario_app').select('*').eq('email',session.user.email.toLowerCase()).maybeSingle();
-  if(data&&data.activo&&data.acceso_pagos&&!['compras','admin'].includes(data.rol)){location.replace('pagos.html');return false}
-  if(!data||!data.activo||!['compras','admin'].includes(data.rol)){await sb.auth.signOut();$('#l-err').textContent='Tu usuario no tiene acceso a Compras.';$('#l-err').classList.remove('hidden');return false}
+  if(!data||!data.activo||!_MODS(data).includes('compras')){$('#l-err').textContent='Tu usuario no tiene acceso al módulo de Compras.';$('#l-err').classList.remove('hidden');return false;$('#l-err').textContent='Tu usuario no tiene acceso a Compras.';$('#l-err').classList.remove('hidden');return false}
   S.me=data;S.session=session;return true;
 }
 $('#f-login').onsubmit=async e=>{e.preventDefault();$('#l-err').classList.add('hidden');$('#l-btn').disabled=true;
@@ -503,7 +506,7 @@ function showApp(){
   $('#nq').addEventListener('input',debounce(renderNomList,150));$('#n-sem').addEventListener('change',renderNomList);$('#n-puestos').onclick=editPuestos;$('#n-trab').onclick=editTrabajadores;$('#n-fest').onclick=verFestivos;$('#n-raya').onclick=printRayaWeek;
   loadNom();
   sb.channel('nomina').on('postgres_changes',{event:'*',schema:'ops',table:'nom_bloque'},p=>{const b=p.new||{};if(b.estatus==='Enviada')nomAlertSoon(b.bloque_uuid);debouncedNom()}).subscribe();
-  $('#b-dash').onclick=()=>{closePop();viewDashboard()};$('#b-users').onclick=()=>{closePop();viewUsers()};$('#b-xls').onclick=()=>{closePop();exportXls()};$('#b-bell').onclick=enableBell;$('#b-foto').onclick=()=>{closePop();changeMyPhoto()};bindLeftUI();ocBadgeInit();if(S.me.acceso_pagos)$('#nav-pg').classList.remove('hidden');
+  $('#b-dash').onclick=()=>{closePop();viewDashboard()};$('#b-users').onclick=()=>{closePop();if(window.top!==window){parent.postMessage({ghcTab:'admin'},'*')}else viewUsers()};$('#b-xls').onclick=()=>{closePop();exportXls()};$('#b-bell').onclick=enableBell;$('#b-foto').onclick=()=>{closePop();changeMyPhoto()};bindLeftUI();ocBadgeInit();if(S.me.acceso_pagos)$('#nav-pg').classList.remove('hidden');
   if('Notification' in window&&Notification.permission==='granted')$('#b-bell').classList.add('on');
   loadList(true);
   S.chList=sb.channel('lista').on('postgres_changes',{event:'*',schema:'ops',table:'requisicion'},p=>{if(p.eventType==='INSERT')notifyNew(p.new);debouncedList()})
@@ -1024,6 +1027,6 @@ document.addEventListener('DOMContentLoaded',boot);
 </script>
 <script src="comp-nomina.js?v=46" ></script>
 <script src="comp-sub.js?v=46"></script>
-<script src="comp-fotos.js?v=43"></script>
+<script src="comp-fotos.js?v=50"></script>
 </body>
 </html>

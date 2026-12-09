@@ -6,6 +6,9 @@
 <title>Obras · Fotos · GHC</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-compras-auth')||localStorage.getItem('ghc-req-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}
+if(window.top===window)location.replace('index.html#obras');else document.documentElement.classList.add('emb');</script>
+<style>html.emb #b-out{display:none!important}html.emb .blogo{display:none!important}html.emb .brand>div{border-left:none!important;padding-left:0!important}html.emb .appnav{display:none!important}html.emb #mseg [data-m=fot]{display:none!important}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 /* === VARIABLES BASE (GHC azul) — mismas que Órdenes de Compra === */
@@ -323,7 +326,7 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
 .glogo{width:170px;margin:0 auto 6px}#gate h2{font-size:15px}#gate p{font-size:12px;color:var(--mut)}
 #gate input{padding:10px 12px;border:1.5px solid var(--bdr);border-radius:8px;font-size:14px;font-family:var(--sans);outline:none}#gate input:focus{border-color:var(--acc)}
 .gbtn{background:var(--acc);color:#fff;border:none;border-radius:8px;padding:11px;font-weight:700;font-size:13px;cursor:pointer;font-family:var(--sans)}.gerr{color:var(--red);font-size:11px;min-height:12px}
-@media(max-width:760px){.fshell{flex-direction:column;height:auto;min-height:100vh;overflow:visible}.L{width:100%!important;min-width:0!important;height:auto!important;border-right:none;border-bottom:1px solid var(--bdr)}#fsrch{display:none}.R{height:auto!important;overflow:visible!important}}
+@media(max-width:760px){.fshell{flex-direction:column;height:auto;min-height:100vh;overflow:visible}.L{width:100%!important;min-width:0!important;height:auto!important;border-right:none;border-bottom:1px solid var(--bdr)}.R{height:auto!important;overflow:visible!important}}
 </style>
 </head>
 <body>
@@ -342,7 +345,7 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
 <script>
 const SB_URL='https://fssbqencxpmmjmxgnmpe.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzc2JxZW5jeHBtbWpteGdubXBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ2NzM5NzUsImV4cCI6MjA3MDI0OTk3NX0.fsWpdmHPaKYn8P767fo5rqPHkBsQbDjplXs2xbGg9MY';
-const SKEYS=['ghc-req-compras-auth','ghc-req-auth'];let SK=SKEYS[0];try{SK=SKEYS.find(k=>localStorage.getItem(k))||SKEYS[0]}catch(e){}
+const SK='ghc-auth';
 const sb=supabase.createClient(SB_URL,SB_KEY,{db:{schema:'ops'},auth:{persistSession:true,autoRefreshToken:true,storageKey:SK}});
 const S={me:null,mode:'fot',fotos:{}};
 const $=s=>document.querySelector(s);
@@ -387,6 +390,6 @@ async function boot(){
   await loadFotosMapC();loadFotosC();
 }
 </script>
-<script src="comp-fotos.js?v=47"></script>
+<script src="comp-fotos.js?v=50"></script>
 <script>boot()</script>
 </body></html>

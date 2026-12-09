@@ -1,5 +1,5 @@
 /* ===== 📸 Fotos de obra en Compras (mismo feed que los residentes) ===== */
-const FC={posts:[],filt:'todas',ch:null,ft:null};
+const FC={posts:[],filt:'todas',ch:null,ft:null,cc:{},cmOpen:null};
 const FRASES_C=['Comparte con el equipo lo que se logró esta semana 💪','Una foto vale más que mil reportes 😉','El buen trabajo se reconoce: dale ❤ a las obras 👷','Sube la foto de la entrega que llegó a tiempo 🚚','Cada avance cuenta. ¡Que se vea! 🏗','Inspira al equipo con lo que pasa en obra ✨'];
 const fraseC=k=>FRASES_C[(Math.floor(Date.now()/864e5)+(k||0))%FRASES_C.length];
 const agoC=iso=>{const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return'ahora';if(m<60)return'hace '+m+' min';const h=Math.round(m/60);if(h<24)return'hace '+h+' h';const d=Math.round(h/24);return d<7?'hace '+d+' d':fDate(iso)};
@@ -14,9 +14,14 @@ async function loadFotosC(){
   FC.users=uu.data||[];
   if(error){$('#R').innerHTML=`<div class="empty-r"><h2>${esc(error.message)}</h2></div>`;return}
   FC.posts=(data||[]).map(p=>({...p,autor_foto:(S.fotos&&S.fotos[p.autor_email])||p.autor_foto,like_emails:p.like_emails||[]}));
+  await loadCmtCount();
   drawFotosC();
   if(!FC.ch)FC.ch=sb.channel('fotos-c').on('postgres_changes',{event:'INSERT',schema:'ops',table:'obra_post'},p=>{if(p.new.autor_email!==S.me.email)toast('📸 '+(p.new.autor_nombre||'Alguien')+' subió una foto','ok');reloadFC()})
     .on('postgres_changes',{event:'DELETE',schema:'ops',table:'obra_post'},()=>reloadFC())
+    .on('postgres_changes',{event:'*',schema:'ops',table:'obra_post_comentario'},p=>{const n=p.new||{},o=p.old||{};const id=n.post_uuid||o.post_uuid;
+      if(p.eventType==='INSERT'){FC.cc[id]=(FC.cc[id]||0)+1;const post=FC.posts.find(x=>x.post_uuid===id);if(n.autor_email!==S.me.email&&post&&post.autor_email===S.me.email)toast('💬 '+(n.autor_nombre||'Alguien')+' comentó tu foto: '+String(n.texto||'').slice(0,60),'ok')}
+      else if(p.eventType==='DELETE'&&id)FC.cc[id]=Math.max(0,(FC.cc[id]||1)-1);
+      const x=FC.posts.find(q=>q.post_uuid===id);if(x)refreshPostC(x);if(FC.cmOpen===id)drawCmts(id)})
     .on('postgres_changes',{event:'*',schema:'ops',table:'obra_post_like'},async p=>{const id=(p.new&&p.new.post_uuid)||(p.old&&p.old.post_uuid);const em=(p.new&&p.new.email)||(p.old&&p.old.email);if(!id||em===S.me.email||S.mode!=='fot')return;
       const {data}=await sb.from('v_obra_post').select('post_uuid,likes,like_emails').eq('post_uuid',id).maybeSingle();const x=FC.posts.find(q=>q.post_uuid===id);if(data&&x){x.likes=data.likes;x.like_emails=data.like_emails||[];refreshPostC(x)}}).subscribe();
 }
@@ -29,7 +34,7 @@ function drawFotosC(){
   const nameOf=e=>(FC.users.find(u=>u.email===e)||{}).nombre;
   const withSt=Object.entries(by).map(([e,L])=>({email:e,nombre:L[0].autor_nombre||nameOf(e),foto:L[0].autor_foto,L:L.slice().reverse(),unseen:L.some(p=>!seen.has(p.post_uuid))}));
   const mine=withSt.find(a=>a.email===S.me.email);const others=withSt.filter(a=>a.email!==S.me.email).sort((a,b)=>(b.unseen-a.unseen)||(new Date(b.L[b.L.length-1].created_at)-new Date(a.L[a.L.length-1].created_at)));
-  const has=new Set(withSt.map(a=>a.email));const rest=FC.users.filter(u=>u.rol==='residente'&&!has.has(u.email));
+  const has=new Set(withSt.map(a=>a.email));const rest=FC.users.filter(u=>u.email!==S.me.email&&!has.has(u.email));
   FC.authors=[...(mine?[mine]:[]),...others];
   $('#fsrch').innerHTML=`<button class="motiva-c" id="fc-new"><span id="fc-fr">${esc(fraseC())}</span><b>📸 Subir foto</b></button>
    <div class="chips" style="margin:10px 0">${[['todas','Publicaciones'],['mias','Mías'],['top','❤ Más gustadas']].map(([k,l])=>`<span class="chip ${FC.filt===k?'on':''}" data-f="${k}">${l}</span>`).join('')}</div>
@@ -54,9 +59,10 @@ function drawFotosC(){
 function postHtmlC(p){const liked=p.like_emails.includes(S.me.email);return`<div class="post" data-p="${p.post_uuid}">
   <div class="post-hd">${avBig(p.autor_email,p.autor_nombre,p.autor_foto)}<div style="min-width:0;flex:1"><b style="font-size:12px">${esc(p.autor_nombre||p.autor_email)}</b><div class="mut" style="font-size:10.5px">${agoC(p.created_at)}</div></div>${p.autor_email===S.me.email?'<button class="abtn red" data-del title="Borrar">🗑</button>':''}</div>
   <div class="post-img"><img src="${esc(p.foto_url)}" loading="lazy" decoding="async" alt=""><span class="heart-pop">❤</span></div>
-  <div class="post-ft"><button class="like ${liked?'on':''}" data-like>${liked?'❤':'♡'} <b>${p.likes}</b></button>${p.texto?`<span style="flex:1;min-width:0;font-size:12px">${esc(p.texto)}</span>`:''}</div></div>`}
+  <div class="post-ft"><button class="like ${liked?'on':''}" data-like>${liked?'❤':'♡'} <b>${p.likes}</b></button><button class="like" data-cm title="Comentarios">💬 <b>${FC.cc[p.post_uuid]||0}</b></button>${p.texto?`<span style="flex:1;min-width:0;font-size:12px">${esc(p.texto)}</span>`:''}</div></div>`}
 function bindPostsC(root){root.querySelectorAll('.post').forEach(el=>{const p=FC.posts.find(x=>x.post_uuid===el.dataset.p);if(!p)return;
   el.querySelector('[data-like]').onclick=()=>toggleLikeC(p);
+  el.querySelector('[data-cm]').onclick=()=>openCmts(p);
   el.querySelector('.post-img').ondblclick=()=>{if(!p.like_emails.includes(S.me.email))toggleLikeC(p);const h=el.querySelector('.heart-pop');h.classList.remove('go');void h.offsetWidth;h.classList.add('go')};
   el.querySelector('.post-img').onclick=e=>{if(e.detail===1)setTimeout(()=>{if(e.detail===1&&!el.querySelector('.heart-pop.go'))window.open(p.foto_url,'_blank')},280)};
   const d=el.querySelector('[data-del]');if(d)d.onclick=async()=>{if(!await ask({title:'¿Borrar esta foto?',ok:'Borrar',danger:true}))return;const {error}=await sb.from('obra_post').delete().eq('post_uuid',p.post_uuid);if(error)return toast(error.message,'err');FC.posts=FC.posts.filter(x=>x!==p);drawFotosC();toast('Foto borrada')}})}
@@ -97,10 +103,11 @@ function openStoryC(ai){
      <div class="sb-hd">${avBig(A.email,A.nombre,A.foto)}<div style="flex:1;min-width:0"><b>${esc(p.autor_email===S.me.email?'Tu historia':(A.nombre||A.email))}</b><div class="sb-sub">${agoC(p.created_at)} · ${left24C(p.expira_at)}</div></div>${p.autor_email===S.me.email?'<button class="sb-x" data-sdel title="Borrar">🗑</button>':''}<button class="sb-x" data-sx>✕</button></div>
      <div class="sb-img" style="background-image:url('${esc(p.foto_url)}')"><span class="heart-pop">❤</span></div>
      <div class="sb-nav"><div data-nv="-1"></div><div data-nv="1"></div></div>
-     <div class="sb-ft">${p.texto?`<div class="sb-txt">${esc(p.texto)}</div>`:''}<button class="sb-like ${liked?'on':''}" data-slike data-p="${p.post_uuid}">${liked?'❤':'♡'} ${p.likes}</button></div>`;
+     <div class="sb-ft">${p.texto?`<div class="sb-txt">${esc(p.texto)}</div>`:''}<button class="sb-like ${liked?'on':''}" data-slike data-p="${p.post_uuid}">${liked?'❤':'♡'} ${p.likes}</button><button class="sb-like" data-scm>💬 ${FC.cc[p.post_uuid]||0}</button></div>`;
     ov.querySelector('[data-sx]').onclick=close;const sd=ov.querySelector('[data-sdel]');if(sd)sd.onclick=async e=>{e.stopPropagation();paused=true;if(!confirm('¿Borrar esta historia?')){paused=false;start=Date.now();return}
       const {error}=await sb.from('obra_post').delete().eq('post_uuid',p.post_uuid);if(error)return toast(error.message,'err');FC.posts=FC.posts.filter(x=>x!==p);A.L.splice(i,1);if(!A.L.length)return close();if(i>=A.L.length)i=A.L.length-1;paused=false;show()};
     ov.querySelector('[data-slike]').onclick=e=>{e.stopPropagation();toggleLikeC(p)};
+    ov.querySelector('[data-scm]').onclick=e=>{e.stopPropagation();paused=true;elapsed+=Date.now()-start;openCmts(p,()=>{paused=false;start=Date.now();show()})};
     ov.querySelectorAll('[data-nv]').forEach(z=>{z.onclick=()=>step(+z.dataset.nv);z.ondblclick=()=>{if(!p.like_emails.includes(S.me.email))toggleLikeC(p);const h=ov.querySelector('.heart-pop');h.classList.remove('go');void h.offsetWidth;h.classList.add('go')}});
     elapsed=0;start=Date.now()};
   const step=d=>{const A=authors[a];i+=d;if(i<0){a--;if(a<0){a=0;i=0}else i=authors[a].L.length-1}else if(i>=A.L.length){a++;i=0}if(a>=authors.length)return close();show()};
@@ -109,3 +116,35 @@ function openStoryC(ai){
   timer=setInterval(()=>{if(paused)return;const t=elapsed+(Date.now()-start);const bar=ov.querySelectorAll('.sb-bars b')[i];if(bar)bar.style.width=Math.min(100,t/DUR*100)+'%';if(t>=DUR)step(1)},80);
   show();
 }
+
+/* v5.0 comentarios en fotos */
+async function loadCmtCount(){const ids=FC.posts.map(p=>p.post_uuid);FC.cc={};if(!ids.length)return;
+  for(let i=0;i<ids.length;i+=150){const {data}=await sb.from('obra_post_comentario').select('post_uuid').in('post_uuid',ids.slice(i,i+150));(data||[]).forEach(r=>FC.cc[r.post_uuid]=(FC.cc[r.post_uuid]||0)+1)}}
+function openCmts(p,onClose){FC.cmOpen=p.post_uuid;
+  const b=modal(`<div class="cm-hd">${avBig(p.autor_email,p.autor_nombre,p.autor_foto)}<div style="flex:1;min-width:0"><b>${esc(p.autor_nombre||p.autor_email)}</b><div class="mut" style="font-size:11px">${esc(p.texto||'')}</div></div><button class="cm-x" id="cm-x">✕</button></div>
+    <div class="cm-list" id="cm-list"><div class="lempty"><span class="spin"></span></div></div>
+    <form class="cm-in" id="cm-f"><input id="cm-t" placeholder="Escribe un comentario…" maxlength="500" autocomplete="off"><button class="bsub" id="cm-s">Enviar</button></form>`,bx=>{bx.classList.add('cm-ov')});
+  const close=()=>{FC.cmOpen=null;b.remove();onClose&&onClose()};
+  b.onclick=e=>{if(e.target===b)close()};b.querySelector('#cm-x').onclick=close;
+  b.querySelector('#cm-f').onsubmit=async e=>{e.preventDefault();const t=b.querySelector('#cm-t'),v=t.value.trim();if(!v)return;const btn=b.querySelector('#cm-s');btn.disabled=true;
+    const {error}=await sb.from('obra_post_comentario').insert({post_uuid:p.post_uuid,autor_email:S.me.email,autor_nombre:myName(),texto:v});btn.disabled=false;
+    if(error)return toast(error.message,'err');t.value='';drawCmts(p.post_uuid)};
+  drawCmts(p.post_uuid);setTimeout(()=>{const t=b.querySelector('#cm-t');if(t&&window.innerWidth>700)t.focus()},50)}
+async function drawCmts(id){const L=document.getElementById('cm-list');if(!L)return;
+  const {data,error}=await sb.from('obra_post_comentario').select('*').eq('post_uuid',id).order('created_at');if(error){L.innerHTML=`<div class="lempty">${esc(error.message)}</div>`;return}
+  FC.cc[id]=(data||[]).length;const x=FC.posts.find(q=>q.post_uuid===id);if(x)refreshPostC(x);
+  L.innerHTML=(data||[]).map(c=>`<div class="cm">${avBig(c.autor_email,c.autor_nombre,S.fotos&&S.fotos[c.autor_email])}<div class="cm-b"><div><b>${esc(c.autor_nombre||c.autor_email)}</b> <span class="mut">${agoC(c.created_at)}</span>${c.autor_email===S.me.email?` <button class="cm-del" data-cd="${c.id}" title="Borrar">Borrar</button>`:''}</div><div class="cm-tx">${esc(c.texto)}</div></div></div>`).join('')||'<div class="lempty">Sé el primero en comentar 👷</div>';
+  L.scrollTop=L.scrollHeight;
+  L.querySelectorAll('[data-cd]').forEach(bt=>bt.onclick=async()=>{const {error}=await sb.from('obra_post_comentario').delete().eq('id',bt.dataset.cd);if(error)return toast(error.message,'err');drawCmts(id)})}
+(function(){const st=document.createElement('style');st.textContent=`
+.cm-ov .modal-box{max-width:460px;width:94vw;padding:0!important;display:flex;flex-direction:column;max-height:82vh;overflow:hidden}
+.cm-hd{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--bdr)}
+.cm-x{background:none;border:none;font-size:16px;cursor:pointer;color:var(--mut);padding:4px 6px}
+.cm-list{flex:1;overflow-y:auto;padding:10px 14px;min-height:120px}
+.cm{display:flex;gap:9px;margin-bottom:12px;font-size:12.5px}.cm .mut{font-size:10.5px}
+.cm-b{flex:1;min-width:0;background:var(--s2);border-radius:10px;padding:7px 10px}.cm-tx{white-space:pre-wrap;word-break:break-word;margin-top:2px}
+.cm-del{background:none;border:none;color:var(--red);font-size:10.5px;cursor:pointer;padding:0 2px}
+.cm-in{display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--bdr)}
+.cm-in input{flex:1;padding:10px 12px;border:1.5px solid var(--bdr);border-radius:20px;font-size:14px;font-family:var(--sans);outline:none}.cm-in input:focus{border-color:var(--acc)}
+.cm-in .bsub{border-radius:20px}
+.story .modal-ov,.cm-ov{z-index:1200!important}`;document.head.appendChild(st)})();

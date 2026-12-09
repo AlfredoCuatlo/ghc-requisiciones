@@ -6,6 +6,9 @@
 <title>Registro de Pagos · GHC</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="ghc-icon.png"><link rel="apple-touch-icon" href="ghc-icon.png">
+<script>try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-compras-auth')||localStorage.getItem('ghc-req-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}
+if(window.top===window)location.replace('index.html#pagos');else document.documentElement.classList.add('emb');</script>
+<style>html.emb .blogo{display:none!important}html.emb .brand>div{border-left:none!important;padding-left:0!important}html.emb .appnav{display:none!important}html.emb #mseg [data-m=fot]{display:none!important}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -569,7 +572,7 @@ const URL_ = 'https://fssbqencxpmmjmxgnmpe.supabase.co';
 const KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzc2JxZW5jeHBtbWpteGdubXBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ2NzM5NzUsImV4cCI6MjA3MDI0OTk3NX0.fsWpdmHPaKYn8P767fo5rqPHkBsQbDjplXs2xbGg9MY';
 
 // Create client with ops schema
-const sb = supabase.createClient(URL_, KEY, { db: { schema: 'ops' }, auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-req-compras-auth'} });
+const sb = supabase.createClient(URL_, KEY, { db: { schema: 'ops' }, auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-auth'} });
 
 // ── STATE ──
 let OCs=[], OCsCanceladas=[], pmap={}, cuentas=[], cajas=[];
@@ -592,8 +595,8 @@ async function pagosGate(){
   const {data:{session}}=await sb.auth.getSession();
   if(session){if(session.user.user_metadata?.must_change){const g=document.getElementById('gate');g.innerHTML='<form class="gbox" id="mc-f" style="display:flex;flex-direction:column;gap:9px"><img src="ghc-logo.png" style="width:170px;margin:0 auto 6px"><h2>Crea tu contraseña</h2><p>Por seguridad, cambia la contraseña temporal antes de continuar.</p><input id="mc-a" type="password" placeholder="Nueva contraseña (mín. 8)" autocomplete="new-password" required style="padding:10px 12px;border:1.5px solid var(--bdr);border-radius:8px;font-size:14px"><input id="mc-b" type="password" placeholder="Repítela" autocomplete="new-password" required style="padding:10px 12px;border:1.5px solid var(--bdr);border-radius:8px;font-size:14px"><div id="mc-e" style="color:#b91c1c;font-size:11px"></div><button style="background:var(--acc);color:#fff;border:none;border-radius:8px;padding:11px;font-weight:700;cursor:pointer">Guardar y continuar</button></form>';
       document.getElementById('mc-f').onsubmit=async e=>{e.preventDefault();const a=document.getElementById('mc-a').value,b=document.getElementById('mc-b').value,er=document.getElementById('mc-e');if(a.length<8){er.textContent='Mínimo 8 caracteres';return}if(a!==b){er.textContent='No coinciden';return}const {error}=await sb.auth.updateUser({password:a,data:{must_change:false}});if(error){er.textContent=error.message;return}location.reload()};return false}
-    const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,activo,acceso_pagos').ilike('email',session.user.email).maybeSingle();
-    if(u&&u.activo!==false&&u.acceso_pagos){ME={email:u.email,nombre:u.nombre||u.email,rol:u.rol};
+    const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,activo,acceso_pagos,modulos').ilike('email',session.user.email).maybeSingle();
+    if(u&&u.activo!==false&&(u.rol==='admin'||(u.modulos||[]).includes('pagos'))){ME={email:u.email,nombre:u.nombre||u.email,rol:u.rol};
       try{localStorage.setItem('ghc_actor_pago',ME.nombre)}catch(e){}
       document.getElementById('me-line').textContent=ME.nombre;
       if(!['compras','admin'].includes(u.rol))document.querySelectorAll('#appnav [data-need]').forEach(a=>a.remove());

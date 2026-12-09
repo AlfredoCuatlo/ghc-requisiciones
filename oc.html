@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Órdenes de compra · GHC</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<script>try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-compras-auth')||localStorage.getItem('ghc-req-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}
+if(window.top===window)location.replace('index.html#oc');else document.documentElement.classList.add('emb');</script>
+<style>html.emb .blogo{display:none!important}html.emb .brand>div{border-left:none!important;padding-left:0!important}html.emb .appnav{display:none!important}html.emb #mseg [data-m=fot]{display:none!important}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js">
 </script>
@@ -544,7 +547,7 @@ textarea{resize:vertical;min-height:50px;}
 <script>
 const SB_URL='https://fssbqencxpmmjmxgnmpe.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzc2JxZW5jeHBtbWpteGdubXBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ2NzM5NzUsImV4cCI6MjA3MDI0OTk3NX0.fsWpdmHPaKYn8P767fo5rqPHkBsQbDjplXs2xbGg9MY';
-const sb=supabase.createClient(SB_URL,SB_KEY,{db:{schema:'ops'},auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-req-compras-auth'}});
+const sb=supabase.createClient(SB_URL,SB_KEY,{db:{schema:'ops'},auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-auth'}});
 
 let ocs=[],projects=[],rfps=[],proveedores=[],residentes=[],empresas=[],bancos=[],clientes=[];
 let gastoTipos=[],gastoSubtipos=[];
@@ -569,8 +572,8 @@ async function ocGate(){
   try{const {data:{session}}=await sb.auth.getSession();
     if(session){if(session.user.user_metadata?.must_change){const g=document.getElementById('gate');g.innerHTML='<form class="gbox" id="mc-f" style="display:flex;flex-direction:column;gap:9px"><img src="ghc-logo.png" style="width:170px;margin:0 auto 6px"><h2>Crea tu contraseña</h2><p>Por seguridad, cambia la contraseña temporal antes de continuar.</p><input id="mc-a" type="password" placeholder="Nueva contraseña (mín. 8)" autocomplete="new-password" required style="padding:10px 12px;border:1.5px solid var(--bdr);border-radius:8px;font-size:14px"><input id="mc-b" type="password" placeholder="Repítela" autocomplete="new-password" required style="padding:10px 12px;border:1.5px solid var(--bdr);border-radius:8px;font-size:14px"><div id="mc-e" style="color:#b91c1c;font-size:11px"></div><button style="background:var(--acc);color:#fff;border:none;border-radius:8px;padding:11px;font-weight:700;cursor:pointer">Guardar y continuar</button></form>';
       document.getElementById('mc-f').onsubmit=async e=>{e.preventDefault();const a=document.getElementById('mc-a').value,b=document.getElementById('mc-b').value,er=document.getElementById('mc-e');if(a.length<8){er.textContent='Mínimo 8 caracteres';return}if(a!==b){er.textContent='No coinciden';return}const {error}=await sb.auth.updateUser({password:a,data:{must_change:false}});if(error){er.textContent=error.message;return}location.reload()};return false}
-    const em=session.user.email;const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,activo,foto_url,acceso_pagos').ilike('email',em).maybeSingle();
-      if(u&&u.activo!==false&&['compras','admin'].includes(u.rol)){ME={email:u.email,nombre:u.nombre||u.email,foto:u.foto_url};
+    const em=session.user.email;const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,activo,foto_url,acceso_pagos,modulos').ilike('email',em).maybeSingle();
+      if(u&&u.activo!==false&&(u.rol==='admin'||(u.modulos||[]).includes('oc'))){ME={email:u.email,nombre:u.nombre||u.email,foto:u.foto_url};
         document.getElementById('me-line').textContent=ME.nombre;if(u.acceso_pagos)document.getElementById('nav-pg').style.display='';
         g.remove();return true}
       g.innerHTML='<div class="gbox"><h2>Sin acceso</h2><p>Tu usuario no es de Compras. Pide acceso a un administrador.</p><a href="compras.html">Ir a Requisiciones</a></div>';return false}
