@@ -287,6 +287,9 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
 .rtrack i{height:3px;border-radius:2px;background:var(--s3);position:relative;overflow:hidden}
 .rtrack i:after{content:"";position:absolute;inset:0;width:var(--w);background:var(--acc)}
 .rtrack i.g:after{background:var(--grn)}.rtrack i.v:after{background:var(--vio,#5B3FA0)}
+.appnav a{position:relative}
+#oc-new{background:var(--red);color:#fff;font-size:9px;border-radius:9px;padding:0 5px;margin-left:4px;font-family:var(--mono);line-height:15px;display:inline-block}
+#oc-new:empty{display:none}
 </style>
 </head>
 <body>
@@ -305,7 +308,7 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
 
 <div class="shell hidden" id="v-app">
   <div class="L">
-    <div class="appnav"><a class="on" href="compras.html">📋 Requisiciones</a><a href="oc.html">🧾 Órdenes de compra</a></div>
+    <div class="appnav"><a class="on" href="compras.html">📋 Requisiciones</a><a href="oc.html" id="nav-oc">🧾 Órdenes de compra<b id="oc-new"></b></a></div>
     <div class="lhd">
       <div class="lhd-top">
         <div class="brand"><div class="mark" id="me-av" title="Cambiar mi foto de perfil" style="cursor:pointer">GHC</div><div><h1>Compras</h1><p id="me-line">GHC · Compras</p></div></div>
@@ -411,6 +414,15 @@ function bindLeftUI(){
   document.querySelectorAll('.chips').forEach(c=>c.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){c.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false}));
   $('#f-clear').onclick=()=>{['#f-obra','#f-cli','#f-sol','#f-asg','#f-desde','#f-hasta'].forEach(s=>$(s).value='');$('#f-sort').value='fecha';$('#f-urg').checked=false;renderList()};
 }
+async function ocBadgeInit(){
+  let seen=null;try{seen=localStorage.getItem('ghc-oc-seen')}catch(e){}
+  if(!seen){seen=new Date().toISOString();try{localStorage.setItem('ghc-oc-seen',seen)}catch(e){}}
+  const {count}=await sb.from('oc').select('oc_uuid',{count:'exact',head:true}).gt('created_at',seen).or(`correo_comprador.is.null,correo_comprador.neq.${S.me.email}`);
+  S.ocNew=count||0;paintOcBadge();
+  sb.channel('oc-badge').on('postgres_changes',{event:'INSERT',schema:'ops',table:'oc'},p=>{const n=p.new;if(n.correo_comprador===S.me.email)return;
+    S.ocNew=(S.ocNew||0)+1;paintOcBadge();toast(`🧾 Nueva OC ${n.oc_number||'(borrador)'} · ${n.proveedor_nombre_corto||''}${n.comprador?' · '+n.comprador:''}`,'ok')}).subscribe();
+}
+function paintOcBadge(){const b=$('#oc-new');if(b)b.textContent=S.ocNew?S.ocNew>99?'99+':S.ocNew:''}
 function paintFiltCount(){const n=['#f-obra','#f-cli','#f-sol','#f-asg','#f-desde','#f-hasta'].filter(s=>$(s)&&$(s).value).length+($('#f-urg')&&$('#f-urg').checked?1:0);const b=$('#mf-n');if(b)b.textContent=n||''}
 /* AUTH */
 async function boot(){const {data:{session}}=await sb.auth.getSession();if(session&&await loadMe(session))return showApp();$('#v-login').classList.remove('hidden')}
@@ -455,7 +467,7 @@ function showApp(){
   $('#nq').addEventListener('input',debounce(renderNomList,150));$('#n-sem').addEventListener('change',renderNomList);$('#n-puestos').onclick=editPuestos;$('#n-trab').onclick=editTrabajadores;$('#n-fest').onclick=verFestivos;$('#n-raya').onclick=printRayaWeek;
   loadNom();
   sb.channel('nomina').on('postgres_changes',{event:'*',schema:'ops',table:'nom_bloque'},p=>{const b=p.new||{};if(b.estatus==='Enviada')nomAlertSoon(b.bloque_uuid);debouncedNom()}).subscribe();
-  $('#b-dash').onclick=()=>{closePop();viewDashboard()};$('#b-users').onclick=()=>{closePop();viewUsers()};$('#b-xls').onclick=()=>{closePop();exportXls()};$('#b-bell').onclick=enableBell;$('#b-foto').onclick=()=>{closePop();changeMyPhoto()};bindLeftUI();
+  $('#b-dash').onclick=()=>{closePop();viewDashboard()};$('#b-users').onclick=()=>{closePop();viewUsers()};$('#b-xls').onclick=()=>{closePop();exportXls()};$('#b-bell').onclick=enableBell;$('#b-foto').onclick=()=>{closePop();changeMyPhoto()};bindLeftUI();ocBadgeInit();
   if('Notification' in window&&Notification.permission==='granted')$('#b-bell').classList.add('on');
   loadList(true);
   S.chList=sb.channel('lista').on('postgres_changes',{event:'*',schema:'ops',table:'requisicion'},p=>{if(p.eventType==='INSERT')notifyNew(p.new);debouncedList()})

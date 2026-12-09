@@ -593,9 +593,10 @@ async function ocGate(){
   await loadOCs();
 })();
 
+let OC_COLS='';
 async function loadOCs(){
   // Supabase pagina a 1000 filas por defecto; traemos en chunks para no perder OCs.
-  const cols = 'oc_uuid,oc_number,empresa,project_id,project_name,rfp_number,rfp_name,'+
+  const cols = OC_COLS = 'oc_uuid,oc_number,empresa,project_id,project_name,rfp_number,rfp_name,'+
     'proveedor_nombre_corto,solicitud_por,supervisor,residente_responsable,'+
     'correo_solicitud,correo_supervisor,correo_residente,'+
     'razon_social,rfc,telefono,correo_proveedor,banco,cuenta,clabe_interbancaria,no_tarjeta,credito,'+
@@ -624,6 +625,28 @@ async function loadOCs(){
   }
   console.log('OCs cargadas:', acc.length);
   ocs = acc; poblarFiltroCliente(); renderList();
+  try{localStorage.setItem('ghc-oc-seen',new Date().toISOString())}catch(e){}
+  liveOCs();
+}
+/* v4.5 OCs en vivo para todo Compras */
+let _ocLive=null;const _ocQ=new Set();let _ocT=null;
+function liveOCs(){if(_ocLive)return;
+  _ocLive=sb.channel('ocs-live').on('postgres_changes',{event:'*',schema:'ops',table:'oc'},p=>{
+    const id=(p.new&&p.new.oc_uuid)||(p.old&&p.old.oc_uuid);if(!id)return;
+    if(p.eventType==='DELETE'){ocs=ocs.filter(o=>o.oc_uuid!==id);renderList();return}
+    if(p.eventType==='INSERT'&&p.new.correo_comprador!==ME?.email){const n=p.new;
+      toast('ok',`🧾 Nueva OC ${n.oc_number||'(borrador)'} · ${n.proveedor_nombre_corto||''}${n.comprador?' · '+n.comprador:''}`);
+      if(document.hidden&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Nueva orden de compra',{body:`${n.oc_number||'Borrador'} · ${n.proveedor_nombre_corto||''} · ${n.project_name||''}`})}catch(e){}}}
+    _ocQ.add(id);clearTimeout(_ocT);_ocT=setTimeout(flushOCs,700)}).subscribe();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)try{localStorage.setItem('ghc-oc-seen',new Date().toISOString())}catch(e){}});
+}
+async function flushOCs(){const ids=[..._ocQ];_ocQ.clear();if(!ids.length)return;
+  const {data,error}=await sb.from('oc').select(OC_COLS).in('oc_uuid',ids);if(error||!data)return;
+  data.forEach(r=>{const i=ocs.findIndex(o=>o.oc_uuid===r.oc_uuid);if(i>=0){const keep=ocs[i]._split;ocs[i]=Object.assign(r,keep?{_split:keep}:{})}else ocs.unshift(r)});
+  renderList();
+  if(cur&&ids.includes(cur.oc_uuid)){const fresh=ocs.find(o=>o.oc_uuid===cur.oc_uuid);
+    const busy=document.getElementById('f-direccion-entrega')||document.querySelector('.modal-ov.open,.modal-ov.show,.modal-ov[style*="flex"]');
+    if(fresh&&!busy){fresh._split=cur._split;cur=fresh;renderDetail()}}
 }
 
 function setF(el,v){
