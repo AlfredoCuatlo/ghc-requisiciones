@@ -299,23 +299,9 @@ async function _saveLine(l){const row={puesto:l.puesto,sueldo_semanal:num(l.suel
     if(sib.length){const {data}=await sb.from('nom_linea').select('linea_uuid,importe,detalle').in('linea_uuid',sib.map(x=>x.linea_uuid));(data||[]).forEach(r=>Object.assign(NOM.lines.find(x=>x.linea_uuid===r.linea_uuid),r))}
     nomCache();if(!$('#ov')&&!Object.keys(_slT).length)nomRender()}}
 async function addBlock(){
-  await getProjects();
-  const favs=p=>S.fav.has('obra:'+p.project_uuid);
-  const list=[...(S.projects||[])].sort((a,b)=>(favs(b)-favs(a))||(isMine(b)-isMine(a))||a.project_name.localeCompare(b.project_name));
-  sheet(`<h3>¿En qué obra trabajó tu cuadrilla?</h3><div class="sbox" style="margin-bottom:9px">${ICO_SEARCH}<input class="i" id="qa" placeholder="Buscar obra"></div><div id="pa" style="max-height:62vh;overflow:auto"></div>`,o=>{
-    const pa=o.querySelector('#pa');
-    const draw=()=>{const q=o.querySelector('#qa').value.trim().toLowerCase();
-      pa.innerHTML=list.filter(p=>!q||[p.project_id,p.project_name,p.client?.client_name].join(' ').toLowerCase().includes(q)).slice(0,80).map(p=>`<div class="pick radio" data-id="${p.project_uuid}"><div class="ck"></div><div style="flex:1"><div class="ri-num">${favs(p)?'⭐ ':''}${isMine(p)?'👷 ':''}${esc(p.project_id||'')}</div><div style="font-weight:600;font-size:13px">${esc(p.project_name)}</div><div class="ri-sub">${esc(p.client?.client_name||'')}</div></div></div>`).join('');
-      pa.querySelectorAll('.pick').forEach(el=>el.onclick=async()=>{
-        pa.innerHTML='<div class="center"><div class="spin d"></div></div>';
-        const rs=(await getRfps(el.dataset.id)).sort((a,b)=>(S.fav.has('rfp:'+b.rfp_uuid)-S.fav.has('rfp:'+a.rfp_uuid)));
-        const go=async rid=>{closeSheet();const {error}=await sb.from('nom_bloque').insert({sol_uuid:NOM.sol.sol_uuid,project_uuid:el.dataset.id,rfp_uuid:rid,orden:NOM.blocks.length});if(error)return toast(error.message,'err');await nomLoad(NOM.sol.sol_uuid);const nb=NOM.blocks[NOM.blocks.length-1];if(nb)pickWorkers(nb)};
-        if(rs.length===1)return go(rs[0].rfp_uuid);
-        pa.innerHTML=rs.length?'<p class="ri-sub" style="margin-bottom:6px">¿A qué RFP se carga?</p>'+rs.map(r=>`<div class="pick" data-r="${r.rfp_uuid}"><div class="ck">✓</div><div><div class="ri-num">${S.fav.has('rfp:'+r.rfp_uuid)?'⭐ ':''}${esc(r.rfp_number||'')}</div><div class="small">${esc(r.titulo||'')}</div></div></div>`).join(''):'<div class="empty">Esa obra no tiene RFP aprobadas.</div>';
-        pa.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>go(x.dataset.r));
-      })};
-    o.querySelector('#qa').oninput=debounce(draw,150);draw();
-  });
+  pickObra('¿En qué obra trabajó tu cuadrilla?',async(p,r)=>{
+    const {error}=await sb.from('nom_bloque').insert({sol_uuid:NOM.sol.sol_uuid,project_uuid:p.project_uuid,rfp_uuid:r.rfp_uuid,orden:NOM.blocks.length});if(error)return toast(error.message,'err');
+    await nomLoad(NOM.sol.sol_uuid);const nb=NOM.blocks[NOM.blocks.length-1];if(nb)pickWorkers(nb)},{rfp:true});
 }
 async function pickWorkers(b){
   const used=new Set(NOM.lines.filter(l=>l.bloque_uuid===b.bloque_uuid).map(l=>l.trab_uuid));

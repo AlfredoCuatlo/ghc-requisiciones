@@ -942,6 +942,37 @@ function renderStep(){const d=S.draft;if(!d)return;saveDraft();window.scrollTo(0
 
 /* --- Paso 1: obra --- */
 let OBRA_TAB='mis';
+/* ===== Selector de obra (igual en Material, Nómina, Subcontratos, Destajos) ===== */
+async function pickObra(title,done,opts={}){
+  await getProjects();let tab=OBRA_TAB;
+  const mine=(S.projects||[]).filter(isMine),favs=()=>(S.projects||[]).filter(p=>S.fav.has('obra:'+p.project_uuid));
+  if(!mine.length&&tab==='mis')tab=favs().length?'fav':'todas';
+  sheet(`<h3>${esc(title)}</h3><div class="tabs" id="po-t"></div><div class="sbox" style="margin-bottom:8px">${ICO_SEARCH}<input class="i" id="po-q" placeholder="Obra, clave o cliente"></div><div id="po-l" style="max-height:58vh;overflow:auto"></div>`,o=>{
+    const L=o.querySelector('#po-l');
+    const tabs=()=>{o.querySelector('#po-t').innerHTML=`<button data-t="mis" class="${tab==='mis'?'on':''}">Mis obras (${mine.length})</button><button data-t="fav" class="${tab==='fav'?'on':''}">⭐ (${favs().length})</button><button data-t="todas" class="${tab==='todas'?'on':''}">Todas</button>`;
+      o.querySelectorAll('#po-t button').forEach(b=>b.onclick=()=>{tab=OBRA_TAB=b.dataset.t;tabs();draw()})};
+    const draw=()=>{const q=o.querySelector('#po-q').value.trim().toLowerCase();const fv=p=>S.fav.has('obra:'+p.project_uuid);
+      const src=tab==='mis'?mine:tab==='fav'?favs():(S.projects||[]);
+      const rows=src.filter(p=>!q||[p.project_id,p.project_name,p.client?.client_name,p.project_city_state].join(' ').toLowerCase().includes(q)).sort((a,b)=>fv(b)-fv(a)).slice(0,120);
+      L.innerHTML=rows.length?rows.map(p=>`<div class="pick" data-id="${p.project_uuid}"><div style="flex:1;min-width:0"><div class="ri-num">${esc(p.project_id||'')}${isAssigned(p)?' · asignada':S.follow.has(p.project_uuid)?' · la sigo':''}</div><div style="font-weight:600;font-size:13px">${esc(p.project_name)}</div><div class="ri-sub">${esc(p.client?.client_name||'')}${p.project_city_state?' · '+esc(p.project_city_state):''}</div></div>
+        ${isAssigned(p)?'':`<button class="follow ${S.follow.has(p.project_uuid)?'on':''}" data-fw="${p.project_uuid}">${S.follow.has(p.project_uuid)?'✓ La sigo':'Tomar obra'}</button>`}<button class="star ${fv(p)?'on':''}" data-st="${p.project_uuid}">${fv(p)?'★':'☆'}</button></div>`).join('')
+        :`<div class="empty">${tab==='fav'?'Marca obras con ☆ para tenerlas aquí.':tab==='mis'?'No tienes obras asignadas. Búscala en “Todas” y toca “Tomar obra”.':'Sin resultados'}</div>`;
+      L.querySelectorAll('[data-st]').forEach(b=>b.onclick=async e=>{e.stopPropagation();await toggleFav('obra',b.dataset.st);tabs();draw()});
+      L.querySelectorAll('[data-fw]').forEach(b=>b.onclick=async e=>{e.stopPropagation();await toggleFollow(b.dataset.fw);mine.splice(0,mine.length,...(S.projects||[]).filter(isMine));tabs();draw()});
+      L.querySelectorAll('.pick').forEach(el=>el.onclick=async()=>{const p=projById(el.dataset.id);if(!opts.rfp){closeSheet();return done(p)}
+        L.innerHTML='<div class="center"><div class="spin d"></div></div>';o.querySelector('#po-t').innerHTML='';o.querySelector('.sbox').style.display='none';
+        const rs=(await getRfps(p.project_uuid)).sort((a,b)=>(S.fav.has('rfp:'+b.rfp_uuid)-S.fav.has('rfp:'+a.rfp_uuid)));
+        if(rs.length===1){closeSheet();return done(p,rs[0])}
+        const drawR=()=>{L.innerHTML=rs.length?`<p class="ri-sub" style="margin-bottom:6px"><b>${esc(p.project_name)}</b> · ¿a qué RFP se carga?</p>`+rs.map((r,k)=>`<div class="pick" data-r="${k}"><div style="flex:1;min-width:0"><div class="ri-num">${esc(r.rfp_number||'')}</div><div class="small">${esc(r.titulo||'')}</div>${saldoHtml(r.rfp_uuid)}</div><button class="star ${S.fav.has('rfp:'+r.rfp_uuid)?'on':''}" data-sr="${r.rfp_uuid}">${S.fav.has('rfp:'+r.rfp_uuid)?'★':'☆'}</button></div>`).join('')+'<button class="btn ghost block" id="po-back" style="margin-top:8px">← Otra obra</button>'
+          :'<div class="empty">Esa obra no tiene RFP aprobadas.</div><button class="btn ghost block" id="po-back">← Otra obra</button>';
+          L.querySelectorAll('[data-sr]').forEach(b=>b.onclick=async e=>{e.stopPropagation();await toggleFav('rfp',b.dataset.sr);drawR()});
+          L.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{closeSheet();done(p,rs[+x.dataset.r])});
+          o.querySelector('#po-back').onclick=()=>{o.querySelector('.sbox').style.display='';tabs();draw()}};
+        drawR()})};
+    o.querySelector('#po-q').oninput=debounce(draw,150);tabs();draw();
+  });
+}
+
 function step1(){
   const d=S.draft,m=$('#main');
   const mine=(S.projects||[]).filter(isMine);const favs=(S.projects||[]).filter(p=>S.fav.has('obra:'+p.project_uuid));
@@ -1134,7 +1165,7 @@ async function fotoNudge(){
   $('#ng-go').onclick=()=>{location.hash='fotos';setTimeout(()=>window.newPost&&newPost(),400)};
   $('#ng-x').onclick=()=>{localStorage.setItem(k,todayISO());document.querySelector('.nudge')?.remove()};
 }
-async function pickObraForNota(){await getProjects();const L=[...(S.projects||[])].sort((a,b)=>(isMine(b)-isMine(a))||a.project_name.localeCompare(b.project_name));
+async function pickObraForNota(){return pickObra('¿De qué obra son las indicaciones?',p=>editObraNota(p.project_uuid));await getProjects();const L=[...(S.projects||[])].sort((a,b)=>(isMine(b)-isMine(a))||a.project_name.localeCompare(b.project_name));
   sheet(`<h3>¿De qué obra?</h3><div class="sbox" style="margin-bottom:8px">${ICO_SEARCH}<input class="i" id="qo" placeholder="Buscar obra"></div><div id="po" style="max-height:60vh;overflow:auto"></div>`,o=>{
     const draw=()=>{const q=o.querySelector('#qo').value.toLowerCase();o.querySelector('#po').innerHTML=L.filter(p=>!q||(p.project_id+' '+p.project_name).toLowerCase().includes(q)).slice(0,60).map(p=>`<div class="pick" data-p="${p.project_uuid}"><div><div class="ri-num">${isMine(p)?'👷 ':''}${esc(p.project_id||'')}</div><b class="small">${esc(p.project_name)}</b></div></div>`).join('');
       o.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>editObraNota(x.dataset.p))};o.querySelector('#qo').oninput=debounce(draw,150);draw()})}
@@ -1597,8 +1628,8 @@ window.addEventListener('online',()=>{netState();
 netState();
 document.addEventListener('DOMContentLoaded',boot);
 </script>
-<script src="res-nomina.js?v=40"></script>
-<script src="res-sub.js?v=40"></script>
-<script src="res-social.js?v=40"></script>
+<script src="res-nomina.js?v=41"></script>
+<script src="res-sub.js?v=41"></script>
+<script src="res-social.js?v=41"></script>
 </body>
 </html>

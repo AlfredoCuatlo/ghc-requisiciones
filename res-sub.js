@@ -5,23 +5,7 @@ const ESPEC=['Impermeabilización','Eléctrico','Hidrosanitario','Herrería','Ta
 const UNI_SUB=['m2','ml','m3','Pza','Lote','Salida','kg','Jgo','Viaje','Día'];
 
 /* Elegir obra y RFP (favoritas y mis obras primero) */
-async function pickObraRfp(title,done){
-  await getProjects();
-  const favs=p=>S.fav.has('obra:'+p.project_uuid);
-  const list=[...(S.projects||[])].sort((a,b)=>(favs(b)-favs(a))||(isMine(b)-isMine(a))||a.project_name.localeCompare(b.project_name));
-  sheet(`<h3>${esc(title)}</h3><div class="sbox" style="margin-bottom:9px">${ICO_SEARCH}<input class="i" id="qa" placeholder="Buscar obra"></div><div id="pa" style="max-height:62vh;overflow:auto"></div>`,o=>{
-    const pa=o.querySelector('#pa');
-    const draw=()=>{const q=o.querySelector('#qa').value.trim().toLowerCase();
-      pa.innerHTML=list.filter(p=>!q||[p.project_id,p.project_name,p.client?.client_name].join(' ').toLowerCase().includes(q)).slice(0,80).map(p=>`<div class="pick" data-id="${p.project_uuid}"><div style="flex:1"><div class="ri-num">${favs(p)?'⭐ ':''}${isMine(p)?'👷 ':''}${esc(p.project_id||'')}</div><div style="font-weight:600;font-size:13px">${esc(p.project_name)}</div><div class="ri-sub">${esc(p.client?.client_name||'')}</div></div></div>`).join('');
-      pa.querySelectorAll('.pick').forEach(el=>el.onclick=async()=>{pa.innerHTML='<div class="center"><div class="spin d"></div></div>';
-        const rs=(await getRfps(el.dataset.id)).sort((a,b)=>(S.fav.has('rfp:'+b.rfp_uuid)-S.fav.has('rfp:'+a.rfp_uuid)));
-        const go=r=>{closeSheet();done(projById(el.dataset.id),r)};
-        if(rs.length===1)return go(rs[0]);
-        pa.innerHTML=rs.length?'<p class="ri-sub" style="margin-bottom:6px">¿A qué RFP se carga?</p>'+rs.map((r,k)=>`<div class="pick" data-r="${k}"><div><div class="ri-num">${S.fav.has('rfp:'+r.rfp_uuid)?'⭐ ':''}${esc(r.rfp_number||'')}</div><div class="small">${esc(r.titulo||'')}</div></div></div>`).join(''):'<div class="empty">Esa obra no tiene RFP aprobadas.</div>';
-        pa.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>go(rs[+x.dataset.r]))})};
-    o.querySelector('#qa').oninput=debounce(draw,150);draw();
-  });
-}
+function pickObraRfp(title,done){return pickObra(title,done,{rfp:true})}
 async function modUnread(modulo,ids){if(!ids.length)return{};const {data}=await sb.from('mod_mensaje').select('ref_uuid').eq('modulo',modulo).eq('de_compras',true).is('leido_at',null).in('ref_uuid',ids.slice(0,300));const U={};(data||[]).forEach(x=>U[x.ref_uuid]=(U[x.ref_uuid]||0)+1);return U}
 async function uploadMod(folio,f){const r=await processFile(f);const u=await uploadBlob(folio,0,r);return{...u,nombre:r.name,mime:r.mime,bytes:r.blob.size}}
 const adjList=list=>list.length?`<div class="thumbs">${list.map(a=>a.mime&&a.mime.startsWith('image/')?imgThumb(a.url):`<a class="thumb" href="${esc(a.url)}" target="_blank"><div><div class="pdf">📄</div>${esc((a.nombre||'').slice(0,12))}</div></a>`).join('')}</div>`:'';
@@ -204,7 +188,7 @@ async function viewDesList(){
   setMenu([['＋','Nueva solicitud de pago de destajo',newDes],['👥','Mis destajistas',desCatalog]]);
   S.channel=sb.channel('deslist').on('postgres_changes',{event:'*',schema:'ops',table:'des_solicitud',filter:`residente_email=eq.${S.me.email}`},debounce(()=>{if(location.hash==='#des')viewDesList()},600)).subscribe();
 }
-function weekRange(){const d=mxNow();const mon=mondayOf(d);return[isoD(mon),isoD(addDays(isoD(mon),6))]}
+function weekRange(){const mon=isoD(mondayOf(mxNow()));return[mon,addDays(mon,6)]}
 function newDes(){pickObraRfp('¿De qué obra es el destajo?',async(p,r)=>{const [a,b]=weekRange();
   const {data,error}=await sb.from('des_solicitud').insert({project_uuid:p.project_uuid,rfp_uuid:r.rfp_uuid,residente_email:S.me.email,residente_nombre:S.me.nombre||S.me.email,periodo_ini:a,periodo_fin:b}).select().single();
   if(error)return toast(error.message,'err');S.desAutoAdd=data.sol_uuid;location.hash='des/'+data.sol_uuid})}
