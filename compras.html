@@ -178,6 +178,60 @@ textarea{resize:vertical;min-height:50px;}
 .pl-list>div{padding:7px 10px;font-size:12px;cursor:pointer;border-bottom:1px solid var(--s3)}
 .pl-list>div:hover{background:var(--acc-lt)}
 .est-c{padding:10px 18px;border-top:1px solid var(--bdr)}
+
+.avc{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--s3) center/cover;vertical-align:middle;margin-right:5px;position:relative;top:-1px}
+.avc.ini{display:inline-flex;align-items:center;justify-content:center;background:var(--acc);color:#fff;font-size:8.5px;font-weight:800}
+#me-av{transition:box-shadow .15s}#me-av:hover{box-shadow:0 0 0 2px var(--acc)}
+
+#fsrch{padding:10px 14px}
+.motiva-c{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left;background:linear-gradient(135deg,#1B4F72,#2E86C1);color:#fff;border:0;border-radius:10px;padding:12px;cursor:pointer;font-family:var(--sans)}
+.motiva-c span{font-size:12.5px;font-weight:600;line-height:1.35;transition:opacity .3s}
+.motiva-c b{align-self:flex-start;background:rgba(255,255,255,.2);border-radius:16px;padding:6px 12px;font-size:11.5px}
+.st-col{display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 330px);overflow:auto}
+.st-row{display:flex;align-items:center;gap:9px;border:0;background:#fff;border-radius:8px;padding:6px 8px;cursor:pointer;font-family:var(--sans);font-size:12px}
+.st-row:hover{background:var(--acc-lt)}
+.avb{display:inline-block;width:34px;height:34px;border-radius:50%;background:var(--s3) center/cover;flex:none}
+.avb.ini{display:inline-flex;align-items:center;justify-content:center;background:var(--acc);color:#fff;font-weight:800;font-size:12px}
+.st-row .avb{width:40px;height:40px;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--s3)}
+.st-row.new .avb{box-shadow:0 0 0 2px #fff,0 0 0 4px #25D366}
+.feed-c{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.post{background:#fff;border:1px solid var(--bdr);border-radius:12px;overflow:hidden}
+.post-hd{display:flex;align-items:center;gap:8px;padding:9px 12px}
+.post-img{position:relative;aspect-ratio:4/5;background:#111;cursor:pointer;user-select:none;overflow:hidden}
+.post-img img{width:100%;height:100%;object-fit:cover;display:block}
+.heart-pop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(0);font-size:90px;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.4);pointer-events:none;opacity:0}
+.heart-pop.go{animation:hp .8s ease}
+@keyframes hp{0%{transform:translate(-50%,-50%) scale(0);opacity:0}30%{transform:translate(-50%,-50%) scale(1.15);opacity:1}60%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.post-ft{display:flex;gap:10px;align-items:center;padding:9px 12px}
+.like{border:0;background:none;font-size:19px;cursor:pointer;color:var(--txt);display:flex;align-items:center;gap:5px;flex:none}
+.like b{font-size:12px}.like.on{color:#E0245E}
+.story{position:fixed;inset:0;background:#000;z-index:300;display:flex;flex-direction:column;color:#fff}
+.sb-bars{display:flex;gap:3px;padding:10px 10px 0;z-index:2}
+.sb-bars i{flex:1;height:3px;background:rgba(255,255,255,.35);border-radius:2px;overflow:hidden}
+.sb-bars b{display:block;height:100%;background:#fff}
+.sb-hd{display:flex;align-items:center;gap:9px;padding:10px 14px;z-index:2}
+.sb-sub{font-size:11px;opacity:.8}
+.sb-x{border:0;background:none;color:#fff;font-size:22px;cursor:pointer}
+.sb-img{position:absolute;inset:0;background:center/contain no-repeat;max-width:640px;margin:0 auto}
+.sb-nav{position:absolute;inset:60px 0 90px 0;display:flex;z-index:1}.sb-nav div{flex:1;cursor:pointer}
+.sb-ft{position:absolute;left:0;right:0;bottom:0;padding:14px 18px 22px;background:linear-gradient(transparent,rgba(0,0,0,.7));display:flex;align-items:flex-end;gap:12px;z-index:2}
+.sb-txt{flex:1;font-size:14px}
+.sb-like{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:22px;padding:8px 16px;font-size:18px;cursor:pointer;margin-left:auto}
+.sb-like.on{background:#E0245E}
+
+.stories-c{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 14px;margin-bottom:6px;border-bottom:1px solid var(--bdr)}
+.st-w{position:relative;flex:none}
+.st-c{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;cursor:pointer;flex:none;font-family:var(--sans)}
+.st-c small{font-size:10.5px;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-c .avb{width:56px;height:56px;font-size:17px;box-shadow:0 0 0 2px #fff,0 0 0 4px #C9CED6}
+.st-c.new .avb{box-shadow:0 0 0 2px #fff,0 0 0 4.5px #25D366}
+.st-c.own .avb{box-shadow:0 0 0 2px #fff,0 0 0 4.5px #9BBBD4}
+.st-c.none{opacity:.45}.st-c.none .avb{box-shadow:none}
+.st-add{position:absolute;top:38px;left:38px;background:var(--acc);color:#fff;border-radius:50%;width:22px;height:22px;font-size:15px;line-height:18px;border:2px solid #fff;cursor:pointer;padding:0}
+.pub2c{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.pub2c .bsub{display:flex;flex-direction:column;gap:2px;padding:10px;line-height:1.2}
+.pub2c .bsub small{font-size:10.5px;font-weight:500;opacity:.85}
+.pub2c .bsub.alt2{background:#fff;color:var(--acc);border:1.5px solid var(--acc)}
 </style>
 </head>
 <body>
@@ -198,7 +252,7 @@ textarea{resize:vertical;min-height:50px;}
   <div class="L">
     <div class="lhd">
       <div class="lhd-top">
-        <div class="brand"><div class="mark">GHC</div><div><h1>Requisiciones</h1><p id="me-line">GHC · Compras</p></div></div>
+        <div class="brand"><div class="mark" id="me-av" title="Cambiar mi foto de perfil" style="cursor:pointer">GHC</div><div><h1>Requisiciones</h1><p id="me-line">GHC · Compras</p></div></div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
           <button class="btn-new alt hidden" id="b-mode">👷 Nómina</button>
           <button class="btn-new alt" id="b-dash" title="Tablero">📊</button>
@@ -209,7 +263,8 @@ textarea{resize:vertical;min-height:50px;}
         </div>
       </div>
     </div>
-    <div class="mseg" id="mseg"><button data-m="mat" class="on">📦 Material</button><button data-m="nom">👷 Nómina</button><button data-m="sub" title="Subcontratos">🏗 Subcontr.</button><button data-m="des">🔨 Destajos</button></div>
+    <div class="mseg" id="mseg"><button data-m="mat" class="on">📦 Material</button><button data-m="nom">👷 Nómina</button><button data-m="sub" title="Subcontratos">🏗 Subcontr.</button><button data-m="des">🔨 Destajos</button><button data-m="fot" title="Fotos de obra">📸 Obras</button></div>
+    <div class="lsrch hidden" id="fsrch"></div>
     <div class="lsrch hidden" id="ssrch"><div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" id="sq" placeholder="Folio, obra, RFP, residente, proveedor…"></div><div class="chips" id="schips"></div>
       <button class="btn-new alt hidden" id="d-cat" style="margin-top:5px;justify-content:center;width:100%">👥 Destajistas</button></div>
     <div class="lsrch hidden" id="nsrch">
@@ -309,6 +364,7 @@ function showApp(){
   if(S.session?.user?.user_metadata?.must_change)return forceChange();
   $('#v-login').classList.add('hidden');$('#v-app').classList.remove('hidden');
   $('#me-line').textContent='GHC · '+(S.me.rol==='admin'?'Admin':'Compras')+' · '+myName();
+  paintMeAv();$('#me-av').onclick=changeMyPhoto;loadFotosMapC();
   if(S.me.rol==='admin')$('#b-users').classList.remove('hidden');
   ['#q','#f-obra','#f-cli','#f-sol','#f-asg','#f-sort','#f-desde','#f-hasta','#f-urg'].forEach(s=>$(s).addEventListener(s==='#q'?'input':'change',debounce(renderList,150)));
   S.mode='mat';$('#b-mode').onclick=()=>setMode(S.mode==='nom'?'mat':'nom');
@@ -353,6 +409,17 @@ function notifyNew(r){
   if('Notification' in window&&Notification.permission==='granted'){const n=new Notification('Nueva requisición '+r.folio,{body:(r.solicitante_nombre||'')+(r.urgente?' · URGENTE':''),tag:r.req_uuid});n.onclick=()=>{window.focus();openDetail(r.req_uuid)}}
 }
 
+/* Fotos de perfil */
+async function loadFotosMapC(){const {data}=await sb.from('usuario_app').select('email,foto_url').not('foto_url','is',null);S.fotos=Object.fromEntries((data||[]).map(x=>[x.email,x.foto_url]));if(S.view==='det'&&S.selId&&S.detail)renderDetail()}
+function avC(email,nombre){const f=S.fotos&&S.fotos[email];const ini=((nombre||email||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase();
+  return f?`<span class="avc" style="background-image:url('${esc(f)}')"></span>`:`<span class="avc ini">${esc(ini)}</span>`}
+function paintMeAv(){const m=$('#me-av');if(!m)return;if(S.me.foto_url){m.style.backgroundImage=`url('${S.me.foto_url}')`;m.style.backgroundSize='cover';m.style.backgroundPosition='center';m.style.borderRadius='50%';m.textContent=''}}
+function changeMyPhoto(){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;toast('Subiendo foto…');
+  try{const bmp=await createImageBitmap(f);const k=Math.min(1,600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.8));const path=`perfiles/${S.me.email.replace(/[^a-z0-9]/gi,'_')}_${Date.now()}.jpg`;
+    const up=await sb.storage.from('requisiciones').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
+    const url=sb.storage.from('requisiciones').getPublicUrl(path).data.publicUrl;const {error}=await sb.from('usuario_app').update({foto_url:url}).eq('email',S.me.email);if(error)throw error;
+    S.me.foto_url=url;S.fotos=S.fotos||{};S.fotos[S.me.email]=url;paintMeAv();toast('Foto de perfil lista','ok')}catch(e){toast(e.message||'No se pudo subir la foto','err')}};inp.click()}
 /* Mensajes sin leer */
 async function loadMsgUnread(){const {data}=await sb.from('requisicion_mensaje').select('req_uuid').eq('de_compras',false).is('leido_at',null).limit(1000);S.msgUnread={};(data||[]).forEach(x=>S.msgUnread[x.req_uuid]=(S.msgUnread[x.req_uuid]||0)+1);paintMsgBadges()}
 function paintMsgBadges(){const n=Object.values(S.msgUnread||{}).reduce((a,b)=>a+b,0);const mb=document.querySelector('#mseg [data-m=mat]');if(mb)mb.dataset.badge=n||'';if(S.mode==='mat'&&S.list)renderList()}
@@ -387,6 +454,7 @@ function sortRows(rows){
 function renderList(){
   if(S.mode==='nom')return renderNomList();
   if(S.mode==='sub'||S.mode==='des')return renderModList();
+  if(S.mode==='fot')return;
   const base=applyFilters(S.list);
   $('#chips').innerHTML=FILTERS.map(([k,l,f])=>`<span class="chip ${S.filter===k?'on':''}" data-k="${k}">${l}<span class="c">${base.filter(f).length}</span></span>`).join('');
   $('#chips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.filter=c.dataset.k;renderList()});
@@ -488,12 +556,12 @@ function renderDetail(){
     </tbody></table>
    </div>
    <div class="dcard ${msg.some(x=>!x.de_compras)?'msg-hot':''}"><div class="cardt"><h3>💬 Mensajes con ${esc(q.solicitante_nombre||'el residente')} (${msg.length})</h3></div>
-    <div style="padding:8px 18px 12px">${msg.map(k=>`<div class="cmt ${k.de_compras?'cp':''}"><b>${esc(k.autor_nombre||k.autor_email)}</b> <span class="mut" style="font-size:10px">${fDT(k.created_at)}${k.de_compras&&k.leido_at?' · ✓✓ visto':''}</span><div style="white-space:pre-wrap">${esc(k.texto)}</div></div>`).join('')||'<div class="mut" style="font-size:11px">Sin mensajes todavía. Escríbele al residente: le llega una notificación en su app.</div>'}
+    <div style="padding:8px 18px 12px">${msg.map(k=>`<div class="cmt ${k.de_compras?'cp':''}">${avC(k.autor_email,k.autor_nombre)}<b>${esc(k.autor_nombre||k.autor_email)}</b> <span class="mut" style="font-size:10px">${fDT(k.created_at)}${k.de_compras&&k.leido_at?' · ✓✓ visto':''}</span><div style="white-space:pre-wrap">${esc(k.texto)}</div></div>`).join('')||'<div class="mut" style="font-size:11px">Sin mensajes todavía. Escríbele al residente: le llega una notificación en su app.</div>'}
      <div style="display:flex;gap:6px;margin-top:6px"><input id="m-txt" placeholder="Escribir a ${esc((q.solicitante_nombre||'el residente').split(' ')[0])}…" style="flex:1;padding:7px 10px;border:1.5px solid var(--bdr);border-radius:8px;font-size:12px"><button class="abtn prim" id="m-send">Enviar</button></div></div></div>
    <div class="dcard"><div class="cardt"><h3>Cotizaciones de proveedores (${cot.length})</h3><button class="abtn prim" id="c-add">＋ Agregar cotización</button></div>
     ${cot.length?`<table class="items-table"><thead><tr><th>Proveedor</th><th class="r">Monto</th><th class="r">Días entrega</th><th>Notas</th><th>Archivo</th><th></th></tr></thead><tbody>
     ${cot.map(c=>`<tr class="${c.elegida?'sel':''} ${pref.cot_preferida===c.id?'pref':''}"><td><b>${esc(c.proveedor)}</b>${c.elegida?' <span class="bdg b-rec">Elegida</span>':''}${pref.cot_preferida===c.id?` <span class="bdg" style="background:#E0A800;color:#fff">⭐ Preferida por ${esc(pref.cot_preferida_por||'el solicitante')}</span>${pref.cot_preferida_motivo?`<div style="font-size:11px;color:#7A5C00">“${esc(pref.cot_preferida_motivo)}”</div>`:''}`:''}<div class="mut" style="font-size:10px">${esc(c.subido_por||'')} · ${fDT(c.created_at)}</div>
-     ${cmt.filter(k=>k.cot_id===c.id).map(k=>`<div class="cmt ${k.autor_email===S.me.email?'cp':''}"><b>${esc(k.autor_nombre||k.autor_email)}</b> <span class="mut" style="font-size:10px">${fDT(k.created_at)}</span><div>${esc(k.texto)}</div></div>`).join('')}
+     ${cmt.filter(k=>k.cot_id===c.id).map(k=>`<div class="cmt ${k.autor_email===S.me.email?'cp':''}">${avC(k.autor_email,k.autor_nombre)}<b>${esc(k.autor_nombre||k.autor_email)}</b> <span class="mut" style="font-size:10px">${fDT(k.created_at)}</span><div>${esc(k.texto)}</div></div>`).join('')}
      <div style="display:flex;gap:4px;margin-top:5px"><input data-cr="${c.id}" placeholder="Responder al solicitante…" style="padding:5px 8px;font-size:11px"><button class="abtn" data-crs="${c.id}">Enviar</button></div></td>
      <td class="r">${c.monto!=null?fMoney(c.monto)+' '+esc(c.moneda!=='MXN'?c.moneda:''):'—'}</td><td class="r">${c.dias_entrega??'—'}</td><td style="font-size:11px">${esc(c.notas||'')}</td>
      <td>${c.url?`<a href="${esc(c.url)}" target="_blank">📄 ${esc((c.nombre_archivo||'ver').slice(0,24))}</a>`:'—'}</td>
@@ -808,7 +876,8 @@ function setPassword(email){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.me)location.reload()});
 document.addEventListener('DOMContentLoaded',boot);
 </script>
-<script src="comp-nomina.js?v=40" ></script>
-<script src="comp-sub.js?v=40"></script>
+<script src="comp-nomina.js?v=42" ></script>
+<script src="comp-sub.js?v=42"></script>
+<script src="comp-fotos.js?v=43"></script>
 </body>
 </html>

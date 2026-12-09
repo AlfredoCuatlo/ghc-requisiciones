@@ -502,6 +502,19 @@ details.itd[open]>summary{border-bottom:1px solid var(--bdr);background:var(--s2
 
 .weakbar{background:#FFF3D1;color:#7A4F00}
 .thumb.limg{background:var(--s2);border:1px dashed var(--bdr);color:var(--mut);font-size:10px;text-align:center}
+
+.av.xs{width:20px;height:20px;font-size:9px;vertical-align:middle;margin-right:5px}
+.cmt .av.xs{position:relative;top:-1px}
+
+.st-me-w{position:relative;flex:none}
+.st-me-w .st-plus{position:absolute;top:40px;left:40px;background:var(--acc);color:#fff;border-radius:50%;width:22px;height:22px;font-size:15px;line-height:18px;text-align:center;border:2px solid #fff;cursor:pointer;padding:0}
+.st-it.own .av.st{box-shadow:0 0 0 2px #fff,0 0 0 4.5px #9BBBD4}
+.st-it.seen .av.st{box-shadow:0 0 0 2px #fff,0 0 0 4px #C9CED6}
+.st-it.none{opacity:.45}
+.st-it.none .av.st{box-shadow:none}
+.pub2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pub2 .btn{flex-direction:column;gap:2px;min-height:62px;line-height:1.15}
+.pub2 .btn small{font-size:10.5px;font-weight:500;opacity:.85}
 </style>
 </head>
 <body>
@@ -660,7 +673,7 @@ async function loadMe(){
   S.me=data;return true;
 }
 function showLogin(){$('#v-app').classList.add('hidden');$('#v-login').classList.remove('hidden')}
-async function showApp(){if(S.session?.user?.user_metadata?.must_change)return showRecovery(true);$('#v-login').classList.add('hidden');$('#v-app').classList.remove('hidden');paintAvatar();try{await loadPrefs()}catch(e){}startHomeWatch();route()}
+async function showApp(){if(S.session?.user?.user_metadata?.must_change)return showRecovery(true);$('#v-login').classList.add('hidden');$('#v-app').classList.remove('hidden');paintAvatar();loadFotosMap();try{await loadPrefs()}catch(e){}startHomeWatch();route()}
 $('#f-login').addEventListener('submit',async e=>{
   e.preventDefault();const btn=$('#l-btn');btn.disabled=true;btn.innerHTML='<div class="spin"></div>';$('#l-err').classList.add('hidden');
   const {data,error}=await sb.auth.signInWithPassword({email:$('#l-email').value.trim(),password:$('#l-pass').value});
@@ -690,6 +703,7 @@ function showRecovery(first){
     toast('Contraseña actualizada','ok');history.replaceState(null,'',location.pathname);location.reload()};
 }
 function setMenu(items){S.ctx=items||[]}
+async function loadFotosMap(){try{const {data}=await sb.from('usuario_app').select('email,foto_url').not('foto_url','is',null);S.fotos=Object.fromEntries((data||[]).map(x=>[x.email,x.foto_url]))}catch(e){S.fotos={}}}
 function notifyUser(title,body,hash){toast(title+(body?': '+body.slice(0,70):''),'ok');
   if(document.hidden&&'Notification' in window&&Notification.permission==='granted'){try{const n=new Notification(title,{body:body||'',tag:hash||title});n.onclick=()=>{window.focus();if(hash)location.hash=hash}}catch(e){}}}
 const avatarHtml=(foto,nombre,cls)=>foto&&imgOK()?`<span class="av ${cls||''}" style="background-image:url('${esc(foto)}')"></span>`:`<span class="av ${cls||''} ini">${esc(((nombre||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase())}</span>`;
@@ -698,7 +712,7 @@ async function changePhoto(){const fs=await pickRaw(false);if(!fs.length)return;
   try{const f=await processFile(fs[0]);const path=`perfiles/${S.me.email.replace(/[^a-z0-9]/gi,'_')}_${Date.now()}.jpg`;
     const up=await sb.storage.from('requisiciones').upload(path,f.blob,{contentType:f.mime,upsert:false});if(up.error)throw up.error;
     const url=sb.storage.from('requisiciones').getPublicUrl(path).data.publicUrl;
-    const {error}=await sb.from('usuario_app').update({foto_url:url}).eq('email',S.me.email);if(error)throw error;S.me.foto_url=url;paintAvatar();toast('Foto de perfil lista','ok')}catch(e){toast(e.message,'err')}}
+    const {error}=await sb.from('usuario_app').update({foto_url:url}).eq('email',S.me.email);if(error)throw error;S.me.foto_url=url;S.fotos=S.fotos||{};S.fotos[S.me.email]=url;paintAvatar();document.querySelector('.nudge.pf')?.remove();toast('Foto de perfil lista: ya te ven tus compañeros y Compras','ok')}catch(e){toast(e.message,'err')}}
 $('#h-menu').onclick=()=>{
   const ctx=S.ctx||[];
   sheet(`<div class="row" style="gap:10px;margin-bottom:12px"><button class="av-btn" id="m-pic" title="Cambiar foto">${avatarHtml(S.me.foto_url,S.me.nombre,'lg')}<span class="av-cam">📷</span></button><div style="min-width:0"><h3 style="margin:0">${esc(S.me.nombre||S.me.email)}</h3><p class="mut small" style="margin:0;font-family:var(--mono)">${esc(S.me.email)}</p></div></div>
@@ -1157,6 +1171,10 @@ async function editObraNota(pid,after){if(!pid)return toast('Primero elige la ob
       const {error}=await sb.from('obra_nota_entrega').upsert({project_uuid:pid,nota,actualizado_por:S.me.nombre||S.me.email,updated_at:new Date().toISOString()});
       if(error){e.target.disabled=false;return toast(error.message,'err')}S.onota[pid]={project_uuid:pid,nota,actualizado_por:S.me.nombre||S.me.email};closeSheet();toast('Indicaciones guardadas para la obra','ok');after&&after()}})}
 async function fotoNudge(){
+  const kp='ghc-pf-nudge-'+S.me.email,box0=$('#nudgebox');const lp=localStorage.getItem(kp);
+  if(!S.me.foto_url&&box0&&(!lp||Date.now()-Number(lp)>7*864e5)){
+    box0.innerHTML=`<div class="nudge pf"><span>🙂 Pon tu foto de perfil para que tus compañeros y Compras te reconozcan</span><button class="abtn prim" id="pf-go">Poner foto</button><button class="ng-x" id="pf-x" title="Después">✕</button></div>`;
+    $('#pf-go').onclick=()=>changePhoto();$('#pf-x').onclick=()=>{localStorage.setItem(kp,String(Date.now()));box0.innerHTML='';fotoNudge()};return}
   const k='ghc-fot-nudge-'+S.me.email;if(NET.weak||localStorage.getItem(k)===todayISO()||typeof frase!=='function')return;
   const {data}=await sb.from('obra_post').select('created_at').eq('autor_email',S.me.email).order('created_at',{ascending:false}).limit(1);
   if(data&&data[0]&&Date.now()-new Date(data[0].created_at)<7*864e5)return;
@@ -1469,7 +1487,7 @@ async function ocSheet(id){
 function msgSection(){
   const M=DET.MSG||[];
   return`<p class="stitle">🔔 Mensajes con Compras${M.length?' ('+M.length+')':''}</p><div class="dcard"><div class="dcard-bd">
-   ${M.length>5&&!DET.allMsg?`<button class="abtn" id="msg-more" style="margin-bottom:6px">Ver ${M.length-5} mensaje(s) anteriores</button>`:''}${M.length?(DET.allMsg?M:M.slice(-5)).map(k=>`<div class="cmt ${k.de_compras?'cp':''}"><b>${esc(k.autor_nombre||k.autor_email)}</b> <span class="ri-sub">${fDT(k.created_at)}${!k.de_compras&&k.leido_at?' · ✓✓ visto':''}</span><div style="white-space:pre-wrap">${esc(k.texto)}</div></div>`).join(''):'<p class="ri-sub" style="margin:0 0 6px">¿Dudas sobre esta requisición? Escríbele a Compras; le llega una notificación.</p>'}
+   ${M.length>5&&!DET.allMsg?`<button class="abtn" id="msg-more" style="margin-bottom:6px">Ver ${M.length-5} mensaje(s) anteriores</button>`:''}${M.length?(DET.allMsg?M:M.slice(-5)).map(k=>`<div class="cmt ${k.de_compras?'cp':''}">${avatarHtml(S.fotos?.[k.autor_email],k.autor_nombre,"xs")}<b>${esc(k.autor_nombre||k.autor_email)}</b> <span class="ri-sub">${fDT(k.created_at)}${!k.de_compras&&k.leido_at?' · ✓✓ visto':''}</span><div style="white-space:pre-wrap">${esc(k.texto)}</div></div>`).join(''):'<p class="ri-sub" style="margin:0 0 6px">¿Dudas sobre esta requisición? Escríbele a Compras; le llega una notificación.</p>'}
    <div class="row" style="gap:6px;margin-top:6px"><input class="i" id="msg-txt" placeholder="Escribe a Compras…" style="flex:1"><button class="btn" id="msg-send" style="flex:none;padding:0 16px">Enviar</button></div></div></div>`;
 }
 async function sendMsg(t,btn){t=(t||'').trim();if(!t)return false;if(btn){if(btn.disabled)return false;btn.disabled=true}
@@ -1499,7 +1517,7 @@ function cotSection(){
     <div class="ri-sub">${c.dias_entrega!=null?'Entrega en '+c.dias_entrega+' día(s)':''}${c.notas?' · '+esc(c.notas):''}</div>
     <div style="margin-top:5px">${c.elegida?'<span class="bdg b-rec">Elegida por Compras</span> ':''}${pref?'<span class="bdg" style="background:#E0A800;color:#fff">⭐ Tu preferida</span>':''}</div>
     ${pref&&q.cot_preferida_motivo?`<div class="ri-sub" style="margin-top:4px">Motivo: ${esc(q.cot_preferida_motivo)}</div>`:''}
-    ${cs.map(k=>`<div class="cmt ${k.autor_email===S.me.email?'':'cp'}"><b>${esc(k.autor_nombre||k.autor_email)}</b> <span class="ri-sub">${fDT(k.created_at)}</span><div>${esc(k.texto)}</div></div>`).join('')}
+    ${cs.map(k=>`<div class="cmt ${k.autor_email===S.me.email?'':'cp'}">${avatarHtml(S.fotos?.[k.autor_email],k.autor_nombre,"xs")}<b>${esc(k.autor_nombre||k.autor_email)}</b> <span class="ri-sub">${fDT(k.created_at)}</span><div>${esc(k.texto)}</div></div>`).join('')}
     <div class="minirow">${c.url?`<a class="abtn" href="${esc(c.url)}" target="_blank">📄 Ver cotización</a>`:''}<button class="abtn ${pref?'':'prim'}" data-pref="${c.id}">${pref?'Quitar preferida':'⭐ La prefiero'}</button><button class="abtn" data-cm="${c.id}">💬 Comentar</button></div></div>`}).join('')}`;
 }
 function bindCot(m){
@@ -1628,8 +1646,8 @@ window.addEventListener('online',()=>{netState();
 netState();
 document.addEventListener('DOMContentLoaded',boot);
 </script>
-<script src="res-nomina.js?v=41"></script>
-<script src="res-sub.js?v=41"></script>
-<script src="res-social.js?v=41"></script>
+<script src="res-nomina.js?v=42"></script>
+<script src="res-sub.js?v=42"></script>
+<script src="res-social.js?v=43"></script>
 </body>
 </html>

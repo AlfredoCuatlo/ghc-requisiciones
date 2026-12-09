@@ -8,10 +8,11 @@ const TIPOS_PAGO=['Transferencia','Efectivo','Cheque','Tarjeta de débito','Tarj
 
 function setMode(m){
   S.mode=m;document.querySelectorAll('#mseg [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  $('#msrch').classList.toggle('hidden',m!=='mat');$('#nsrch').classList.toggle('hidden',m!=='nom');$('#ssrch').classList.toggle('hidden',!(m==='sub'||m==='des'));$('#d-cat').classList.toggle('hidden',m!=='des');
-  $('#R').innerHTML=`<div class="empty-r"><h2>${{mat:'Selecciona una requisición',nom:'Selecciona una nómina',sub:'Selecciona un subcontrato',des:'Selecciona una solicitud de destajo'}[m]}</h2></div>`;
+  $('#msrch').classList.toggle('hidden',m!=='mat');$('#nsrch').classList.toggle('hidden',m!=='nom');$('#fsrch').classList.toggle('hidden',m!=='fot');$('#ssrch').classList.toggle('hidden',!(m==='sub'||m==='des'));$('#d-cat').classList.toggle('hidden',m!=='des');
+  $('#R').innerHTML=`<div class="empty-r"><h2>${{mat:'Selecciona una requisición',nom:'Selecciona una nómina',sub:'Selecciona un subcontrato',des:'Selecciona una solicitud de destajo',fot:'Cargando fotos…'}[m]}</h2></div>`;
   S.selId=null;N.sel=null;MS.sel=null;if(S.chDet){sb.removeChannel(S.chDet);S.chDet=null}
-  if(m==='nom')loadNom();else if(m==='mat')renderList();else{renderModList();loadMods()}
+  if(m!=='fot'&&$('#rlist'))$('#rlist').classList.remove('hidden');
+  if(m==='nom')loadNom();else if(m==='mat')renderList();else if(m==='fot'){$('#rlist').classList.add('hidden');loadFotosC()}else{renderModList();loadMods()}
 }
 function modAlert(t,b){toast(t+(b?' · '+b:''),'ok');if(document.hidden){S.unread++;document.title=`(${S.unread}) Requisiciones · Compras`}
   if('Notification' in window&&Notification.permission==='granted'){try{new Notification(t,{body:b||''})}catch(e){}}}
@@ -53,7 +54,7 @@ async function modMsgCard(modulo,ref,nombre){
   const {data}=await sb.from('mod_mensaje').select('*').eq('modulo',modulo).eq('ref_uuid',ref).order('created_at');const M=data||[];
   if(M.some(x=>!x.de_compras&&!x.leido_at)){sb.from('mod_mensaje').update({leido_at:new Date().toISOString()}).eq('modulo',modulo).eq('ref_uuid',ref).eq('de_compras',false).is('leido_at',null).then(()=>{});delete MS.unread[modulo][ref];paintModBadges()}
   return`<div class="dcard ${M.some(x=>!x.de_compras)?'msg-hot':''}" id="mm-card"><div class="cardt"><h3>💬 Mensajes con ${esc(nombre||'el residente')} (${M.length})</h3></div><div style="padding:8px 18px 12px">
-   ${M.map(k=>`<div class="cmt ${k.de_compras?'cp':''}"><b>${esc(k.autor_nombre||k.autor_email)}</b> <span class="mut" style="font-size:10px">${fDT(k.created_at)}${k.de_compras&&k.leido_at?' · ✓✓ visto':''}</span><div style="white-space:pre-wrap">${esc(k.texto)}</div></div>`).join('')||'<div class="mut" style="font-size:11px">Sin mensajes todavía. Escríbele al residente: le llega una notificación en su app.</div>'}
+   ${M.map(k=>`<div class="cmt ${k.de_compras?'cp':''}">${avC(k.autor_email,k.autor_nombre)}<b>${esc(k.autor_nombre||k.autor_email)}</b> <span class="mut" style="font-size:10px">${fDT(k.created_at)}${k.de_compras&&k.leido_at?' · ✓✓ visto':''}</span><div style="white-space:pre-wrap">${esc(k.texto)}</div></div>`).join('')||'<div class="mut" style="font-size:11px">Sin mensajes todavía. Escríbele al residente: le llega una notificación en su app.</div>'}
    <div style="display:flex;gap:6px;margin-top:6px"><input id="mm-txt" placeholder="Escribir a ${esc((nombre||'el residente').split(' ')[0])}…" style="flex:1;padding:7px 10px;border:1.5px solid var(--bdr);border-radius:8px;font-size:12px"><button class="abtn prim" id="mm-send">Enviar</button></div></div></div>`}
 function bindModMsgC(modulo,ref,reload){const b=$('#mm-send'),i=$('#mm-txt');if(!b)return;const go=async()=>{const t=i.value.trim();if(!t||b.disabled)return;b.disabled=true;
   const {error}=await sb.from('mod_mensaje').insert({modulo,ref_uuid:ref,autor_email:S.me.email,autor_nombre:myName(),de_compras:true,texto:t});b.disabled=false;if(error)return toast(error.message,'err');i.value='';toast('Mensaje enviado al residente','ok');reload()};
