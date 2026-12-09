@@ -313,6 +313,7 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
 .brand{gap:10px}.brand>div{border-left:1px solid var(--bdr);padding-left:10px}
 .ibtn.av{border-radius:50%;font-size:10px;font-weight:700;color:var(--acc);background-color:var(--acc-lt);background-size:cover;background-position:center}
 .lhd-top{flex-wrap:nowrap!important}.brand{min-width:0;flex:1}.brand>div{min-width:0}.brand h1,.brand p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blogo{height:15px!important;flex-shrink:0}
+.nm-in{border:1px solid transparent;background:transparent;font:inherit;font-weight:600;font-size:12.5px;padding:3px 6px;margin:-3px -6px;border-radius:6px;width:100%;max-width:240px;color:var(--txt)}.nm-in:hover{border-color:var(--bdr);background:#fff}.nm-in:focus{outline:none;border-color:var(--acc);background:#fff}
 </style>
 <link rel="icon" type="image/png" href="ghc-icon.png"><link rel="apple-touch-icon" href="ghc-icon.png">
 
@@ -361,8 +362,8 @@ td.m{text-align:center}
     <div class="adm-bar"><b style="font-size:13px">Personas</b><div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="uq" placeholder="Buscar nombre o correo"></div>
       <label class="fdd-w"><span>Ver</span><select class="fdd" id="uf"><option value="act">Activos</option><option value="todos">Todos</option><option value="sin">Activos sin cuenta</option><optgroup label="Por perfil" id="uf-pf"></optgroup><option value="inact">Inactivos</option></select></label>
       <span id="u-bulk"></span></div>
-    <div class="tw"><table class="ut"><thead><tr><th></th><th>Persona</th><th>Cuenta</th><th>Perfil</th><th>Activo</th><th class="m">📦 Requisiciones</th><th class="m">🛒 Compras</th><th class="m">🧾 OCs</th><th class="m">💳 Pagos</th><th class="m">📸 Obras</th><th>Residente ligado</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
-    <div class="legend"><span>🔑 Contraseña: crea la cuenta si no existe o pone una nueva; es temporal y se cambia al entrar.</span><span>Perfil "Administrador" = todos los módulos y esta pestaña.</span></div>
+    <div class="tw"><table class="ut"><thead><tr><th></th><th>Persona</th><th>Cuenta</th><th>Perfil</th><th>Activo</th><th class="m">📦 Requisiciones</th><th class="m">🛒 Compras</th><th class="m">🧾 OCs</th><th class="m">💳 Pagos</th><th class="m">📸 Obras</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
+    <div class="legend"><span>🔑 Contraseña: crea la cuenta si no existe o pone una nueva; es temporal y se cambia al entrar.</span><span>Perfil "Administrador" = todos los módulos y esta pestaña.</span><span>✎ Toca el nombre para corregirlo; se actualiza en todas las apps (también en la ficha de residente).</span></div>
   </div>
 </div></div>
 <script>
@@ -434,12 +435,11 @@ function draw(){
   const rows=US.filter(rowOk);
   $('#ub').innerHTML=rows.map(u=>{const adm=u.rol==='admin',m=new Set(adm?ALL:(u.modulos||[]));return`<tr class="${u.activo?'':'off'}">
    <td>${ACC.has(u.email)?'':`<input type="checkbox" data-pick="${esc(u.email)}" ${PICK.has(u.email)?'checked':''} title="Seleccionar para crear cuenta">`}</td>
-   <td><div class="who"><div class="av" ${u.foto_url?`style="background-image:url('${esc(u.foto_url)}')"`:''}>${u.foto_url?'':esc(ini(u.nombre||u.email))}</div><div><b>${esc(u.nombre||'—')}</b><small>${esc(u.email)}</small></div></div></td>
+   <td><div class="who"><div class="av" ${u.foto_url?`style="background-image:url('${esc(u.foto_url)}')"`:''}>${u.foto_url?'':esc(ini(u.nombre||u.email))}</div><div style="min-width:0;flex:1"><input class="nm-in" data-nm="${esc(u.email)}" value="${esc(u.nombre||'')}" placeholder="Escribe el nombre" title="Toca para editar el nombre"><small>${esc(u.email)}</small></div></div></td>
    <td>${ACC.has(u.email)?'<span class="acc-ok">✓ Tiene cuenta</span>':'<span class="acc-no">Sin cuenta</span>'}</td>
    <td><select data-rol="${esc(u.email)}">${PF.map(p=>`<option value="${p.clave}" ${u.rol===p.clave?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select></td>
    <td class="m"><label class="sw"><input type="checkbox" data-act="${esc(u.email)}" ${u.activo?'checked':''}><span></span></label></td>
    ${MODS.map(([k])=>`<td class="m"><label class="sw" title="${k==='obras'?'Todos tienen Obras':adm?'Los administradores tienen todos los módulos':''}"><input type="checkbox" data-mod="${k}" data-u="${esc(u.email)}" ${m.has(k)||k==='obras'?'checked':''} ${adm||k==='obras'?'disabled':''}><span></span></label></td>`).join('')}
-   <td style="font-size:11.5px"><select data-res="${esc(u.email)}" style="max-width:170px"><option value="">—</option>${RS.filter(r=>r.activo||r.resident_id===u.resident_id).map(r=>`<option value="${r.resident_id}" ${r.resident_id===u.resident_id?'selected':''}>${esc(r.full_name)}</option>`).join('')}</select></td>
    <td><button class="abtn" data-pw="${esc(u.email)}">🔑 Contraseña</button></td></tr>`}).join('')||'<tr><td colspan="12" class="lempty">Sin usuarios con este filtro.</td></tr>';
   const upd=async(email,patch,msg)=>{const {error}=await sb.from('usuario_app').update(patch).eq('email',email);if(error)return toast(error.message,'err');Object.assign(US.find(x=>x.email===email),patch);toast(msg,'ok');draw()};
   $('#ub').querySelectorAll('[data-mod]').forEach(c=>c.onchange=()=>{const u=US.find(x=>x.email===c.dataset.u);const m=new Set(u.modulos||[]);m.add('obras');c.checked?m.add(c.dataset.mod):m.delete(c.dataset.mod);
@@ -449,7 +449,8 @@ function draw(){
     const m=r==='admin'?ALL:[...new Set([...(DEF[r]||[]),'obras'])].filter(x=>x!=='admin');
     upd(u.email,{rol:r,modulos:m,acceso_pagos:m.includes('pagos')},'Perfil cambiado: '+(PF.find(p=>p.clave===r)||{}).nombre)});
   $('#ub').querySelectorAll('[data-act]').forEach(c=>c.onchange=()=>upd(c.dataset.act,{activo:c.checked},c.checked?'Activado':'Desactivado (ya no podrá entrar a la app)'));
-  $('#ub').querySelectorAll('[data-res]').forEach(sl=>sl.onchange=()=>upd(sl.dataset.res,{resident_id:sl.value||null},'Residente ligado actualizado'));
+  $('#ub').querySelectorAll('[data-nm]').forEach(i=>{const save=()=>{const v=i.value.trim(),u=US.find(x=>x.email===i.dataset.nm);if(!v){i.value=u.nombre||'';return toast('El nombre no puede quedar vacío','err')}if(v===(u.nombre||''))return;upd(u.email,{nombre:v},'Nombre actualizado')};
+    i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();i.blur()}if(e.key==='Escape'){i.value=US.find(x=>x.email===i.dataset.nm).nombre||'';i.blur()}};i.onblur=save});
   $('#ub').querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>setPassword(b.dataset.pw));
   $('#ub').querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{c.checked?PICK.add(c.dataset.pick):PICK.delete(c.dataset.pick);bulkBar()});
   bulkBar()}
@@ -485,16 +486,15 @@ function bulkBar(){const sin=US.filter(u=>u.activo&&!ACC.has(u.email)).length,n=
   $('#u-bulk').innerHTML=`<span class="mut" style="font-size:11px">${sin} activo(s) sin cuenta</span> <button class="abtn" id="ub-all" ${sin?'':'disabled'}>Seleccionar</button> <button class="abtn prim" id="ub-go" ${n?'':'disabled'}>🔑 Crear ${n||''} cuenta(s)</button>`;
   $('#ub-all').onclick=()=>{US.filter(u=>u.activo&&!ACC.has(u.email)).forEach(u=>PICK.add(u.email));draw()};
   $('#ub-go').onclick=()=>bulkCreate([...PICK],()=>{PICK.clear();load()})}
-function newUser(){modal(`<div class="modal-title">Nuevo usuario</div><div class="modal-sub">Se crea su cuenta con una contraseña temporal; la cambiará al entrar.</div>
-  <div class="fg"><label>Residente (opcional, para ligar sus obras)</label><select id="nr"><option value="">— Ninguno —</option>${RS.filter(r=>r.activo).map(r=>`<option value="${r.resident_id}" data-e="${esc(r.email||'')}" data-n="${esc(r.full_name)}">${esc(r.full_name)}</option>`).join('')}</select></div>
+function newUser(){modal(`<div class="modal-title">Nuevo usuario</div><div class="modal-sub">Escribe su nombre y correo. Si es residente, su ficha se crea sola (no hay que ligar nada). La contraseña es temporal: la cambiará al entrar.</div>
   <div class="frow c2"><div class="fg"><label>Nombre</label><input id="nn"></div><div class="fg"><label>Correo</label><input id="ne" type="email"></div></div>
   <div class="frow c2"><div class="fg"><label>Perfil</label><select id="nrol">${PF.map(p=>`<option value="${p.clave}">${esc(p.nombre)}</option>`).join('')}</select></div><div class="fg"><label>Contraseña temporal (mín. 8)</label><input id="np" autocomplete="new-password"></div></div>
   <div class="modal-footer"><button class="bcancel" id="nx">Cancelar</button><button class="bsub" id="nok">Crear</button></div>`,b=>{
-  b.querySelector('#nr').onchange=e=>{const o=e.target.selectedOptions[0];if(o.value){b.querySelector('#nn').value=o.dataset.n;b.querySelector('#ne').value=o.dataset.e}};
   b.querySelector('#nx').onclick=()=>b.remove();
   b.querySelector('#nok').onclick=async()=>{const email=b.querySelector('#ne').value.trim().toLowerCase(),pw=b.querySelector('#np').value,rol=b.querySelector('#nrol').value;
-    if(!email||pw.length<8)return toast('Correo y contraseña (mín. 8) son obligatorios','err');
-    const {error}=await sb.from('usuario_app').upsert({email,nombre:b.querySelector('#nn').value.trim(),rol,resident_id:b.querySelector('#nr').value||null,activo:true,modulos:DEF[rol]});if(error)return toast(error.message,'err');
+    const nombre=b.querySelector('#nn').value.trim();if(!nombre||!email||pw.length<8)return toast('Nombre, correo y contraseña (mín. 8) son obligatorios','err');
+    if(US.some(x=>x.email===email))return toast('Ya existe un usuario con ese correo; búscalo en la lista','err');
+    const {error}=await sb.from('usuario_app').insert({email,nombre,rol,activo:true,modulos:DEF[rol]});if(error)return toast(error.message,'err');
     const r=await callAdmin({action:'create',email,password:pw});if(r.error)return toast(r.error,'err');b.remove();toast('Usuario creado','ok');load()}})}
 (async()=>{const {data:{session}}=await sb.auth.getSession();if(!session)return;
   const {data:u}=await sb.from('usuario_app').select('*').ilike('email',session.user.email).maybeSingle();
