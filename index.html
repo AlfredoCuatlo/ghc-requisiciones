@@ -5,18 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="GHC">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
 <title>GHC Soluciones</title>
-<link rel="icon" type="image/png" href="ghc-icon.png"><link rel="apple-touch-icon" href="ghc-icon.png">
+<link rel="icon" type="image/png" href="ghc-icon.png"><link rel="apple-touch-icon" sizes="180x180" href="ghc-apple-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
 <script>try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-auth')||localStorage.getItem('ghc-req-compras-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#F5F4F0;--surface:#FFF;--s2:#F0EFE9;--s3:#E5E3DB;--bdr:#D8D5CC;--txt:#18170E;--mut:#6A6760;--acc:#1B4F72;--acc-lt:#EAF2F8;--red:#991B1B;--grn:#1A5C38;--sans:'Sora',sans-serif;--mono:'Fira Code',monospace;--bar:46px}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:var(--bg);font-family:var(--sans);color:var(--txt);overflow:hidden}
+html,body{height:100%;background:var(--bg);font-family:var(--sans);color:var(--txt);overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 .hidden{display:none!important}
 /* barra */
-.top{height:var(--bar);display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--surface);border-bottom:1px solid var(--bdr);padding-top:env(safe-area-inset-top)}
+.top{height:calc(var(--bar) + env(safe-area-inset-top));display:flex;align-items:center;gap:6px;padding:env(safe-area-inset-top) 10px 0;background:var(--surface);border-bottom:1px solid var(--bdr);-webkit-user-select:none;user-select:none}
 .top .logo{height:15px;flex-shrink:0;margin-right:6px}
 .tabs{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;height:100%;align-items:stretch}
 .tabs::-webkit-scrollbar{display:none}
@@ -34,7 +40,15 @@ html,body{height:100%;background:var(--bg);font-family:var(--sans);color:var(--t
 .pop button{display:block;width:100%;text-align:left;background:none;border:none;padding:9px 10px;font-size:12.5px;border-radius:7px;cursor:pointer;font-family:var(--sans);color:var(--txt)}
 .pop button:hover{background:var(--s2)}
 /* marcos */
-.stage{position:relative;height:calc(100vh - var(--bar));height:calc(100dvh - var(--bar) - env(safe-area-inset-top))}
+.stage{position:relative;height:calc(100vh - var(--bar));height:calc(100dvh - var(--bar) - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin-bottom:env(safe-area-inset-bottom)}
+html.standalone .stage{border-bottom:0}
+.gbox input{font-size:16px}
+.tab{min-height:44px}
+.iostip{position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));background:#fff;border:1px solid var(--bdr);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.18);padding:14px 14px 12px;z-index:90;display:flex;gap:12px;align-items:flex-start;font-size:13px}
+.iostip img{width:44px;height:44px;border-radius:10px;border:1px solid var(--bdr)}
+.iostip b{display:block;margin-bottom:3px}.iostip p{color:var(--mut);font-size:12px;line-height:1.45}
+.iostip button{background:none;border:none;font-size:18px;color:var(--mut);cursor:pointer;padding:0 4px;margin-left:auto}
+.share-ic{display:inline-block;width:14px;height:16px;vertical-align:-3px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B4F72' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 3v12M8 7l4-4 4 4'/%3E%3Cpath d='M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/%3E%3C/svg%3E") center/contain no-repeat}
 .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
 .ld{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:12px}
 .spin{width:22px;height:22px;border:2.5px solid var(--s3);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 8px}@keyframes sp{to{transform:rotate(360deg)}}
@@ -117,7 +131,7 @@ async function start(){
   const {data:u,error}=await sb.from('usuario_app').select('*').ilike('email',session.user.email).maybeSingle();
   if(error)return gate(`<h2>Sin conexión</h2><p>${esc(error.message)}</p><button class="gbtn" type="button" onclick="location.reload()">Reintentar</button>`);
   if(!u||u.activo===false)return gate(`<h2>Sin acceso</h2><p>Tu usuario (${esc(session.user.email)}) no está activo. Pide acceso a un administrador.</p><button class="gbtn" type="button" id="g-o">Entrar con otra cuenta</button>`),$('#g-o').onclick=logout;
-  ME=u;const m=new Set(u.rol==='admin'?ALL:(u.modulos||[]));m.add('obras');if(u.rol==='admin'){m.add('admin');m.add('egresos')}else{m.delete('admin');m.delete('egresos')}
+  ME=u;const m=new Set(u.rol==='admin'?ALL:(u.modulos||[]));m.add('obras');if(u.rol==='admin'){m.add('admin');m.add('egresos')}else{m.delete('admin')}
   MY=MODS.filter(x=>m.has(x.k));
   $('#v-gate').classList.add('hidden');$('#v-app').classList.remove('hidden');
   $('#me-nm').textContent=u.nombre||u.email;$('#pp-n').textContent=u.nombre||'';$('#pp-e').textContent=u.email;
@@ -126,7 +140,16 @@ async function start(){
   $('#tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.k));
   const h=location.hash.slice(1);go(MY.some(x=>x.k===h)?h:(localStorage.getItem('ghc-tab-'+u.email)&&MY.some(x=>x.k===localStorage.getItem('ghc-tab-'+u.email))?localStorage.getItem('ghc-tab-'+u.email):MY[0].k));
   badges();
+  iosTip();
 }
+/* v5.5 iPhone: aviso para instalar la app en la pantalla de inicio */
+const IS_IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const IS_STANDALONE=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+if(IS_STANDALONE)document.documentElement.classList.add('standalone');
+function iosTip(){if(!IS_IOS||IS_STANDALONE)return;let n=0;try{n=+localStorage.getItem('ghc-iostip')||0}catch(e){}if(n>=3)return;
+  const d=document.createElement('div');d.className='iostip';d.innerHTML=`<img src="ghc-apple-180.png" alt=""><div><b>Instala GHC en tu iPhone</b><p>Toca <span class="share-ic"></span> <b style="display:inline">Compartir</b> abajo en Safari y luego <b style="display:inline">“Agregar a inicio”</b>. Se abrirá como app, a pantalla completa.</p></div><button aria-label="Cerrar">✕</button>`;
+  document.body.appendChild(d);d.querySelector('button').onclick=()=>{d.remove();try{localStorage.setItem('ghc-iostip',n+1)}catch(e){}};
+  setTimeout(()=>{if(d.isConnected){d.remove();try{localStorage.setItem('ghc-iostip',n+1)}catch(e){}}},20000)}
 function go(k){const mod=MY.find(x=>x.k===k);if(!mod)return;if(CUR==='obras'&&k!=='obras'){try{localStorage.setItem('ghc-obras-seen-'+ME.email,new Date().toISOString())}catch(e){}}CUR=k;
   $('#tabs').querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   const tb=$(`#tabs .tab[data-k="${k}"]`);if(tb)tb.scrollIntoView({inline:'nearest',block:'nearest'});

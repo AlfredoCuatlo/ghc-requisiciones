@@ -1,0 +1,17 @@
+{
+  "name": "GHC Soluciones",
+  "short_name": "GHC",
+  "description": "Requisiciones, compras, órdenes de compra, pagos y obras de GHC Soluciones",
+  "lang": "es-MX",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F5F4F0",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    {"src": "ghc-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "ghc-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "ghc-512-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
