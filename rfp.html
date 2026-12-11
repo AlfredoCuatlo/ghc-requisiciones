@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RFP · GHC</title>
+<link rel="icon" type="image/png" href="ghc-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<script>try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-compras-auth')||localStorage.getItem('ghc-req-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}
+if(window.top===window)location.replace('index.html#rfp');else document.documentElement.classList.add('emb');</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#F5F4F0;--surface:#FFFFFF;--s2:#F0EFE9;--s3:#E5E3DB;
+  --bdr:#D8D5CC;--bdr2:#B8B5AB;
+  --txt:#18170E;--mut:#6A6760;--mut2:#A3A09A;
+  --acc:#1B4F72;--acc-lt:#EAF2F8;--acc-fg:#FFFFFF;--grn:#1A5C38;--grn-lt:#E8F5EE;
+  --amber:#8B5E0A;--amber-bg:#FEF3DC;
+  --red:#B91C1C;--red-bg:#FEE2E2;
+  --blu:#1D4ED8;--blu-bg:#EFF6FF;
+  --sans:'Sora',sans-serif;
+  --mono:'Fira Code',monospace;
+  --r:8px;--rl:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--txt);font-size:14px;font-family:var(--sans);}
+.shell{display:flex;height:100vh;overflow:hidden;}
+.L{width:360px;min-width:280px;max-width:360px;background:var(--surface);border-right:1px solid var(--bdr);display:flex;flex-direction:column;height:100vh;flex-shrink:0;}
+.lhd{padding:18px 16px 13px;border-bottom:1px solid var(--bdr);flex-shrink:0;}
+.lhd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.lhd h1{font-size:16px;font-weight:700;letter-spacing:-.02em;}
+.lhd p{font-size:11px;color:var(--mut);margin-top:2px;font-family:var(--mono);}
+.btn-new{background:var(--acc);color:#fff;border:none;padding:7px 13px;border-radius:var(--r);font-weight:600;font-size:12px;cursor:pointer;transition:opacity .15s;white-space:nowrap;display:flex;align-items:center;gap:5px;flex-shrink:0;font-family:var(--sans);}
+.btn-new:hover{opacity:.85;}
+.lsrch{padding:10px 12px;border-bottom:1px solid var(--bdr);flex-shrink:0;}
+.sbox{position:relative;}
+.sbox input{width:100%;background:var(--s2);border:1.5px solid var(--bdr);color:var(--txt);font-size:13px;padding:8px 12px 8px 32px;border-radius:var(--r);outline:none;transition:border-color .15s;}
+.sbox input:focus{border-color:var(--acc);background:#fff;}
+.si{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none;}
+.chips{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap;}
+.chip{font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px;border:1.5px solid var(--bdr);background:#fff;color:var(--mut);cursor:pointer;transition:all .12s;user-select:none;font-family:var(--sans);}
+.chip:hover{border-color:var(--bdr2);color:var(--txt);}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc);}
+.rlist{flex:1;overflow-y:auto;min-height:0;}
+.ritem{padding:11px 13px;border-bottom:1px solid var(--bdr);cursor:pointer;transition:background .1s;}
+.ritem:hover{background:var(--s2);}
+.ritem.sel{background:var(--acc-lt);border-left:3px solid var(--acc);padding-left:10px;}
+.ri-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.ri-num{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--acc);}
+.ri-tit{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+.ri-cli{font-size:11px;color:var(--mut);margin-top:1px;}
+.ri-mnt{font-family:var(--mono);font-size:11px;font-weight:500;white-space:nowrap;text-align:right;}
+.bdg{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;letter-spacing:.04em;white-space:nowrap;}
+.bp{background:#FEF3DC;color:#8B5E0A;}
+.ba{background:#EBF3EE;color:#2A5C45;}
+.bc{background:var(--s2);color:var(--mut);}
+.ri-kind{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--s3);color:var(--mut);font-family:var(--mono);}
+.lempty{padding:40px 16px;text-align:center;color:var(--mut);font-size:13px;}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--bdr2);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.R{flex:1;overflow-y:auto;padding:22px 26px;display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0;}
+.empty-r{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mut);gap:12px;text-align:center;padding:40px;}
+.empty-r svg{opacity:.15;}
+.empty-r h2{font-size:17px;font-weight:700;color:var(--txt);}
+.empty-r p{font-size:13px;max-width:250px;line-height:1.6;}
+.dcard{background:var(--surface);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden;flex-shrink:0;}
+.dcard-hd{padding:16px 22px;border-bottom:1px solid var(--bdr);background:var(--s2);display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.dcard-num{font-family:var(--mono);font-size:11px;color:var(--acc);font-weight:500;letter-spacing:.04em;}
+.dcard-tit{font-size:18px;font-weight:700;margin-top:3px;line-height:1.2;letter-spacing:-.01em;}
+.dcard-sub{font-size:12px;color:var(--mut);margin-top:4px;}
+.dcard-badges{display:flex;gap:6px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
+.amounts{display:grid;grid-template-columns:repeat(3,1fr);}
+.ait{padding:14px 22px;border-right:1px solid var(--bdr);}
+.ait:last-child{border-right:none;}
+.albl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);}
+.aval{font-size:17px;font-weight:600;font-family:var(--mono);margin-top:4px;letter-spacing:-.02em;color:var(--txt);}
+.asub{font-size:11px;color:var(--mut);font-family:var(--mono);margin-top:2px;}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);}
+.mit{padding:10px 22px;border-right:1px solid var(--bdr);border-bottom:1px solid var(--bdr);}
+.mit:nth-child(3n){border-right:none;}
+.mit.full{grid-column:1/-1;border-right:none;}
+.mit.half{grid-column:span 2;}
+.mlbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);}
+.mval{font-size:13px;font-weight:500;margin-top:3px;}
+.mval.mono{font-family:var(--mono);font-size:12px;}
+.pct-grid{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--bdr);}
+.pct-item{padding:11px 14px;border-right:1px solid var(--bdr);text-align:center;}
+.pct-item:last-child{border-right:none;}
+.pct-lbl{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);}
+.pct-val{font-size:14px;font-weight:600;font-family:var(--mono);margin-top:4px;color:var(--acc);}
+.fcard{background:var(--surface);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden;flex-shrink:0;}
+.fhd{padding:14px 22px;border-bottom:1px solid var(--bdr);background:var(--acc);color:#fff;display:flex;align-items:center;gap:10px;}
+.fhd h2{font-size:14px;font-weight:600;}
+.fbody{padding:20px;}
+.stitle{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--bdr);}
+.fsec{margin-bottom:18px;}
+.frow{display:grid;gap:12px;}
+.c2{grid-template-columns:1fr 1fr;}
+.c3{grid-template-columns:1fr 1fr 1fr;}
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fg label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);}
+input,select,textarea{background:#fff;border:1.5px solid var(--bdr);color:var(--txt);font-size:13px;padding:8px 11px;border-radius:var(--r);outline:none;transition:border-color .15s;width:100%;font-family:var(--sans);}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);}
+input[type=number]{font-family:var(--mono);}
+textarea{resize:vertical;min-height:70px;}
+.hint{font-size:11px;color:var(--mut);margin-top:3px;}
+.iva-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+.iva-opt{border:1.5px solid var(--bdr);border-radius:var(--r);padding:10px 13px;cursor:pointer;transition:all .12s;background:#fff;display:flex;align-items:center;gap:10px;}
+.iva-opt:hover{border-color:var(--bdr2);}
+.iva-opt.on{border-color:var(--acc);background:var(--acc-lt);}
+.iva-dot{width:15px;height:15px;border-radius:50%;border:2px solid var(--bdr2);flex-shrink:0;transition:all .12s;display:flex;align-items:center;justify-content:center;}
+.iva-opt.on .iva-dot{border-color:var(--acc);background:var(--acc);}
+.iva-dot-inner{width:6px;height:6px;border-radius:50%;background:#fff;display:none;}
+.iva-opt.on .iva-dot-inner{display:block;}
+.iva-label{font-size:13px;font-weight:500;}
+.iva-sub{font-size:11px;color:var(--mut);}
+.toggle-row{display:flex;gap:8px;margin-bottom:12px;}
+.topt{flex:1;border:1.5px solid var(--bdr);border-radius:var(--r);padding:9px 13px;cursor:pointer;transition:all .12s;background:#fff;text-align:center;}
+.topt:hover{border-color:var(--bdr2);}
+.topt.on{border-color:var(--acc);background:var(--acc-lt);}
+.topt-lbl{font-size:13px;font-weight:600;}
+.topt-sub{font-size:11px;color:var(--mut);margin-top:2px;}
+.sarea{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;border-top:1px solid var(--bdr);margin-top:18px;}
+.ssum{font-size:13px;color:var(--mut);}
+.bsub{background:var(--acc);color:#fff;border:none;padding:9px 22px;border-radius:var(--r);font-weight:600;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap;transition:opacity .15s;font-family:var(--sans);}
+.bsub:hover{opacity:.85;}
+.bsub:disabled{opacity:.4;cursor:not-allowed;}
+.bcancel{background:transparent;border:1.5px solid var(--bdr);color:var(--mut);padding:8px 16px;border-radius:var(--r);font-size:13px;cursor:pointer;transition:all .15s;font-family:var(--sans);}
+.bcancel:hover{color:var(--txt);border-color:var(--bdr2);}
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:600;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-ov.open{opacity:1;pointer-events:all;}
+.modal-box{background:#fff;border-radius:12px;padding:24px;max-width:420px;width:90%;transform:scale(.96);transition:transform .2s;box-shadow:0 16px 48px rgba(0,0,0,.18);}
+.modal-ov.open .modal-box{transform:scale(1);}
+.modal-title{font-size:15px;font-weight:700;margin-bottom:4px;}
+.modal-sub{font-size:12px;color:var(--mut);margin-bottom:16px;}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;padding-top:14px;border-top:1px solid var(--bdr);}
+.input-error{border-color:var(--red) !important;background:#fff5f5 !important;}
+.error-msg{font-size:11px;color:var(--red);margin-top:4px;font-weight:500;}
+.main-tab{font-family:var(--sans);transition:all .15s;}
+.main-tab.on{color:var(--acc) !important;border-bottom-color:var(--acc) !important;}
+.main-tab:hover{color:var(--txt) !important;}
+.modal-proj{max-width:560px;}
+.proj-step{display:none;}
+.proj-step.active{display:block;}
+.proj-opts{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;margin-bottom:4px;}
+.proj-opt{border:1.5px solid var(--bdr);border-radius:var(--r);padding:10px 13px;cursor:pointer;transition:all .12s;background:#fff;display:flex;justify-content:space-between;align-items:center;}
+.proj-opt:hover{border-color:var(--bdr2);background:var(--s2);}
+.proj-opt.on{border-color:var(--acc);background:var(--acc-lt);}
+.proj-opt-name{font-size:13px;font-weight:600;}
+.proj-opt-id{font-family:var(--mono);font-size:11px;color:var(--mut);}
+.proj-opt-status{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;flex-shrink:0;}
+.ps-ini{background:#EBF3EE;color:#2A5C45;}
+.ps-con{background:#FEF3DC;color:#8B5E0A;}
+.ps-pau{background:var(--s2);color:var(--mut);}
+.step-tabs{display:flex;border-bottom:1px solid var(--bdr);margin-bottom:14px;}
+.step-tab{flex:1;padding:9px;text-align:center;font-size:12px;font-weight:600;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;font-family:var(--sans);}
+.step-tab.on{color:var(--acc);border-bottom-color:var(--acc);}
+.btn-approve{background:var(--acc);color:#fff;border:none;padding:7px 14px;border-radius:var(--r);font-weight:600;font-size:11px;cursor:pointer;white-space:nowrap;transition:opacity .15s;font-family:var(--sans);}
+.btn-approve:hover{opacity:.85;}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--txt);color:#fff;border-radius:10px;padding:11px 16px;font-size:13px;display:flex;align-items:center;gap:8px;z-index:999;transform:translateY(60px);opacity:0;transition:all .25s;max-width:320px;box-shadow:0 8px 24px rgba(0,0,0,.18);}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.ok{background:var(--acc);}
+.toast.err{background:var(--red);}
+.cov{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:500;opacity:0;pointer-events:none;transition:opacity .2s;}
+.cov.open{opacity:1;pointer-events:all;}
+.cbox{background:#fff;border-radius:14px;padding:28px;max-width:360px;width:90%;text-align:center;transform:scale(.96);transition:transform .2s;}
+.cov.open .cbox{transform:scale(1);}
+.cicon{font-size:38px;margin-bottom:10px;}
+.ctit{font-size:16px;font-weight:700;}
+.cnum{font-family:var(--mono);font-size:18px;font-weight:500;color:var(--acc);margin:8px 0;}
+.csub{font-size:12px;color:var(--mut);line-height:1.5;}
+.bok{background:var(--acc);color:#fff;border:none;padding:10px 24px;border-radius:var(--r);font-weight:600;font-size:13px;cursor:pointer;width:100%;margin-top:12px;font-family:var(--sans);}
+@media(max-width:960px){
+  html,body{height:auto;overflow:auto;}
+  .shell{flex-direction:column;height:auto;overflow:visible;}
+  .L{width:100%;min-width:unset;max-width:unset;height:auto;max-height:44vh;flex-shrink:unset;}
+  .R{overflow-y:visible;padding:12px 14px;}
+  .frow.c3{grid-template-columns:1fr 1fr;}
+  .pct-grid{grid-template-columns:repeat(3,1fr);}
+  .dcard-hd{flex-direction:column;gap:8px;}
+  .dcard-badges{justify-content:flex-start;flex-wrap:wrap;}
+  .amounts{grid-template-columns:1fr 1fr 1fr;}
+  .mgrid{grid-template-columns:1fr 1fr;}
+  .mit.full,.mit.half{grid-column:1/-1;}
+  .ait{border-right:none;border-bottom:1px solid var(--bdr);}
+  .ait:last-child{border-bottom:none;}
+}
+@media(max-width:600px){
+  .amounts{grid-template-columns:1fr;}
+  .iva-grid,.toggle-row,.frow.c2,.frow.c3{grid-template-columns:1fr;}
+  .toggle-row{flex-direction:column;}
+  .pct-grid{grid-template-columns:1fr 1fr;}
+  .modal-box{padding:16px;}
+  .modal-proj{max-width:100%;}
+  .lhd-top{flex-direction:column;align-items:flex-start;gap:8px;}
+}
+/* ── PRINT BUTTON ── */
+.btn-print{background:transparent;border:1.5px solid var(--bdr2);color:var(--mut);padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--sans);transition:all .15s;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;}
+.btn-print:hover{border-color:var(--acc);color:var(--acc);}
+/* ── PRINT STYLES ── */
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  html,body{height:auto;overflow:visible;}
+  .shell{display:block;height:auto;}
+  .L,.lhd,.tabs,.modal-overlay,.btn-print,.btn-approve,.btn-new,
+  button[onclick*="cancelarRFP"],button[onclick*="abrirCambioEstatus"],
+  button[onclick*="editUbicacion"],button[onclick*="abrirModalProj"],
+  #po-edit,#new-form-wrap,.form-overlay{display:none!important;}
+  .R{width:100%!important;max-width:100%!important;height:auto!important;overflow:visible!important;background:#fff;}
+  .dcard{box-shadow:none!important;border:1px solid #ddd!important;break-inside:avoid;margin-bottom:16px;}
+  .dcard-hd{background:#f5f5f0!important;}
+  .amounts{display:grid;grid-template-columns:repeat(3,1fr)!important;}
+  .mgrid{grid-template-columns:repeat(2,1fr)!important;}
+  .ait,.mit{break-inside:avoid;}
+  .empty-r{display:none;}
+  @page{margin:18mm 15mm;}
+}
+
+/* v5.8 homologado GHC */
+.frow2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.fdd-w{display:flex;flex-direction:column;gap:3px;font-size:9.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.fdd{appearance:none;-webkit-appearance:none;font-family:var(--sans);font-size:12px;font-weight:600;color:var(--txt);padding:7px 26px 7px 9px;border:1.5px solid var(--bdr);border-radius:8px;cursor:pointer;outline:none;text-transform:none;letter-spacing:0;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236A6760' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center}
+.fdd:focus,.fdd:hover{border-color:var(--acc)}.fdd.act{border-color:var(--acc);background-color:var(--acc-lt);color:var(--acc)}
+.btn-approve{background:var(--grn)!important}
+html.emb .lhd{padding:12px 13px 10px}
+.modal-ov.open{opacity:1!important;pointer-events:auto!important}.modal-ov.open .modal-box{transform:none!important}
+</style>
+<style id="ios-fix">/* v5.5 iPhone */
+html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
+@media (max-width:820px){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{font-size:16px!important}}
+@supports (-webkit-touch-callout:none){button,.chip,.tab,.abtn{touch-action:manipulation}}
+</style>
+<style id="mob-v56">
+/* v5.6 OCs y Pagos en celular / iPhone: lista → detalle a pantalla completa */
+.mback,.mdash{display:none}
+@media (max-width:760px){
+  html,body{height:100%;overflow:hidden}
+  .shell{display:block!important;height:100dvh!important;min-height:0!important}
+  .L{width:100%!important;min-width:0!important;height:100dvh!important;max-height:none!important;border-right:0!important;position:relative!important}
+  .R{position:fixed!important;inset:0;z-index:60;background:var(--bg);transform:translateX(104%);transition:transform .24s ease;overflow-y:auto!important;-webkit-overflow-scrolling:touch;padding:54px 12px calc(28px + env(safe-area-inset-bottom))!important;box-shadow:-8px 0 24px rgba(0,0,0,.08)}
+  body.mr .R{transform:none}
+  .mback{position:fixed;top:8px;left:8px;z-index:62;align-items:center;gap:6px;background:#fff;border:1px solid var(--bdr);border-radius:20px;padding:8px 14px 8px 10px;font:700 13px var(--sans);color:var(--acc);box-shadow:0 4px 14px rgba(0,0,0,.1);cursor:pointer}
+  body.mr .mback{display:flex}
+  .mdash{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 10px 0;padding:9px;border:1.5px solid var(--bdr);border-radius:10px;background:var(--s2);font:700 12px var(--sans);color:var(--acc);cursor:pointer}
+  /* rejillas a una columna */
+  .mgrid,.c2,.c3,.c4,.frow.c2,.frow.c3,.frow.c4,.amts,.ogrid,.oc-section{grid-template-columns:1fr!important}
+  .amounts,.amounts.with-dscto,.dash-grid{grid-template-columns:1fr 1fr!important}
+  .cc-grid{grid-template-columns:1fr!important}
+  /* tablas anchas: deslizar de lado */
+  .items-wrap,.tw,.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .items-head,.item-row{min-width:680px}
+  table{font-size:12px}
+  /* ventanas como hoja inferior */
+  .modal-ov,.modal-cc,.cov{align-items:flex-end!important}
+  .modal-box,.modal-cc-box,.cbox{width:100%!important;max-width:none!important;border-radius:18px 18px 0 0!important;max-height:92dvh;overflow-y:auto;padding:20px 16px calc(20px + env(safe-area-inset-bottom))!important}
+  /* toques cómodos */
+  button,.btn-new,.abtn,.chip,.tn{min-height:38px}
+  .tn{padding:9px 12px!important}
+  .ritem,.oitem{padding-top:12px!important;padding-bottom:12px!important}
+}
+@media (min-width:761px) and (max-width:1100px){
+  html,body{height:100%!important;overflow:hidden!important}
+  .shell{display:flex!important;flex-direction:row!important;height:100dvh!important;min-height:0!important}
+  .L{width:300px!important;min-width:260px!important;height:100dvh!important;max-height:none!important}
+  .R{overflow-y:auto!important;height:100dvh}
+  .R{padding:16px!important}
+  .mgrid,.c3,.c4{grid-template-columns:1fr 1fr!important}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1B4F72">
+</head>
+<body>
+<div class="shell">
+
+<!-- ══ LEFT ══ -->
+<div class="L">
+  <div class="lhd">
+    <div class="lhd-top">
+      <div>
+        <h1>RFP</h1>
+        <p id="me-line">Timbrar y aprobar</p>
+      </div>
+      <button class="btn-new" onclick="showForm()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Nuevo RFP
+      </button>
+    </div>
+  </div>
+  <!-- Main view tabs -->
+  <div style="display:flex;border-bottom:1px solid var(--bdr);">
+    <div class="main-tab on" id="mtab-rfp" onclick="setMainTab('rfp')" style="flex:1;padding:10px 6px;text-align:center;font-size:12px;font-weight:700;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;">Presupuestos</div>
+    <div class="main-tab" id="mtab-proj" onclick="setMainTab('proj')" style="flex:1;padding:10px 6px;text-align:center;font-size:12px;font-weight:700;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;">Proyectos</div>
+  </div>
+
+  <!-- RFP panel -->
+  <div id="panel-rfp" style="display:flex;flex-direction:column;flex:1;overflow:hidden;min-height:0;">
+    <div class="lsrch">
+      <div class="sbox">
+        <svg class="si" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="q" placeholder="Número, título, cliente…" autocomplete="off">
+      </div>
+      <div class="frow2">
+        <label class="fdd-w"><span>Ver</span><select class="fdd" id="f-st" onchange="filt=this.value;this.classList.toggle('act',filt!=='all');renderList()"></select></label>
+        <label class="fdd-w"><span>Tipo</span><select class="fdd" id="f-kd" onchange="renderList()"><option value="">Todos</option><option value="OB">Obra</option><option value="MT">Mantenimiento</option><option value="SV">Servicio</option><option value="VP">Venta de productos</option><option value="PR">Proyecto ejecutivo</option><option value="FA">Factoraje</option><option value="AM">Acuerdo modificatorio</option></select></label>
+      </div>
+    </div>
+    <div class="rlist" id="rlist"><div class="lempty"><span class="spin"></span>Cargando…</div></div>
+  </div>
+
+  <!-- Proyectos panel -->
+  <div id="panel-proj" style="display:none;flex-direction:column;flex:1;overflow:hidden;min-height:0;">
+    <div class="lsrch">
+      <div class="sbox">
+        <svg class="si" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="qp" placeholder="Proyecto, cliente…" autocomplete="off" oninput="renderProjectList()">
+      </div>
+      <div class="chips" style="margin-top:8px">
+        <span class="chip on" onclick="setProjFilt(this,'all')">Todos</span>
+        <span class="chip" onclick="setProjFilt(this,'Por iniciar')">Por iniciar</span>
+        <span class="chip" onclick="setProjFilt(this,'En construcción')">En construcción</span>
+        <span class="chip" onclick="setProjFilt(this,'En pausa')">En pausa</span>
+        <span class="chip" onclick="setProjFilt(this,'Terminado')">Terminado</span>
+      </div>
+    </div>
+    <div class="rlist" id="plist"><div class="lempty"><span class="spin"></span>Cargando…</div></div>
+  </div>
+</div>
+
+<!-- ══ RIGHT ══ -->
+<div class="R" id="R">
+  <div class="empty-r">
+    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/></svg>
+    <h2>Selecciona una RFP</h2>
+    <p>O crea una nueva con el botón de arriba</p>
+  </div>
+</div>
+</div>
+
+<!-- Confirm -->
+<div class="cov" id="cov">
+  <div class="cbox">
+    <div class="cicon">✅</div>
+    <div class="ctit">RFP registrada</div>
+    <div class="cnum" id="cnew-num">—</div>
+    <div class="csub" id="cnew-sub">Guardada exitosamente en el sistema</div>
+    <button class="bok" onclick="document.getElementById('cov').classList.remove('open')">Listo</button>
+  </div>
+</div>
+
+<!-- Modal aprobar / ligar proyecto -->
+<div class="modal-ov" id="modal-proj">
+  <div class="modal-box modal-proj">
+    <div class="modal-title">Aprobar RFP y ligar proyecto</div>
+    <div class="modal-sub" id="mp-sub">Selecciona o crea el proyecto para este RFP</div>
+
+    <!-- Tabs: Existente / Nuevo -->
+    <div class="step-tabs">
+      <div class="step-tab on" id="ptab-exist" onclick="setProjTab('exist')">Proyecto existente</div>
+      <div class="step-tab" id="ptab-new" onclick="setProjTab('new')">+ Crear proyecto nuevo</div>
+    </div>
+
+    <!-- TAB: Proyectos existentes -->
+    <div class="proj-step active" id="pstep-exist">
+      <div style="font-size:12px;color:var(--mut);margin-bottom:10px" id="mp-cli-label">Proyectos activos del cliente:</div>
+      <div class="proj-opts" id="proj-opts-list">
+        <div style="text-align:center;color:var(--mut);padding:20px;font-size:13px"><span class="spin"></span>Cargando…</div>
+      </div>
+      <div id="no-proj-msg" style="display:none;text-align:center;padding:16px;color:var(--mut);font-size:13px">
+        No hay proyectos activos para este cliente.<br>
+        <span style="font-size:12px">Usa la pestaña "Crear proyecto nuevo".</span>
+      </div>
+    </div>
+
+    <!-- TAB: Nuevo proyecto -->
+    <div class="proj-step" id="pstep-new">
+      <!-- Cliente (read-only, same as RFP) -->
+      <div style="background:var(--s2);border:1.5px solid var(--bdr);border-radius:var(--r);padding:9px 14px;margin-bottom:13px;display:flex;align-items:center;gap:8px">
+        <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut2)">Cliente</span>
+        <span style="font-size:13px;font-weight:500;color:var(--mut)" id="np-cli-label">—</span>
+      </div>
+      <div class="frow" style="margin-bottom:13px">
+        <div class="fg">
+          <label>Nombre del proyecto *</label>
+          <input type="text" id="np-nombre" placeholder="Nombre descriptivo del proyecto">
+        </div>
+      </div>
+      <div class="frow c2" style="margin-bottom:13px">
+        <div class="fg">
+          <label>Ciudad / Estado</label>
+          <input type="text" id="np-ciudad" placeholder="Ej. CDMX, Querétaro">
+        </div>
+        <div class="fg">
+          <label>Dirección</label>
+          <input type="text" id="np-dir" placeholder="Calle, número, colonia">
+        </div>
+      </div>
+      <div class="frow c2" style="margin-bottom:13px">
+        <div class="fg">
+          <label>Fecha de inicio</label>
+          <input type="date" id="np-inicio">
+        </div>
+        <div class="fg">
+          <label>Duración estimada (días)</label>
+          <input type="number" id="np-dias" min="1" placeholder="Ej. 90">
+        </div>
+      </div>
+      <div class="frow c2" style="margin-bottom:13px">
+        <div class="fg">
+          <label>Residente responsable</label>
+          <select id="np-residente"><option value="">— Selecciona —</option></select>
+        </div>
+        <div class="fg">
+          <label>Supervisor</label>
+          <select id="np-supervisor"><option value="">— Selecciona —</option></select>
+        </div>
+      </div>
+      <input type="hidden" id="np-status" value="En construcción">
+    </div>
+
+    <div class="fg" style="margin-top:12px"><label>Nota de aprobación (opcional)</label><textarea id="ap-nota" rows="2" placeholder="Ej. Aprobada por cliente vía correo del 10-dic; OC 4500123" style="width:100%;resize:vertical"></textarea></div>
+    <div class="modal-footer">
+      <button class="bcancel" onclick="cerrarModalProj()">Cancelar</button>
+      <button class="bsub" id="mp-btn" onclick="confirmarProj()" style="padding:9px 20px">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+        <span id="mp-btn-lbl">Aprobar y ligar</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal cambio estatus proyecto -->
+<div class="modal-ov" id="modal-estatus">
+  <div class="modal-box" style="max-width:360px">
+    <div class="modal-title">Cambiar estatus del proyecto</div>
+    <div class="modal-sub" id="mes-nombre">—</div>
+    <input type="hidden" id="mes-uuid">
+    <div style="display:flex;flex-direction:column;gap:8px;margin:16px 0">
+      <div class="proj-opt" id="meso-Por-iniciar" onclick="selEstatus('Por iniciar',this)">
+        <div class="proj-opt-name">Por iniciar</div>
+        <span class="proj-opt-status ps-ini">Por iniciar</span>
+      </div>
+      <div class="proj-opt" id="meso-En-construccion" onclick="selEstatus('En construcción',this)">
+        <div class="proj-opt-name">En construcción</div>
+        <span class="proj-opt-status ps-con">En construcción</span>
+      </div>
+      <div class="proj-opt" id="meso-En-pausa" onclick="selEstatus('En pausa',this)">
+        <div class="proj-opt-name">En pausa</div>
+        <span class="proj-opt-status ps-pau">En pausa</span>
+      </div>
+      <div class="proj-opt" id="meso-Terminado" onclick="selEstatus('Terminado',this)">
+        <div class="proj-opt-name">Terminado</div>
+        <span class="proj-opt-status bc">Terminado</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="bcancel" onclick="cerrarModalEstatus()">Cancelar</button>
+      <button class="bsub" id="mes-btn" onclick="guardarEstatus()" style="padding:9px 20px">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+        Guardar estatus
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Modal nuevo cliente -->
+<div class="modal-ov" id="modal-cliente">
+  <div class="modal-box">
+    <div class="modal-title">Nuevo cliente</div>
+    <div class="modal-sub">El cliente se agregará a la lista y quedará disponible en futuros RFPs</div>
+    <div class="fg" style="margin-bottom:14px">
+      <label>Nombre del cliente *</label>
+      <input type="text" id="nc-nombre" placeholder="Nombre completo o razón social" oninput="ncValidar()">
+    </div>
+    <div class="fg">
+      <label>Siglas (3 letras) *</label>
+      <input type="text" id="nc-code" placeholder="Ej. GHC" maxlength="3"
+        oninput="this.value=this.value.toUpperCase().replace(/[^A-Z]/g,''); ncValidarCode()">
+      <div class="error-msg" id="nc-code-err" style="display:none">Estas siglas ya están en uso</div>
+      <div class="hint" id="nc-code-ok" style="display:none;color:var(--acc)">✓ Siglas disponibles</div>
+    </div>
+    <div class="modal-footer">
+      <button class="bcancel" onclick="cerrarModalCliente()">Cancelar</button>
+      <button class="bsub" id="nc-btn" onclick="guardarCliente()" style="padding:9px 20px">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+        Agregar cliente
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-ov" id="modal-ask"><div class="modal-box" style="max-width:400px"><div class="modal-title" id="ask-t"></div><div class="modal-sub" id="ask-s"></div>
+  <textarea id="ask-i" rows="3" style="width:100%;display:none;margin-top:6px" placeholder=""></textarea>
+  <div class="modal-footer"><button class="bcancel" id="ask-no">Cancelar</button><button class="bsub" id="ask-ok">Aceptar</button></div></div></div>
+<div class="toast" id="toast"><span id="tmsg"></span></div>
+
+<script>
+const SB_URL = 'https://fssbqencxpmmjmxgnmpe.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzc2JxZW5jeHBtbWpteGdubXBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ2NzM5NzUsImV4cCI6MjA3MDI0OTk3NX0.fsWpdmHPaKYn8P767fo5rqPHkBsQbDjplXs2xbGg9MY';
+const sb = supabase.createClient(SB_URL, SB_KEY, { db: { schema: 'ops' }, auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-auth'} });
+;(function(){if(window.top===window)return;try{const H=parent.GHCRT;if(!H)return;sb.channel=n=>H.channel(n,window);sb.removeChannel=c=>{H.remove(c);return Promise.resolve('ok')};addEventListener('pagehide',()=>H.dropWin(window))}catch(e){}})();
+let ME=null,CAN_APPROVE=false,COSTO={};
+function ask({title,sub='',input=false,placeholder='',ok='Aceptar',danger=false}){return new Promise(res=>{const m=document.getElementById('modal-ask');
+  document.getElementById('ask-t').textContent=title;document.getElementById('ask-s').textContent=sub;const i=document.getElementById('ask-i');i.style.display=input?'block':'none';i.value='';i.placeholder=placeholder;
+  const b=document.getElementById('ask-ok');b.textContent=ok;b.style.background=danger?'var(--red)':'';m.classList.add('open');setTimeout(()=>input&&i.focus(),60);
+  const done=v=>{m.classList.remove('open');res(v)};b.onclick=()=>done(input?(i.value.trim()||null):true);document.getElementById('ask-no').onclick=()=>done(false);m.onclick=e=>{if(e.target===m)done(false)}})}
+
+let RFPs=[], clients=[], residents=[];
+let filt='all', curRFP=null;
+let ivaMode='sin', indMode='desglosado';
+
+// ── BOOT ──
+(async () => {
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){document.getElementById('R').innerHTML='<div class="empty-r"><h2>Inicia sesión en la app GHC</h2></div>';return}
+  const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,activo,modulos').ilike('email',session.user.email).maybeSingle();
+  const mods=u?(u.rol==='admin'?['rfp','rfp_aprobar']:(u.modulos||[])):[];
+  if(!u||u.activo===false||!mods.includes('rfp')){document.querySelector('.shell').innerHTML='<div class="empty-r" style="width:100%"><h2>Sin acceso al módulo de RFP</h2><p>Pídelo a un administrador.</p></div>';return}
+  ME=u;CAN_APPROVE=mods.includes('rfp_aprobar');document.getElementById('me-line').textContent=(u.nombre||u.email)+(CAN_APPROVE?' · puede aprobar':'');
+  if(CAN_APPROVE)filt='Pendiente de aprobación';
+  const [r1, r2] = await Promise.all([
+    sb.from('client').select('client_id,client_name,client_code').order('client_name'),
+    sb.from('resident').select('resident_id,full_name').eq('activo',true).order('full_name'),
+    loadRFPs(),
+  ]);
+  clients   = r1.data || [];
+  residents = r2.data || [];
+  sb.channel('rfp-live').on('postgres_changes',{event:'*',schema:'ops',table:'rfp'},deb(async p=>{const keep=curRFP&&curRFP.rfp_uuid;await loadRFPs();if(keep){curRFP=RFPs.find(r=>r.rfp_uuid===keep)||curRFP;if(!document.getElementById('f-titulo'))renderDetail()}},800)).subscribe();
+})();
+
+async function loadRFPs() {
+  const cols=`rfp_uuid,rfp_number,titulo,rfp_kind,status,
+             client_id,project_uuid,
+             amount_without_vat,vat_amount,amount_with_vat,currency,
+             pct_indirecto_campo,pct_indirecto_oficina,pct_financiamiento,
+             pct_utilidad,pct_cargos_adicionales,
+             purchase_order,file_url,created_at,approved_at,creado_por,aprobado_por,aprobacion_nota,cancelado_por,cancelado_motivo,
+             client:client_id(client_name,client_code),
+             resident:presupuestado_por(full_name),
+             project:project_uuid(project_id,project_name)`;
+  let data=[],error=null;
+  for(let from=0;;from+=1000){const r=await sb.from('rfp').select(cols).order('created_at',{ascending:false}).range(from,from+999);if(r.error){error=r.error;break}data=data.concat(r.data||[]);if((r.data||[]).length<1000)break}
+  if (error) {
+    document.getElementById('rlist').innerHTML = '<div class="lempty">❌ ' + error.message + '</div>';
+    return;
+  }
+  RFPs = data || [];
+  renderList();
+  try{parent.postMessage({ghcBadge:'rfp',n:CAN_APPROVE?RFPs.filter(r=>r.status==='Pendiente de aprobación').length:0},'*')}catch(e){}
+}
+
+// ── FILTER ──
+document.getElementById('q').addEventListener('input', deb(renderList, 240));
+function setF(el, val) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+  el.classList.add('on'); filt = val; renderList();
+}
+
+function renderList() {
+  const q = document.getElementById('q').value.toLowerCase().trim();
+  const kd=document.getElementById('f-kd').value;
+  const base=RFPs.filter(r=>!kd||r.rfp_kind===kd);
+  const cnt=k=>k==='all'?base.length:base.filter(r=>r.status===k).length;
+  const sel=document.getElementById('f-st');sel.innerHTML=[['all','Todas'],['Pendiente de aprobación','Pendientes de aprobar'],['Aprobada','Aprobadas'],['Cancelada','Canceladas']].map(([k,l])=>`<option value="${k}" ${filt===k?'selected':''}>${l} (${cnt(k)})</option>`).join('');sel.classList.toggle('act',filt!=='all');
+  const list = base.filter(r => {
+    if (filt !== 'all' && r.status !== filt) return false;
+    if (!q) return true;
+    return [r.rfp_number, r.titulo, r.client?.client_name, r.project?.project_id, r.project?.project_name].some(s => s && s.toLowerCase().includes(q));
+  });
+  const el = document.getElementById('rlist');
+  if (!list.length) { el.innerHTML = '<div class="lempty">Sin resultados</div>'; return; }
+  const kinds = {OB:'Obra',MT:'Mant.',SV:'Servicio',VP:'Venta Prod.',PR:'Proy. Ejec.',FA:'Factoraje',AM:'Ac. Modificatorio'};
+  el.innerHTML = list.map(r => {
+    const sel = curRFP && curRFP.rfp_uuid === r.rfp_uuid ? 'sel' : '';
+    const bc = r.status==='Aprobada'?'ba':r.status==='Cancelada'?'bc':'bp';
+    return `<div class="ritem ${sel}" onclick="pickRFP('${r.rfp_uuid}')">
+      <div class="ri-top">
+        <div style="min-width:0">
+          <div style="display:flex;align-items:center;gap:5px">
+            <span class="ri-num">${r.rfp_number||'—'}</span>
+            <span class="ri-kind">${r.rfp_kind}</span>
+          </div>
+          <div class="ri-tit">${r.titulo||'Sin título'}</div>
+          <div class="ri-cli">${r.client?.client_name||'—'}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div class="ri-mnt" style="${parseFloat(r.amount_with_vat)<0?'color:var(--red)':''}">${fmtM(parseFloat(r.amount_with_vat)||0)}</div>
+          <div style="font-size:10px;color:var(--mut);margin-top:1px;font-family:var(--mono)">${fmtM(parseFloat(r.amount_without_vat)||0)} <span style="opacity:.6">s/IVA</span></div>
+          <div style="margin-top:4px"><span class="bdg ${bc}">${r.status}</span></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── SELECT RFP ──
+function pickRFP(uuid) {
+  curRFP = RFPs.find(r => r.rfp_uuid === uuid);
+  if (!curRFP) return;
+  renderList();
+  renderDetail();
+}
+
+function renderDetail() {
+  const r = curRFP;
+  const kinds = {OB:'Obra',MT:'Mantenimiento',SV:'Servicio',VP:'Venta de Productos',PR:'Proyecto Ejecutivo',FA:'Factoraje',AM:'Acuerdo Modificatorio / Deductiva'};
+  const pcts = [
+    {lbl:'Ind. Campo', val:r.pct_indirecto_campo},
+    {lbl:'Ind. Oficina', val:r.pct_indirecto_oficina},
+    {lbl:'Financ.', val:r.pct_financiamiento},
+    {lbl:'Utilidad', val:r.pct_utilidad},
+    {lbl:'Cargos adic.', val:r.pct_cargos_adicionales},
+  ];
+  const hasPcts = pcts.some(p => parseFloat(p.val) > 0);
+  const bc = r.status==='Aprobada'?'ba':r.status==='Cancelada'?'bc':'bp';
+
+  document.getElementById('R').innerHTML = `
+  <div class="dcard">
+    <div class="dcard-hd">
+      <div>
+        <div class="dcard-num">${r.rfp_number||'—'} · ${kinds[r.rfp_kind]||r.rfp_kind}</div>
+        <div class="dcard-tit">${r.titulo||'Sin título'}</div>
+        <div class="dcard-sub">${r.client?.client_name||'—'} · ${r.resident?.full_name ? 'Presupuestó: '+r.resident.full_name : 'Sin asignar'}</div>
+      </div>
+      <div class="dcard-badges">
+        <span class="bdg ${bc}">${r.status}</span>
+        ${r.status === 'Pendiente de aprobación' ? (CAN_APPROVE?`<button class="btn-approve" onclick="abrirModalProj()">✓ Aprobar RFP</button>`:`<span class="bdg bp" title="Solo quien tenga permiso de aprobar">Esperando aprobación</span>`) : ''}
+        <button class="btn-print" onclick="copiarFolio()">⧉ Copiar folio</button>
+        ${r.status !== 'Cancelada' && r.status !== 'Aprobada' ? `<button style="background:transparent;border:1.5px solid var(--red);color:var(--red);padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;" onclick="cancelarRFP()">✕ Cancelar</button>` : ''}
+        <button class="btn-print" onclick="window.print()">⎙ Imprimir PDF</button>
+      </div>
+    </div>
+
+    <div class="amounts">
+      <div class="ait">
+        <div class="albl">Sin IVA</div>
+        <div class="aval" style="${parseFloat(r.amount_without_vat)<0?'color:var(--red)':''}">${fmtM(parseFloat(r.amount_without_vat)||0)}</div>
+        <div class="asub">${r.currency||'MXN'}</div>
+      </div>
+      <div class="ait">
+        <div class="albl">IVA</div>
+        <div class="aval" style="${parseFloat(r.vat_amount)<0?'color:var(--red)':''}">${fmtM(parseFloat(r.vat_amount)||0)}</div>
+        <div class="asub">${parseFloat(r.amount_without_vat) !== 0 ? Math.abs(Math.round((parseFloat(r.vat_amount)/parseFloat(r.amount_without_vat))*100))+'%' : '—'}</div>
+      </div>
+      <div class="ait">
+        <div class="albl">Total con IVA</div>
+        <div class="aval" style="color:${parseFloat(r.amount_with_vat)<0?'var(--red)':'var(--acc)'}">${fmtM(parseFloat(r.amount_with_vat)||0)}</div>
+        <div class="asub">&nbsp;</div>
+      </div>
+    </div>
+
+    <div class="mgrid">
+      <div class="mit"><div class="mlbl">Cliente</div><div class="mval">${r.client?.client_name||'—'}</div></div>
+      <div class="mit"><div class="mlbl">Tipo</div><div class="mval">${kinds[r.rfp_kind]||r.rfp_kind}</div></div>
+      <div class="mit"><div class="mlbl">Presupuestó</div><div class="mval">${r.resident?.full_name||'—'}</div></div>
+      <div class="mit half">
+        <div class="mlbl">URL del archivo</div>
+        <div id="po-display" style="display:flex;align-items:center;gap:8px;margin-top:3px">
+          <span class="mval mono" id="po-val" style="font-size:12px;word-break:break-all">${r.file_url || '<span style=\'color:var(--mut2);font-style:italic;font-size:12px\'>Sin URL asignada</span>'}</span>
+          <button onclick="editUbicacion()" style="background:transparent;border:1.5px solid var(--bdr);color:var(--mut);padding:3px 10px;border-radius:6px;font-size:11px;cursor:pointer;transition:all .12s;white-space:nowrap;" onmouseover="this.style.borderColor='var(--acc)';this.style.color='var(--acc)'" onmouseout="this.style.borderColor='var(--bdr)';this.style.color='var(--mut)'">
+            ✎ ${r.file_url ? 'Editar URL' : 'Agregar URL'}
+          </button>
+        </div>
+        <div id="po-edit" style="display:none;margin-top:6px">
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="text" id="po-input" value="${r.file_url || ''}" placeholder="https://… o ruta del archivo PDF" style="flex:1;font-size:12px;padding:7px 10px;">
+            <button onclick="guardarUbicacion()" style="background:var(--acc);color:#fff;border:none;padding:8px 14px;border-radius:var(--r);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;">Guardar</button>
+            <button onclick="cancelUbicacion()" style="background:transparent;border:1.5px solid var(--bdr);color:var(--mut);padding:7px 10px;border-radius:var(--r);font-size:12px;cursor:pointer;">✕</button>
+          </div>
+        </div>
+      </div>
+      <div class="mit"><div class="mlbl">Creado</div><div class="mval mono">${fmtD(r.created_at)}</div></div>
+      ${r.project_uuid ? `<div class="mit full" style="background:var(--acc-lt);cursor:pointer;transition:opacity .15s" onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'" onclick="irAProyecto('${r.project_uuid}')">
+        <div class="mlbl" style="color:var(--acc)">Proyecto ligado &nbsp;&#8594; clic para ver</div>
+        <div class="mval" style="color:var(--acc);font-size:14px;font-weight:600" id="proj-linked-name">Cargando…</div>
+      </div>` : ''}
+
+    </div>
+
+    ${hasPcts ? `
+    <div class="pct-grid">
+      ${pcts.map(p => `<div class="pct-item">
+        <div class="pct-lbl">${p.lbl}</div>
+        <div class="pct-val">${(+(parseFloat(p.val||0)*100).toFixed(1)).toString().replace(/\.0$/, '')}%</div>
+      </div>`).join('')}
+    </div>` : ''}
+  </div>`;
+
+  // Load linked project asynchronously after innerHTML is set
+  if (r.project_uuid) loadLinkedProject(r.project_uuid);
+  extraDetalle(r);
+}
+function copiarFolio(){navigator.clipboard.writeText(curRFP.rfp_number||'').then(()=>toast('ok','Folio copiado'))}
+async function extraDetalle(r){
+  const host=document.querySelector('#R .dcard');if(!host)return;
+  const box=document.createElement('div');box.id='rfp-extra';host.after(box);
+  const [{data:c},{data:ev}]=await Promise.all([sb.from('v_rfp_costo').select('*').eq('rfp_number',r.rfp_number).maybeSingle(),sb.from('rfp_evento').select('*').eq('rfp_uuid',r.rfp_uuid).order('created_at',{ascending:false}).limit(30)]);
+  if(!curRFP||curRFP.rfp_uuid!==r.rfp_uuid)return;
+  const venta=parseFloat(r.amount_without_vat)||0,costo=c?+c.costo_sin_iva:0,pct=venta?costo/venta:0,margen=venta-costo;
+  const col=pct>1?'var(--red)':pct>.85?'var(--amber)':'var(--grn)';
+  const who=[r.creado_por&&`Timbró: <b>${r.creado_por}</b>`,r.aprobado_por&&`Aprobó: <b>${r.aprobado_por}</b>${r.approved_at?' · '+fmtD(r.approved_at):''}`,r.cancelado_por&&`Canceló: <b>${r.cancelado_por}</b>`].filter(Boolean).join(' &nbsp;·&nbsp; ');
+  box.innerHTML=`<div class="dcard" style="margin-top:14px"><div class="dcard-hd"><div><div class="dcard-num">Costo contra venta</div><div class="dcard-sub">OCs ligadas a este RFP (sin IVA, sin canceladas)</div></div></div>
+    <div class="amounts">
+      <div class="ait"><div class="albl">Venta RFP</div><div class="aval">${fmtM(venta)}</div><div class="asub">sin IVA</div></div>
+      <div class="ait"><div class="albl">Costo en OCs</div><div class="aval">${fmtM(costo)}</div><div class="asub">${c?c.n_oc:0} OC(s)</div></div>
+      <div class="ait"><div class="albl">Margen estimado</div><div class="aval" style="color:${col}">${venta?fmtM(margen):'—'}</div><div class="asub">${venta?(pct*100).toFixed(1)+'% de la venta gastado':'—'}</div></div>
+    </div>
+    <div style="padding:0 18px 14px"><div style="height:8px;background:var(--s3);border-radius:4px;overflow:hidden"><div style="height:100%;width:${Math.min(100,pct*100)}%;background:${col}"></div></div></div></div>
+    <div class="dcard" style="margin-top:14px"><div class="dcard-hd"><div><div class="dcard-num">Bitácora</div><div class="dcard-sub">${who||'—'}${r.aprobacion_nota?'<br>Nota de aprobación: '+r.aprobacion_nota:''}${r.cancelado_motivo?'<br>Motivo de cancelación: '+r.cancelado_motivo:''}</div></div></div>
+    <div style="padding:6px 18px 14px">${(ev||[]).map(e=>`<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--s3);font-size:12px"><span class="mono" style="color:var(--mut);white-space:nowrap;font-size:10.5px">${new Date(e.created_at).toLocaleString('es-MX',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</span><span><b>${({timbrado:'🧾 Timbrado',aprobada:'✅ Aprobada',cancelada:'⛔ Cancelada',proyecto:'🔗 Proyecto',edicion:'✎ Edición',estatus:'↺ Estatus'})[e.tipo]||e.tipo}</b> · ${e.detalle||''}<span style="color:var(--mut)"> — ${e.usuario||'sistema'}</span></span></div>`).join('')||'<div style="font-size:12px;color:var(--mut);padding:6px 0">Sin movimientos registrados (los anteriores a hoy no tienen bitácora).</div>'}</div></div>`}
+
+async function loadLinkedProject(proj_uuid) {
+  const { data } = await sb.from('project')
+    .select('project_id,project_name')
+    .eq('project_uuid', proj_uuid)
+    .single();
+  const el = document.getElementById('proj-linked-name');
+  if (el && data) el.textContent = data.project_name + ' · ' + data.project_id;
+  else if (el) el.textContent = 'Sin proyecto asignado';
+}
+
+function irAProyecto(proj_uuid) {
+  setMainTab('proj');
+  const tryPick = setInterval(() => {
+    const found = allProjects.find(p => p.project_uuid === proj_uuid);
+    if (found) { clearInterval(tryPick); pickProj(proj_uuid); }
+  }, 150);
+  setTimeout(() => clearInterval(tryPick), 4000);
+}
+
+
+// ── CANCEL RFP ──
+async function cancelarRFP() {
+  if (!curRFP) return;
+  const motivo = await ask({title:'¿Cancelar la RFP '+curRFP.rfp_number+'?',sub:'Escribe el motivo; queda en la bitácora.',input:true,placeholder:'Motivo de cancelación',ok:'Cancelar RFP',danger:true});
+  if (!motivo) { if(motivo===null) toast('err','Escribe el motivo para cancelar'); return; }
+  const { error } = await sb.from('rfp').update({ status: 'Cancelada', cancelado_motivo: motivo }).eq('rfp_uuid', curRFP.rfp_uuid);
+  if (error) { toast('err', 'Error: ' + error.message); return; }
+  const idx = RFPs.findIndex(r => r.rfp_uuid === curRFP.rfp_uuid);
+  if (idx >= 0) { RFPs[idx].status = 'Cancelada'; curRFP = RFPs[idx]; }
+  toast('ok', curRFP.rfp_number + ' cancelada');
+  renderList(); renderDetail();
+}
+
+// ── SHOW FORM ──
+function showForm() {
+  curRFP = null;
+  ivaMode = 'sin';
+  indMode = 'desglosado';
+  renderList();
+
+  const clientOpts = clients.map(c =>
+    `<option value="${c.client_id}">${c.client_name} (${c.client_code})</option>`
+  ).join('');
+  const resOpts = `<option value="">— Selecciona —</option>` + residents.map(r =>
+    `<option value="${r.resident_id}">${r.full_name}</option>`
+  ).join('');
+  const kindOpts = [
+    ['OB','Obra'],['MT','Mantenimiento'],['SV','Servicio'],
+    ['VP','Venta de Productos'],['PR','Proyecto Ejecutivo'],['FA','Factoraje'],
+    ['AM','Acuerdo Modificatorio / Deductiva']
+  ].map(([v,l]) => `<option value="${v}">${l} (${v})</option>`).join('');
+
+  document.getElementById('R').innerHTML = `
+  <div class="fcard">
+    <div class="fhd">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/></svg>
+      <h2>Generar nuevo código de Presupuesto RFP</h2>
+    </div>
+    <div class="fbody">
+
+      <!-- Sección: Datos generales -->
+      <div class="fsec">
+        <div class="stitle">Datos generales</div>
+        <div class="frow c2" style="margin-bottom:14px">
+          <div class="fg">
+            <label>Cliente *</label>
+            <div style="display:flex;gap:7px;align-items:center">
+              <select id="f-client" style="flex:1"><option value="">— Selecciona —</option>${clientOpts}</select>
+              <button type="button" onclick="abrirModalCliente()" title="Agregar cliente nuevo"
+                style="background:var(--s2);border:1.5px solid var(--bdr);color:var(--mut);padding:9px 12px;border-radius:var(--r);font-size:13px;cursor:pointer;white-space:nowrap;transition:all .12s;flex-shrink:0;"
+                onmouseover="this.style.borderColor='var(--acc)';this.style.color='var(--acc)'"
+                onmouseout="this.style.borderColor='var(--bdr)';this.style.color='var(--mut)'">
+                + Cliente
+              </button>
+            </div>
+          </div>
+          <div class="fg">
+            <label>Tipo de RFP *</label>
+            <select id="f-kind">${kindOpts}</select>
+          </div>
+        </div>
+        <div class="frow" style="margin-bottom:14px">
+          <div class="fg">
+            <label>Título *</label>
+            <input type="text" id="f-titulo" placeholder="Descripción del presupuesto…">
+          </div>
+        </div>
+        <div class="frow c2">
+          <div class="fg">
+            <label>Quien presupuestó *</label>
+            <select id="f-resident">${resOpts}</select>
+          </div>
+          <div class="fg">
+            <label>URL del archivo</label>
+            <input type="text" id="f-po" placeholder="https://… o ruta del archivo PDF">
+            <div class="hint">URL o ruta donde está guardado el PDF del RFP</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección: Monto -->
+      <div class="fsec">
+        <div class="stitle">Monto</div>
+        <div class="frow c2" style="margin-bottom:16px">
+          <div class="fg">
+            <label>Monto sin IVA *</label>
+            <input type="number" id="f-monto" step="0.01" placeholder="0.00 (negativo para deductiva)" oninput="calcIva()">
+          </div>
+          <div class="fg">
+            <label>Moneda</label>
+            <select id="f-currency">
+              <option value="MXN">MXN — Peso mexicano</option>
+              <option value="USD">USD — Dólar americano</option>
+              <option value="EUR">EUR — Euro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="fg" style="margin-bottom:10px"><label>Tipo de IVA *</label></div>
+        <div class="iva-grid" id="iva-grid">
+          ${[
+            ['16','IVA 16%','Estándar nacional'],
+            ['8','IVA 8%','Franja fronteriza'],
+            ['0','IVA 0%','Tasa cero'],
+            ['sin','No genera IVA','Exento / sin traslado'],
+          ].map(([v,l,s]) => `
+          <div class="iva-opt${v==='sin'?' on':''}" onclick="setIva('${v}',this)">
+            <div class="iva-dot"><div class="iva-dot-inner"></div></div>
+            <div><div class="iva-label">${l}</div><div class="iva-sub">${s}</div></div>
+          </div>`).join('')}
+        </div>
+
+        <div class="frow c3" style="margin-top:16px">
+          <div class="fg">
+            <label>Monto IVA</label>
+            <input type="number" id="f-iva" step="0.01" placeholder="0.00" readonly style="background:var(--s2)">
+          </div>
+          <div class="fg">
+            <label>Total con IVA</label>
+            <input type="number" id="f-total" step="0.01" placeholder="0.00" readonly style="background:var(--s2)">
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección: Indirectos -->
+      <div class="fsec">
+        <div class="stitle">Indirectos</div>
+        <div class="toggle-row">
+          <div class="topt on" id="t-desglosado" onclick="setInd('desglosado',this)">
+            <div class="topt-lbl">Desglosado</div>
+            <div class="topt-sub">Capturar cada indirecto por separado</div>
+          </div>
+          <div class="topt" id="t-general" onclick="setInd('general',this)">
+            <div class="topt-lbl">Indirecto general</div>
+            <div class="topt-sub">Un solo porcentaje total</div>
+          </div>
+        </div>
+
+        <div id="ind-desglosado">
+          <div class="frow c3">
+            <div class="fg">
+              <label>Ind. Campo %</label>
+              <input type="number" id="f-campo" step="0.01" min="0" max="100" placeholder="0.00">
+            </div>
+            <div class="fg">
+              <label>Ind. Oficina %</label>
+              <input type="number" id="f-oficina" step="0.01" min="0" max="100" placeholder="0.00">
+            </div>
+            <div class="fg">
+              <label>Financiamiento %</label>
+              <input type="number" id="f-financ" step="0.01" min="0" max="100" placeholder="0.00">
+            </div>
+            <div class="fg">
+              <label>Utilidad %</label>
+              <input type="number" id="f-util" step="0.01" min="0" max="100" placeholder="0.00">
+            </div>
+            <div class="fg">
+              <label>Cargos adicionales %</label>
+              <input type="number" id="f-cargos" step="0.01" min="0" max="100" placeholder="0.00">
+            </div>
+          </div>
+        </div>
+
+        <div id="ind-general" style="display:none">
+          <div class="frow c2">
+            <div class="fg">
+              <label>Indirecto general %</label>
+              <input type="number" id="f-ind-gen" step="0.01" min="0" max="100" placeholder="0.00">
+              <div class="hint">Se registra en Indirecto Campo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <div class="sarea">
+        <button class="bcancel" onclick="cancelForm()">Cancelar</button>
+        <button class="bsub" id="bsub" onclick="guardarRFP()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+          Guardar RFP
+        </button>
+      </div>
+    </div>
+  </div>`;
+
+  // init IVA
+  ivaMode = 'sin';
+  indMode = 'desglosado';
+}
+
+function cancelForm() {
+  if (curRFP) { renderDetail(); }
+  else {
+    document.getElementById('R').innerHTML = `<div class="empty-r">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/></svg>
+      <h2>Selecciona una RFP</h2><p>O crea una nueva con el botón de arriba</p></div>`;
+  }
+}
+
+// ── IVA LOGIC ──
+function setIva(val, el) {
+  ivaMode = val;
+  document.querySelectorAll('.iva-opt').forEach(e => e.classList.remove('on'));
+  el.classList.add('on');
+  calcIva();
+}
+
+function calcIva() {
+  const monto = parseFloat(document.getElementById('f-monto')?.value) || 0;
+  const pct = ivaMode === '16' ? 0.16 : ivaMode === '8' ? 0.08 : ivaMode === '0' ? 0 : 0;
+  const iva = monto * pct;
+  const total = monto + iva;
+  const ei = document.getElementById('f-iva');
+  const et = document.getElementById('f-total');
+  if (ei) ei.value = iva.toFixed(2);
+  if (et) et.value = total.toFixed(2);
+}
+
+// ── INDIRECTOS TOGGLE ──
+function setInd(val, el) {
+  indMode = val;
+  document.querySelectorAll('.topt').forEach(e => e.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('ind-desglosado').style.display = val === 'desglosado' ? '' : 'none';
+  document.getElementById('ind-general').style.display = val === 'general' ? '' : 'none';
+}
+
+// ── GUARDAR RFP ──
+async function guardarRFP() {
+  const client_id  = document.getElementById('f-client').value;
+  const rfp_kind   = document.getElementById('f-kind').value;
+  const titulo     = document.getElementById('f-titulo').value.trim();
+  const resident   = document.getElementById('f-resident').value;
+  const po         = document.getElementById('f-po').value.trim();
+  const monto      = parseFloat(document.getElementById('f-monto').value) || 0;
+  const currency   = document.getElementById('f-currency').value;
+
+  if (!client_id) { toast('err','Selecciona un cliente'); return; }
+  if (!titulo)    { toast('err','Ingresa un título'); return; }
+  if (!resident)  { toast('err','Selecciona quién presupuestó'); return; }
+  if (monto === 0) { toast('err','Ingresa un monto válido (puede ser negativo para deductivas)'); return; }
+
+  const ivaPct = ivaMode==='16'?0.16:ivaMode==='8'?0.08:0;
+  const iva    = monto * ivaPct;
+  const total  = monto + iva;
+
+  // BD almacena decimales (0.15 = 15%), el usuario captura enteros (15) → dividir entre 100
+  let pct_campo=0, pct_oficina=0, pct_financ=0, pct_util=0, pct_cargos=0;
+  if (indMode === 'desglosado') {
+    pct_campo   = (parseFloat(document.getElementById('f-campo').value)   || 0) / 100;
+    pct_oficina = (parseFloat(document.getElementById('f-oficina').value) || 0) / 100;
+    pct_financ  = (parseFloat(document.getElementById('f-financ').value)  || 0) / 100;
+    pct_util    = (parseFloat(document.getElementById('f-util').value)    || 0) / 100;
+    pct_cargos  = (parseFloat(document.getElementById('f-cargos').value)  || 0) / 100;
+  } else {
+    pct_campo = (parseFloat(document.getElementById('f-ind-gen').value) || 0) / 100;
+  }
+
+  const btn = document.getElementById('bsub');
+  if (btn) { btn.disabled=true; btn.innerHTML='<span class="spin" style="width:13px;height:13px;border-width:2px"></span>Guardando…'; }
+
+  try {
+    const payload = {
+      client_id,
+      rfp_kind,
+      titulo,
+      presupuestado_por: resident || null,
+      file_url: po || null,
+      amount_without_vat: monto,
+      vat_amount: iva,
+      amount_with_vat: total,
+      currency,
+      pct_indirecto_campo:   pct_campo,
+      pct_indirecto_oficina: pct_oficina,
+      pct_financiamiento:    pct_financ,
+      pct_utilidad:          pct_util,
+      pct_cargos_adicionales: pct_cargos,
+      status: 'Pendiente de aprobación',
+      // rfp_number generated by trigger
+    };
+
+    const { data, error } = await sb.from('rfp').insert(payload).select().single();
+    if (error) throw error;
+
+    // Show confirmation
+    document.getElementById('cnew-num').textContent = data.rfp_number || 'Generado';
+    try{navigator.clipboard.writeText(data.rfp_number||'')}catch(e){}
+    document.getElementById('cnew-sub').textContent = `Cliente: ${clients.find(c=>c.client_id===client_id)?.client_name} · ${titulo}`;
+    document.getElementById('cov').classList.add('open');
+
+    // Reload list and show new RFP
+    await loadRFPs();
+    curRFP = RFPs.find(r => r.rfp_uuid === data.rfp_uuid);
+    renderList();
+    if (curRFP) renderDetail();
+  } catch(e) {
+    toast('err', 'Error: ' + e.message);
+    if (btn) { btn.disabled=false; btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>Guardar RFP'; }
+  }
+}
+
+// ── MODAL APROBAR / LIGAR PROYECTO ──
+let projTab = 'exist';
+let selProjUuid = null;
+let projFilt = 'all';
+
+async function abrirModalProj() {
+  if (!curRFP) return;
+  projTab = 'exist';
+  selProjUuid = null;
+  setProjTab('exist');
+
+  // Fill resident/supervisor selects
+  const resOpts = '<option value="">— Ninguno —</option>' + residents.map(r => `<option value="${r.resident_id}">${r.full_name}</option>`).join('');
+  document.getElementById('np-residente').innerHTML = resOpts;
+  document.getElementById('np-supervisor').innerHTML = resOpts;
+  document.getElementById('np-nombre').value = '';
+  document.getElementById('np-ciudad').value = '';
+  document.getElementById('np-dir').value = '';
+  document.getElementById('np-dias').value = '';
+  document.getElementById('np-inicio').value = '';
+
+  document.getElementById('mp-sub').textContent = curRFP.client?.client_name + ' · ' + (curRFP.titulo || '');
+  document.getElementById('mp-cli-label').textContent = 'Proyectos activos de ' + (curRFP.client?.client_name || '') + ':';
+  const npCliLbl = document.getElementById('np-cli-label');
+  if (npCliLbl) npCliLbl.textContent = curRFP.client?.client_name || '—';
+  const _n=document.getElementById('ap-nota');if(_n)_n.value='';
+  document.getElementById('modal-proj').classList.add('open');
+
+  // Load active projects for this client
+  const { data: projs } = await sb
+    .from('project')
+    .select('project_uuid,project_id,project_name,status')
+    .eq('client_id', curRFP.client_id)
+    .in('status', ['Por iniciar','En construcción','En pausa'])
+    .order('project_name');
+
+  const list = document.getElementById('proj-opts-list');
+  const noMsg = document.getElementById('no-proj-msg');
+  if (!projs || !projs.length) {
+    list.style.display = 'none';
+    noMsg.style.display = '';
+    setProjTab('new'); // auto-switch to new
+    return;
+  }
+  noMsg.style.display = 'none';
+  list.style.display = '';
+  const stCls = {
+    'Por iniciar':'ps-ini', 'En construcción':'ps-con', 'En pausa':'ps-pau'
+  };
+  list.innerHTML = projs.map(p => `
+    <div class="proj-opt" id="popt-${p.project_uuid}" onclick="selProj('${p.project_uuid}', this)">
+      <div>
+        <div class="proj-opt-name">${p.project_name}</div>
+        <div class="proj-opt-id">${p.project_id||'—'}</div>
+      </div>
+      <span class="proj-opt-status ${stCls[p.status]||''}">${p.status}</span>
+    </div>`).join('');
+}
+
+function cerrarModalProj() {
+  document.getElementById('modal-proj').classList.remove('open');
+  selProjUuid = null;
+}
+
+function setProjTab(tab) {
+  projTab = tab;
+  document.getElementById('ptab-exist').classList.toggle('on', tab==='exist');
+  document.getElementById('ptab-new').classList.toggle('on', tab==='new');
+  document.getElementById('pstep-exist').classList.toggle('active', tab==='exist');
+  document.getElementById('pstep-new').classList.toggle('active', tab==='new');
+  document.getElementById('mp-btn-lbl').textContent = tab==='new' ? 'Crear proyecto y aprobar' : 'Aprobar y ligar';
+}
+
+function selProj(uuid, el) {
+  selProjUuid = uuid;
+  document.querySelectorAll('.proj-opt').forEach(e => e.classList.remove('on'));
+  el.classList.add('on');
+}
+
+async function confirmarProj() {
+  const btn = document.getElementById('mp-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin" style="width:12px;height:12px;border-width:2px"></span>Procesando…';
+
+  try {
+    let project_uuid;
+
+    if (projTab === 'exist') {
+      if (!selProjUuid) { toast('err','Selecciona un proyecto'); btn.disabled=false; btn.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg><span id="mp-btn-lbl">Aprobar y ligar</span>'; return; }
+      project_uuid = selProjUuid;
+
+    } else {
+      // Create new project first
+      const nombre = document.getElementById('np-nombre').value.trim();
+      if (!nombre) { toast('err','Ingresa el nombre del proyecto'); btn.disabled=false; btn.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg><span id="mp-btn-lbl">Crear proyecto y aprobar</span>'; return; }
+
+      const newProj = {
+        project_name:     nombre,
+        client_id:        curRFP.client_id,
+        project_city_state: document.getElementById('np-ciudad').value.trim() || null,
+        project_address:  document.getElementById('np-dir').value.trim() || null,
+        start_date:       document.getElementById('np-inicio').value || null,
+        duration_days:    parseInt(document.getElementById('np-dias').value) || null,
+        resident_id:      document.getElementById('np-residente').value || null,
+        supervisor_id:    document.getElementById('np-supervisor').value || null,
+        status:           document.getElementById('np-status').value || 'Por iniciar',
+      };
+
+      const { data: pd, error: pe } = await sb.from('project').insert(newProj).select('project_uuid,project_id,project_name').single();
+      if (pe) throw pe;
+      project_uuid = pd.project_uuid;
+      toast('ok', 'Proyecto ' + pd.project_id + ' creado');
+    }
+
+    // Approve RFP and link project
+    const { error: re } = await sb.from('rfp').update({
+      status: 'Aprobada',
+      project_uuid,
+      approved_at: new Date().toISOString(),
+      aprobacion_nota: (document.getElementById('ap-nota')||{}).value?.trim()||null,
+    }).eq('rfp_uuid', curRFP.rfp_uuid);
+    if (re) throw re;
+
+    // Update local state
+    const idx = RFPs.findIndex(r => r.rfp_uuid === curRFP.rfp_uuid);
+    if (idx >= 0) {
+      RFPs[idx].status = 'Aprobada';
+      RFPs[idx].project_uuid = project_uuid;
+      curRFP = RFPs[idx];
+    }
+
+    cerrarModalProj();
+    toast('ok', curRFP.rfp_number + ' aprobada y ligada al proyecto');
+    await loadRFPs(); curRFP = RFPs.find(r => r.rfp_uuid === curRFP.rfp_uuid) || curRFP;
+    renderList();
+    renderDetail();
+  } catch(e) {
+    toast('err', 'Error: ' + e.message);
+    btn.disabled = false;
+    btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg><span id="mp-btn-lbl">Aprobar y ligar</span>';
+  }
+}
+
+// Close modal-proj on overlay click
+document.getElementById('modal-proj').addEventListener('click', function(e) {
+  if (e.target === this) cerrarModalProj();
+});
+
+// ── CAMBIO ESTATUS PROYECTO ──
+let nuevoEstatus = null;
+
+function abrirCambioEstatus(uuid, estatusActual) {
+  nuevoEstatus = estatusActual;
+  document.getElementById('mes-uuid').value = uuid;
+  // Find project name
+  const proj = allProjects.find(p => p.project_uuid === uuid);
+  document.getElementById('mes-nombre').textContent = proj ? proj.project_name : '—';
+  // Mark current status
+  const idMap = {
+    'Por iniciar':'meso-Por-iniciar',
+    'En construcción':'meso-En-construccion',
+    'En pausa':'meso-En-pausa',
+    'Terminado':'meso-Terminado'
+  };
+  Object.entries(idMap).forEach(([s, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('on', s === estatusActual);
+  });
+  document.getElementById('modal-estatus').classList.add('open');
+}
+
+function selEstatus(val, el) {
+  nuevoEstatus = val;
+  document.querySelectorAll('#modal-estatus .proj-opt').forEach(e => e.classList.remove('on'));
+  el.classList.add('on');
+}
+
+function cerrarModalEstatus() {
+  document.getElementById('modal-estatus').classList.remove('open');
+  nuevoEstatus = null;
+}
+
+async function guardarEstatus() {
+  const uuid = document.getElementById('mes-uuid').value;
+  if (!uuid || !nuevoEstatus) return;
+  const btn = document.getElementById('mes-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin" style="width:12px;height:12px;border-width:2px"></span>Guardando…';
+  const { error } = await sb.from('project').update({ status: nuevoEstatus }).eq('project_uuid', uuid);
+  if (error) { toast('err','Error: '+error.message); btn.disabled=false; btn.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>Guardar estatus'; return; }
+  // Update local state
+  const idx = allProjects.findIndex(p => p.project_uuid === uuid);
+  if (idx >= 0) { allProjects[idx].status = nuevoEstatus; if (curProj && curProj.project_uuid === uuid) curProj = allProjects[idx]; }
+  cerrarModalEstatus();
+  toast('ok', 'Estatus actualizado a: ' + nuevoEstatus);
+  renderProjectList();
+  if (curProj && curProj.project_uuid === uuid) renderProjectDetail();
+}
+
+// Close modal-estatus on overlay click
+document.getElementById('modal-estatus').addEventListener('click', function(e) {
+  if (e.target === this) cerrarModalEstatus();
+});
+
+// ── MAIN TABS ──
+let mainTab = 'rfp';
+let allProjects = [];
+let curProj = null;
+
+function setMainTab(tab) {
+  mainTab = tab;
+  document.getElementById('mtab-rfp').classList.toggle('on', tab === 'rfp');
+  document.getElementById('mtab-proj').classList.toggle('on', tab === 'proj');
+  document.getElementById('panel-rfp').style.display = tab === 'rfp' ? 'flex' : 'none';
+  document.getElementById('panel-proj').style.display = tab === 'proj' ? 'flex' : 'none';
+  // clear right panel
+  if (tab === 'proj') {
+    curRFP = null; curProj = null;
+    document.getElementById('R').innerHTML = '<div class="empty-r"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><h2>Selecciona un proyecto</h2><p>Proyectos con RFPs aprobadas</p></div>';
+    loadProjects();
+  } else {
+    curOC = null;
+    renderList();
+  }
+}
+
+async function loadProjects() {
+  const { data, error } = await sb
+    .from('project')
+    .select(`project_uuid, project_id, project_name, status,
+             client:client_id(client_name),
+             rfp(rfp_uuid, rfp_number, titulo, rfp_kind, status,
+                 amount_without_vat, vat_amount, amount_with_vat, currency,
+                 pct_indirecto_campo, pct_indirecto_oficina, pct_financiamiento,
+                 pct_utilidad, pct_cargos_adicionales,
+                 file_url, created_at, approved_at,
+                 resident:presupuestado_por(full_name))`)
+    .order('project_name');
+
+  if (error) {
+    document.getElementById('plist').innerHTML = '<div class="lempty">❌ ' + error.message + '</div>';
+    return;
+  }
+  // Only show projects that have at least one Approved RFP
+  allProjects = data || [];
+  renderProjectList();
+}
+
+function setProjFilt(el, val) {
+  projFilt = val;
+  // Only reset chips inside panel-proj
+  document.querySelectorAll('#panel-proj .chip').forEach(e => e.classList.remove('on'));
+  el.classList.add('on');
+  renderProjectList();
+}
+
+function renderProjectList() {
+  const q = (document.getElementById('qp')?.value || '').toLowerCase().trim();
+  const list = allProjects.filter(p => {
+    if (projFilt !== 'all' && p.status !== projFilt) return false;
+    if (!q) return true;
+    return [p.project_name, p.project_id, p.client?.client_name].some(s => s && s.toLowerCase().includes(q));
+  });
+  const el = document.getElementById('plist');
+  if (!list.length) { el.innerHTML = '<div class="lempty">Sin proyectos aprobados</div>'; return; }
+  el.innerHTML = list.map(p => {
+    const rfpAprobadas = (p.rfp || []).filter(r => r.status === 'Aprobada').length;
+    const rfpTotal = (p.rfp || []).length;
+    const rfpCount = rfpAprobadas;
+    const sel = curProj && curProj.project_uuid === p.project_uuid ? 'sel' : '';
+    return `<div class="ritem ${sel}" onclick="pickProj('${p.project_uuid}')">
+      <div class="ri-top">
+        <div style="min-width:0">
+          <div class="ri-num">${p.project_id || '—'}</div>
+          <div class="ri-tit">${p.project_name}</div>
+          <div class="ri-cli">${p.client?.client_name || '—'}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-size:11px;color:var(--mut);font-family:var(--mono)">${rfpTotal} presupuesto${rfpTotal!==1?'s':''}</div>
+          <span class="bdg ${p.status==='En construcción'?'ps-con':p.status==='Por iniciar'?'ps-ini':p.status==='En pausa'?'ps-pau':'bc'}" style="margin-top:4px;display:inline-block">${p.status}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function pickProj(uuid) {
+  curProj = allProjects.find(p => p.project_uuid === uuid);
+  if (!curProj) return;
+  renderProjectList();
+  renderProjectDetail();
+}
+
+function renderProjectDetail() {
+  const p = curProj;
+  const rfps = (p.rfp || []).filter(r => r.status === 'Aprobada');
+  const kinds = {OB:'Obra',MT:'Mant.',SV:'Servicio',VP:'Venta Prod.',PR:'Proy. Ejec.',FA:'Factoraje',AM:'Ac. Modificatorio'};
+  const totalMonto    = rfps.reduce((s, r) => s + (parseFloat(r.amount_without_vat) || 0), 0);
+  const totalConIVA   = rfps.reduce((s, r) => s + (parseFloat(r.amount_with_vat)    || 0), 0);
+
+  document.getElementById('R').innerHTML = `
+  <div class="dcard">
+    <div class="dcard-hd" style="background:var(--s2)">
+      <div>
+        <div class="dcard-num">${p.project_id || '—'}</div>
+        <div class="dcard-tit">${p.project_name}</div>
+        <div class="dcard-sub">${p.client?.client_name || '—'} · ${p.status}</div>
+      </div>
+      <div class="dcard-badges">
+        <span class="bdg ${p.status==='En construcción'?'ps-con':p.status==='Por iniciar'?'ps-ini':p.status==='En pausa'?'ps-pau':'bc'}">${p.status}</span>
+        <button onclick="abrirCambioEstatus('${p.project_uuid}','${p.status.replace(/'/g,'')}')"
+          style="background:transparent;border:1.5px solid var(--bdr2);color:var(--mut);padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--sans);transition:all .15s;white-space:nowrap;"
+          onmouseover="this.style.borderColor='var(--acc)';this.style.color='var(--acc)'"
+          onmouseout="this.style.borderColor='var(--bdr2)';this.style.color='var(--mut)'">
+          ↻ Cambiar estatus
+        </button>
+        <span style="font-family:var(--mono);font-size:12px;color:var(--acc);font-weight:500">${rfps.length} presupuesto${rfps.length!==1?'s':''}</span>
+        <button class="btn-print" onclick="window.print()">⎙ Imprimir PDF</button>
+      </div>
+    </div>
+    <div class="amounts" style="grid-template-columns:repeat(4,1fr)">
+      <div class="ait">
+        <div class="albl">RFPs aprobadas</div>
+        <div class="aval" style="color:var(--acc)">${rfps.length}</div>
+      </div>
+      <div class="ait">
+        <div class="albl">Monto sin IVA</div>
+        <div class="aval">${fmtM(totalMonto)}</div>
+        <div class="asub">${rfps[0]?.currency || 'MXN'}</div>
+      </div>
+      <div class="ait">
+        <div class="albl">Total con IVA</div>
+        <div class="aval" style="color:var(--acc)">${fmtM(totalConIVA)}</div>
+        <div class="asub">${rfps[0]?.currency || 'MXN'}</div>
+      </div>
+      <div class="ait">
+        <div class="albl">Proyecto</div>
+        <div class="aval" style="font-size:15px">${p.project_id || '—'}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RFPs ligadas -->
+  <div class="dcard">
+    <div class="dcard-hd" style="background:#fff;padding:14px 22px">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)">RFPs aprobadas</div>
+    </div>
+    ${rfps.length === 0
+      ? '<div style="padding:24px;text-align:center;color:var(--mut);font-size:13px">Sin RFPs aprobadas</div>'
+      : rfps.map(r => `
+      <div style="padding:14px 22px;border-bottom:1px solid var(--bdr);cursor:pointer;transition:background .1s;" 
+           onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''"
+           onclick="verRFPdesdeProyecto('${r.rfp_uuid}')">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+          <div style="min-width:0">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
+              <span style="font-family:var(--mono);font-size:11px;font-weight:500;color:var(--acc)">${r.rfp_number || '—'}</span>
+              <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--s3);color:var(--mut);font-family:var(--mono)">${r.rfp_kind}</span>
+              <span class="bdg ba">Aprobada</span>
+            </div>
+            <div style="font-size:13px;font-weight:500">${r.titulo || 'Sin título'}</div>
+            <div style="font-size:11px;color:var(--mut);margin-top:2px">
+              ${r.resident?.full_name ? 'Presupuestó: ' + r.resident.full_name : ''}
+              ${r.approved_at ? ' · Aprobada: ' + fmtD(r.approved_at) : ''}
+            </div>
+            ${r.file_url ? `<div style="font-size:11px;color:var(--blu);font-family:var(--mono);margin-top:3px;word-break:break-all">${r.file_url}</div>` : ''}
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <div style="font-family:var(--mono);font-size:14px;font-weight:600;color:${parseFloat(r.amount_with_vat)<0?'var(--red)':'inherit'}">${fmtM(parseFloat(r.amount_with_vat)||0)}</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--mut);margin-top:2px">${fmtM(parseFloat(r.amount_without_vat)||0)} <span style="opacity:.6">s/IVA</span></div>
+          </div>
+        </div>
+        ${(parseFloat(r.pct_indirecto_campo)||parseFloat(r.pct_indirecto_oficina)||parseFloat(r.pct_utilidad)) ? `
+        <div style="display:flex;gap:12px;margin-top:8px;font-size:11px;color:var(--mut);font-family:var(--mono)">
+          ${parseFloat(r.pct_indirecto_campo) ? '<span>Campo: '+(parseFloat(r.pct_indirecto_campo)*100).toFixed(1).replace(/\.0$/,'')+'%</span>' : ''}
+          ${parseFloat(r.pct_indirecto_oficina) ? '<span>Oficina: '+(parseFloat(r.pct_indirecto_oficina)*100).toFixed(1).replace(/\.0$/,'')+'%</span>' : ''}
+          ${parseFloat(r.pct_financiamiento) ? '<span>Financ: '+(parseFloat(r.pct_financiamiento)*100).toFixed(1).replace(/\.0$/,'')+'%</span>' : ''}
+          ${parseFloat(r.pct_utilidad) ? '<span>Utilidad: '+(parseFloat(r.pct_utilidad)*100).toFixed(1).replace(/\.0$/,'')+'%</span>' : ''}
+          ${parseFloat(r.pct_cargos_adicionales) ? '<span>Cargos: '+(parseFloat(r.pct_cargos_adicionales)*100).toFixed(1).replace(/\.0$/,'')+'%</span>' : ''}
+        </div>` : ''}
+      </div>`).join('')}
+  </div>`;
+}
+
+function verRFPdesdeProyecto(rfp_uuid) {
+  // Switch to RFP tab and open that RFP
+  setMainTab('rfp');
+  setTimeout(() => {
+    const rfp = RFPs.find(r => r.rfp_uuid === rfp_uuid);
+    if (rfp) { curRFP = rfp; renderList(); renderDetail(); }
+  }, 100);
+}
+
+// ── UBICACION EDIT ──
+function editUbicacion() {
+  document.getElementById('po-display').style.display = 'none';
+  document.getElementById('po-edit').style.display = '';
+  document.getElementById('po-input').focus();
+}
+function cancelUbicacion() {
+  document.getElementById('po-display').style.display = 'flex';
+  document.getElementById('po-edit').style.display = 'none';
+}
+async function guardarUbicacion() {
+  if (!curRFP) return;
+  const val = document.getElementById('po-input').value.trim();
+  const { error } = await sb.from('rfp').update({ file_url: val || null }).eq('rfp_uuid', curRFP.rfp_uuid);
+  if (error) { toast('err', 'Error: ' + error.message); return; }
+  // Update local state
+  const idx = RFPs.findIndex(r => r.rfp_uuid === curRFP.rfp_uuid);
+  if (idx >= 0) { RFPs[idx].file_url = val || null; curRFP = RFPs[idx]; }
+  toast('ok', 'Ubicación guardada');
+  renderDetail();
+}
+
+// ── MODAL NUEVO CLIENTE ──
+function abrirModalCliente() {
+  document.getElementById('nc-nombre').value = '';
+  document.getElementById('nc-code').value = '';
+  document.getElementById('nc-code-err').style.display = 'none';
+  document.getElementById('nc-code-ok').style.display = 'none';
+  document.getElementById('nc-code').classList.remove('input-error');
+  document.getElementById('modal-cliente').classList.add('open');
+  setTimeout(() => document.getElementById('nc-nombre').focus(), 150);
+}
+
+function cerrarModalCliente() {
+  document.getElementById('modal-cliente').classList.remove('open');
+}
+
+function ncValidar() {
+  // Auto-suggest siglas from name if code is empty
+  const nombre = document.getElementById('nc-nombre').value.trim();
+  const codeEl = document.getElementById('nc-code');
+  if (!codeEl.value && nombre.length >= 2) {
+    // Generate suggestion: first 3 consonants or first 3 chars uppercased
+    const sugg = nombre.toUpperCase().replace(/[AEIOU\s]/g,'').substring(0,3).padEnd(3, nombre.toUpperCase().replace(/\s/g,'').substring(0,1));
+    codeEl.value = sugg.substring(0,3);
+    ncValidarCode();
+  }
+}
+
+function ncValidarCode() {
+  const code = document.getElementById('nc-code').value.toUpperCase().trim();
+  const errEl = document.getElementById('nc-code-err');
+  const okEl  = document.getElementById('nc-code-ok');
+  const inp   = document.getElementById('nc-code');
+  const btn   = document.getElementById('nc-btn');
+
+  if (!code || code.length < 3) {
+    errEl.style.display = 'none'; okEl.style.display = 'none';
+    inp.classList.remove('input-error'); return;
+  }
+  // Check against loaded clients
+  const exists = clients.some(cl => cl.client_code === code);
+  if (exists) {
+    inp.classList.add('input-error');
+    errEl.style.display = '';
+    okEl.style.display = 'none';
+    btn.disabled = true;
+  } else {
+    inp.classList.remove('input-error');
+    errEl.style.display = 'none';
+    okEl.style.display = '';
+    btn.disabled = false;
+  }
+}
+
+async function guardarCliente() {
+  const nombre = document.getElementById('nc-nombre').value.trim();
+  const code   = document.getElementById('nc-code').value.toUpperCase().trim();
+  if (!nombre) { toast('err','Ingresa el nombre del cliente'); return; }
+  if (!code || code.length !== 3) { toast('err','Las siglas deben ser 3 letras'); return; }
+  if (clients.some(cl => cl.client_code === code)) { toast('err','Esas siglas ya existen'); return; }
+
+  const btn = document.getElementById('nc-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin" style="width:12px;height:12px;border-width:2px"></span>Guardando…';
+
+  try {
+    const { data, error } = await sb.from('client')
+      .insert({ client_name: nombre, client_code: code })
+      .select('client_id,client_name,client_code')
+      .single();
+    if (error) throw error;
+
+    // Add to local list and update dropdown
+    clients.push(data);
+    clients.sort((a,b) => a.client_name.localeCompare(b.client_name));
+
+    // Rebuild the select
+    const sel = document.getElementById('f-client');
+    if (sel) {
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">— Selecciona —</option>' +
+        clients.map(cl => `<option value="${cl.client_id}">${cl.client_name} (${cl.client_code})</option>`).join('');
+      sel.value = data.client_id; // auto-select new client
+    }
+
+    cerrarModalCliente();
+    toast('ok', `Cliente "${data.client_name}" (${data.client_code}) agregado`);
+  } catch(e) {
+    toast('err', 'Error: ' + e.message);
+    btn.disabled = false;
+    btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>Agregar cliente';
+  }
+}
+
+// Close modal on overlay click
+document.getElementById('modal-cliente').addEventListener('click', function(e) {
+  if (e.target === this) cerrarModalCliente();
+});
+
+// ── HELPERS ──
+function fmtM(n){ return '$'+(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtD(d){
+  if(!d)return'—';
+  const s=typeof d==='string'?d.split('T')[0]:d;
+  const [y,m,dy]=s.split('-');
+  return parseInt(dy)+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][parseInt(m)-1]+' '+y;
+}
+function deb(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
+let _tt;
+function toast(type,msg){
+  const t=document.getElementById('toast');
+  document.getElementById('tmsg').textContent=msg;
+  t.className='toast '+type+' show';
+  clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),3500);
+}
+</script>
+<script>/* v5.6 navegación móvil lista ↔ detalle */
+(function(){const mq=matchMedia('(max-width:760px)');let lastTap=0;
+  function init(){const R=document.getElementById('R'),L=document.querySelector('.L');if(!R||!L)return setTimeout(init,300);
+    const b=document.createElement('button');b.className='mback';b.type='button';b.innerHTML='‹ Lista';b.onclick=()=>{document.body.classList.remove('mr');R.scrollTop=0};document.body.appendChild(b);
+    L.addEventListener('click',e=>{if(e.target.closest('input,select,textarea,label,.chips,.fdd,.fdd-w'))return;lastTap=Date.now()},true);
+    document.addEventListener('click',e=>{if(e.target.closest('[onclick*="showForm"],[onclick*="nuevaOC"],#btn-new,.btn-new'))lastTap=Date.now()},true);
+    new MutationObserver(()=>{if(!mq.matches)return;if(Date.now()-lastTap<2500){document.body.classList.add('mr');R.scrollTop=0}}).observe(R,{childList:true,subtree:true});
+    
+    addEventListener('popstate',()=>document.body.classList.remove('mr'));
+  }
+  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',init):init();})();</script>
+</body>
+</html>

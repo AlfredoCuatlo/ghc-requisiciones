@@ -361,13 +361,13 @@ html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
     <div class="adm-tools"><button class="abtn prim" id="u-new">＋ Nuevo usuario</button></div></div>
   <div class="adm-card" style="margin-bottom:16px">
     <div class="adm-bar"><b style="font-size:13px">Perfiles</b><span class="mut" style="font-size:11px">Cada perfil define qué módulos tiene quien lo usa. Puedes crear los que necesites.</span><button class="abtn prim" id="pf-new" style="margin-left:auto">＋ Nuevo perfil</button></div>
-    <div class="tw"><table class="ut"><thead><tr><th>Perfil</th><th>Personas</th><th class="m">📦 Requisiciones</th><th class="m">🛒 Compras</th><th class="m">🧾 OCs</th><th class="m">💳 Pagos</th><th class="m" title="Control de egresos: solo quien autorice un administrador">📊 Egresos</th><th class="m">📸 Obras</th><th class="m">⚙ Admin.</th><th></th></tr></thead><tbody id="pb"></tbody></table></div>
+    <div class="tw"><table class="ut"><thead><tr><th>Perfil</th><th>Personas</th><th class="m">📦 Requisiciones</th><th class="m">🛒 Compras</th><th class="m">🧾 OCs</th><th class="m">💳 Pagos</th><th class="m" title="Crear (timbrar) RFPs">📑 RFP</th><th class="m" title="Aprobar RFPs y ligarlas a proyecto">✅ Aprobar RFP</th><th class="m" title="Control de egresos: solo quien autorice un administrador">📊 Egresos</th><th class="m">📸 Obras</th><th class="m">⚙ Admin.</th><th></th></tr></thead><tbody id="pb"></tbody></table></div>
   </div>
   <div class="adm-card">
     <div class="adm-bar"><b style="font-size:13px">Personas</b><div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="uq" placeholder="Buscar nombre o correo"></div>
       <label class="fdd-w"><span>Ver</span><select class="fdd" id="uf"><option value="act">Activos</option><option value="todos">Todos</option><option value="sin">Activos sin cuenta</option><optgroup label="Por perfil" id="uf-pf"></optgroup><option value="inact">Inactivos</option></select></label>
       <span id="u-bulk"></span></div>
-    <div class="tw"><table class="ut"><thead><tr><th></th><th>Persona</th><th>Cuenta</th><th>Perfil</th><th>Activo</th><th class="m">📦 Requisiciones</th><th class="m">🛒 Compras</th><th class="m">🧾 OCs</th><th class="m">💳 Pagos</th><th class="m" title="Control de egresos: solo quien autorice un administrador">📊 Egresos</th><th class="m">📸 Obras</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
+    <div class="tw"><table class="ut"><thead><tr><th></th><th>Persona</th><th>Cuenta</th><th>Perfil</th><th>Activo</th><th class="m">📦 Requisiciones</th><th class="m">🛒 Compras</th><th class="m">🧾 OCs</th><th class="m">💳 Pagos</th><th class="m" title="Crear (timbrar) RFPs">📑 RFP</th><th class="m" title="Aprobar RFPs y ligarlas a proyecto">✅ Aprobar RFP</th><th class="m" title="Control de egresos: solo quien autorice un administrador">📊 Egresos</th><th class="m">📸 Obras</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
     <div class="legend"><span>🔑 Contraseña: crea la cuenta si no existe o pone una nueva; es temporal y se cambia al entrar.</span><span>Perfil "Administrador" = todos los módulos y esta pestaña.</span><span>📊 Egresos: solo para quien autorice un administrador.</span><span>✎ Toca el nombre para corregirlo; se actualiza en todas las apps (también en la ficha de residente).</span></div>
   </div>
 </div></div>
@@ -380,8 +380,8 @@ const S={me:null};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m,k){const t=document.createElement('div');t.className='toast'+(k?' '+k:'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),k==='err'?5000:2800)}
-const MODS=[['requisiciones','📦 Requisiciones'],['compras','🛒 Compras'],['oc','🧾 OCs'],['pagos','💳 Pagos'],['egresos','📊 Egresos'],['obras','📸 Obras']];
-const ALL=['requisiciones','compras','oc','pagos','egresos','obras','admin'];
+const MODS=[['requisiciones','📦 Requisiciones'],['compras','🛒 Compras'],['oc','🧾 OCs'],['pagos','💳 Pagos'],['rfp','📑 RFP'],['rfp_aprobar','✅ Aprobar RFP'],['egresos','📊 Egresos'],['obras','📸 Obras']];
+const ALL=['requisiciones','compras','oc','pagos','rfp','rfp_aprobar','egresos','obras','admin'];
 let DEF={residente:['requisiciones','obras'],compras:['compras','oc','obras'],admin:ALL};let PF=[];
 function ask({title,sub='',input=false,placeholder='',ok='Aceptar',danger=false}){return new Promise(res=>{
   modal(`<div class="modal-title">${esc(title)}</div>${sub?`<div class="modal-sub">${sub}</div>`:''}${input?`<div class="fg"><input id="ask-in" placeholder="${esc(placeholder)}"></div>`:''}
@@ -451,7 +451,7 @@ function draw(){
    <td><button class="abtn" data-pw="${esc(u.email)}">🔑 Contraseña</button></td></tr>`}).join('')||'<tr><td colspan="12" class="lempty">Sin usuarios con este filtro.</td></tr>';
   const upd=async(email,patch,msg)=>{const {error}=await sb.from('usuario_app').update(patch).eq('email',email);if(error)return toast(error.message,'err');Object.assign(US.find(x=>x.email===email),patch);toast(msg,'ok');draw()};
   $('#ub').querySelectorAll('[data-mod]').forEach(c=>c.onchange=async()=>{const u=US.find(x=>x.email===c.dataset.u);
-    if(c.dataset.mod==='egresos'&&c.checked&&!await ask({title:`¿Autorizar a ${u.nombre||u.email} en Control de egresos?`,sub:'Podrá ver costos, márgenes, saldos y pagos de todas las obras y RFPs.',ok:'Sí, autorizar'})){c.checked=false;return}const m=new Set(u.modulos||[]);m.add('obras');c.checked?m.add(c.dataset.mod):m.delete(c.dataset.mod);
+    if(c.dataset.mod==='egresos'&&c.checked&&!await ask({title:`¿Autorizar a ${u.nombre||u.email} en Control de egresos?`,sub:'Podrá ver costos, márgenes, saldos y pagos de todas las obras y RFPs.',ok:'Sí, autorizar'})){c.checked=false;return}if(c.dataset.mod==='rfp_aprobar'&&c.checked&&!await ask({title:`¿Autorizar a ${u.nombre||u.email} a aprobar RFPs?`,sub:'Podrá aprobar RFPs y ligarlas o crear proyectos.',ok:'Sí, autorizar'})){c.checked=false;return}const m=new Set(u.modulos||[]);m.add('obras');c.checked?m.add(c.dataset.mod):m.delete(c.dataset.mod);if(c.dataset.mod==='rfp_aprobar'&&c.checked)m.add('rfp');if(c.dataset.mod==='rfp'&&!c.checked)m.delete('rfp_aprobar');
     upd(u.email,{modulos:[...m],acceso_pagos:m.has('pagos')},`${MODS.find(x=>x[0]===c.dataset.mod)[1]} ${c.checked?'activado':'desactivado'} para ${u.nombre||u.email}`)});
   $('#ub').querySelectorAll('[data-rol]').forEach(sl=>sl.onchange=async()=>{const u=US.find(x=>x.email===sl.dataset.rol);const r=sl.value;
     if(u.email===S.me.email&&r!=='admin'&&!await ask({title:'¿Quitarte el rol de administrador?',sub:'Perderás acceso a esta pestaña.',ok:'Sí, quitar',danger:true})){sl.value=u.rol;return}

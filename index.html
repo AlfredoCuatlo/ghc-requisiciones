@@ -86,6 +86,7 @@ const MODS=[
   {k:'compras',i:'🛒',l:'Compras',src:'compras.html'},
   {k:'oc',i:'🧾',l:'OCs',src:'oc.html'},
   {k:'pagos',i:'💳',l:'Pagos',src:'pagos.html'},
+  {k:'rfp',i:'📑',l:'RFP',src:'rfp.html'},
   {k:'obras',i:'📸',l:'Obras',src:'fotos.html'},
   {k:'egresos',i:'📊',l:'Egresos',src:'egresos.html'},
   {k:'admin',i:'⚙',l:'Administración',src:'admin.html'}];
@@ -179,6 +180,7 @@ async function obrasBadge(){
     .on('postgres_changes',{event:'INSERT',schema:'ops',table:'obra_post_comentario'},p=>{if(MP.has(p.new.post_uuid)&&p.new.autor_email!==ME.email)bump('obras')}).subscribe();
 }
 async function badges(){
+  if(MY.some(x=>x.k==='rfp')&&(ME.rol==='admin'||(ME.modulos||[]).includes('rfp_aprobar'))){sb.from('rfp').select('rfp_uuid',{count:'exact',head:true}).eq('status','Pendiente de aprobación').then(({count})=>{const e=$('#bd-rfp');if(e&&count)e.textContent=count>99?'99+':count})}
   obrasBadge();
   if(MY.some(x=>x.k==='oc')){let seen=null;try{seen=localStorage.getItem('ghc-oc-seen')}catch(e){}
     if(seen){const {count}=await sb.from('oc').select('oc_uuid',{count:'exact',head:true}).gt('created_at',seen).or(`correo_comprador.is.null,correo_comprador.neq.${ME.email}`);if(CUR!=='oc'&&count)$('#bd-oc').textContent=count>99?'99+':count}
@@ -190,7 +192,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#me-pop,#me-av'))$('
 $('#pp-out').onclick=logout;
 $('#pp-rl').onclick=()=>{$('#me-pop').classList.add('hidden');const f=FR[CUR];if(f)f.contentWindow.location.reload()};
 $('#pp-pw').onclick=()=>{$('#me-pop').classList.add('hidden');pwView('Cambiar mi contraseña','Escribe tu nueva contraseña.',()=>{location.reload()})};
-window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};if(d.ghcTab)go(d.ghcTab);if(d.ghcLogout)logout()});
+window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};if(d.ghcTab)go(d.ghcTab);if(d.ghcBadge){const b=$('#bd-'+d.ghcBadge);if(b)b.textContent=d.n>0?(d.n>99?'99+':d.n):''}if(d.ghcLogout)logout()});
 window.addEventListener('storage',e=>{if(e.key==='ghc-auth'&&!e.newValue)location.replace(location.pathname)});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(ME&&h!==CUR&&MY.some(x=>x.k===h))go(h)});
 sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){RECOVERY=true;start()}if(ev==='SIGNED_OUT'&&ME)location.replace(location.pathname)});
