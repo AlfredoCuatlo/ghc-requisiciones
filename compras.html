@@ -461,6 +461,7 @@ async function ocBadgeInit(){
   sb.channel('oc-badge').on('postgres_changes',{event:'INSERT',schema:'ops',table:'oc'},p=>{const n=p.new;if(n.correo_comprador===S.me.email)return;
     S.ocNew=(S.ocNew||0)+1;paintOcBadge();toast(`🧾 Nueva OC ${n.oc_number||'(borrador)'} · ${n.proveedor_nombre_corto||''}${n.comprador?' · '+n.comprador:''}`,'ok')}).subscribe();
 }
+addEventListener('storage',e=>{if(e.key==='ghc-oc-seen'){S.ocNew=0;paintOcBadge()}});
 function paintOcBadge(){const b=$('#oc-new');if(b)b.textContent=S.ocNew?S.ocNew>99?'99+':S.ocNew:''}
 /* v4.6 filtro de estado como lista desplegable */
 function filtDD(el,opts,cur,pick){if(!el)return;let sel=el.querySelector('select.fdd');

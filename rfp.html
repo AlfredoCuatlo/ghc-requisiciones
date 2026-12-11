@@ -547,7 +547,6 @@ async function loadRFPs() {
   }
   RFPs = data || [];
   renderList();
-  try{parent.postMessage({ghcBadge:'rfp',n:CAN_APPROVE?RFPs.filter(r=>r.status==='Pendiente de aprobación').length:0},'*')}catch(e){}
 }
 
 // ── FILTER ──

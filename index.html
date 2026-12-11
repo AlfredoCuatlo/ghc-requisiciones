@@ -154,7 +154,13 @@ function iosTip(){if(!IS_IOS||IS_STANDALONE)return;let n=0;try{n=+localStorage.g
   const d=document.createElement('div');d.className='iostip';d.innerHTML=`<img src="ghc-apple-180.png" alt=""><div><b>Instala GHC en tu iPhone</b><p>Toca <span class="share-ic"></span> <b style="display:inline">Compartir</b> abajo en Safari y luego <b style="display:inline">“Agregar a inicio”</b>. Se abrirá como app, a pantalla completa.</p></div><button aria-label="Cerrar">✕</button>`;
   document.body.appendChild(d);d.querySelector('button').onclick=()=>{d.remove();try{localStorage.setItem('ghc-iostip',n+1)}catch(e){}};
   setTimeout(()=>{if(d.isConnected){d.remove();try{localStorage.setItem('ghc-iostip',n+1)}catch(e){}}},20000)}
-function go(k){const mod=MY.find(x=>x.k===k);if(!mod)return;if(CUR==='obras'&&k!=='obras'){try{localStorage.setItem('ghc-obras-seen-'+ME.email,new Date().toISOString())}catch(e){}}CUR=k;
+const BADGE_K=['oc','obras','rfp'];
+function seenKey(k){return 'ghc-'+k+'-seen-'+ME.email}
+function getSeen(k){try{return localStorage.getItem(seenKey(k))||(k==='oc'?localStorage.getItem('ghc-oc-seen'):null)}catch(e){return null}}
+function markSeen(k){if(!BADGE_K.includes(k))return;try{const t=new Date().toISOString();localStorage.setItem(seenKey(k),t);if(k==='oc')localStorage.setItem('ghc-oc-seen',t)}catch(e){}const b=$('#bd-'+k);if(b)b.textContent=''}
+function setBadge(k,n,since){/* descarta resultados viejos: si la pestaña se vio después de la consulta, no pinta */
+  if(CUR===k)return;if(since&&getSeen(k)&&getSeen(k)>since)return;const b=$('#bd-'+k);if(b)b.textContent=n>0?(n>99?'99+':n):''}
+function go(k){const mod=MY.find(x=>x.k===k);if(!mod)return;if(CUR&&CUR!==k)markSeen(CUR);CUR=k;
   $('#tabs').querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   const tb=$(`#tabs .tab[data-k="${k}"]`);if(tb)tb.scrollIntoView({inline:'nearest',block:'nearest'});
   if(!FR[k]){const f=document.createElement('iframe');f.src=mod.src+'?v=50';f.title=mod.l;f.setAttribute('allow','clipboard-write');$('#stage').appendChild(f);FR[k]=f}
@@ -162,28 +168,28 @@ function go(k){const mod=MY.find(x=>x.k===k);if(!mod)return;if(CUR==='obras'&&k!
   Object.entries(FR).forEach(([kk,f])=>f.style.zIndex=kk===k?2:1);
   if(location.hash!=='#'+k)history.replaceState(null,'','#'+k);
   try{localStorage.setItem('ghc-tab-'+ME.email,k)}catch(e){}
-  const b=$('#bd-'+k);if(b&&k==='oc'){b.textContent='';try{localStorage.setItem('ghc-oc-seen',new Date().toISOString())}catch(e){}}
-  if(b&&k==='obras'){b.textContent='';try{localStorage.setItem('ghc-obras-seen-'+ME.email,new Date().toISOString())}catch(e){}}
+  markSeen(k);
   document.title=mod.l+' · GHC'}
 function bump(k,n){const b=$('#bd-'+k);if(!b||CUR===k)return;const v=(parseInt(b.textContent)||0)+(n||1);b.textContent=v>99?'99+':v}
 async function obrasBadge(){
-  const seenK='ghc-obras-seen-'+ME.email;let seen=null;try{seen=localStorage.getItem(seenK)}catch(e){}
-  if(!seen){seen=new Date().toISOString();try{localStorage.setItem(seenK,seen)}catch(e){}}
+  let seen=getSeen('obras');if(!seen){markSeen('obras');seen=getSeen('obras')}
   const {data:mine}=await sb.from('obra_post').select('post_uuid').eq('autor_email',ME.email);const MP=new Set((mine||[]).map(x=>x.post_uuid));
   if(MP.size&&CUR!=='obras'){const ids=[...MP];const [l,c]=await Promise.all([
       sb.from('obra_post_like').select('post_uuid',{count:'exact',head:true}).in('post_uuid',ids).neq('email',ME.email).gt('created_at',seen),
       sb.from('obra_post_comentario').select('id',{count:'exact',head:true}).in('post_uuid',ids).neq('autor_email',ME.email).gt('created_at',seen)]);
-    bump('obras',(l.count||0)+(c.count||0))}
+    setBadge('obras',(l.count||0)+(c.count||0),seen)}
   const me=GHCRT.channel('shell-obras',window)
     .on('postgres_changes',{event:'INSERT',schema:'ops',table:'obra_post'},p=>{if(p.new.autor_email===ME.email)MP.add(p.new.post_uuid)})
     .on('postgres_changes',{event:'INSERT',schema:'ops',table:'obra_post_like'},p=>{if(MP.has(p.new.post_uuid)&&p.new.email!==ME.email)bump('obras')})
     .on('postgres_changes',{event:'INSERT',schema:'ops',table:'obra_post_comentario'},p=>{if(MP.has(p.new.post_uuid)&&p.new.autor_email!==ME.email)bump('obras')}).subscribe();
 }
 async function badges(){
-  if(MY.some(x=>x.k==='rfp')&&(ME.rol==='admin'||(ME.modulos||[]).includes('rfp_aprobar'))){sb.from('rfp').select('rfp_uuid',{count:'exact',head:true}).eq('status','Pendiente de aprobación').then(({count})=>{const e=$('#bd-rfp');if(e&&count)e.textContent=count>99?'99+':count})}
+  if(MY.some(x=>x.k==='rfp')&&(ME.rol==='admin'||(ME.modulos||[]).includes('rfp_aprobar'))){let seen=getSeen('rfp');if(!seen){markSeen('rfp');seen=getSeen('rfp')}
+    sb.from('rfp').select('rfp_uuid',{count:'exact',head:true}).eq('status','Pendiente de aprobación').gt('created_at',seen).then(({count})=>setBadge('rfp',count||0,seen));
+    GHCRT.channel('shell-rfp',window).on('postgres_changes',{event:'INSERT',schema:'ops',table:'rfp'},p=>{if(p.new.status==='Pendiente de aprobación')bump('rfp')}).subscribe()}
   obrasBadge();
-  if(MY.some(x=>x.k==='oc')){let seen=null;try{seen=localStorage.getItem('ghc-oc-seen')}catch(e){}
-    if(seen){const {count}=await sb.from('oc').select('oc_uuid',{count:'exact',head:true}).gt('created_at',seen).or(`correo_comprador.is.null,correo_comprador.neq.${ME.email}`);if(CUR!=='oc'&&count)$('#bd-oc').textContent=count>99?'99+':count}
+  if(MY.some(x=>x.k==='oc')){let seen=getSeen('oc');if(!seen)markSeen('oc');
+    if(seen){const {count}=await sb.from('oc').select('oc_uuid',{count:'exact',head:true}).gt('created_at',seen).or(`correo_comprador.is.null,correo_comprador.neq.${ME.email}`);setBadge('oc',count||0,seen)}
     GHCRT.channel('shell-oc',window).on('postgres_changes',{event:'INSERT',schema:'ops',table:'oc'},p=>{if(p.new.correo_comprador===ME.email)return;bump('oc')}).subscribe()}
 }
 async function logout(){await sb.auth.signOut();Object.values(FR).forEach(f=>f.remove());for(const k in FR)delete FR[k];location.replace(location.pathname)}
@@ -192,7 +198,8 @@ document.addEventListener('click',e=>{if(!e.target.closest('#me-pop,#me-av'))$('
 $('#pp-out').onclick=logout;
 $('#pp-rl').onclick=()=>{$('#me-pop').classList.add('hidden');const f=FR[CUR];if(f)f.contentWindow.location.reload()};
 $('#pp-pw').onclick=()=>{$('#me-pop').classList.add('hidden');pwView('Cambiar mi contraseña','Escribe tu nueva contraseña.',()=>{location.reload()})};
-window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};if(d.ghcTab)go(d.ghcTab);if(d.ghcBadge){const b=$('#bd-'+d.ghcBadge);if(b)b.textContent=d.n>0?(d.n>99?'99+':d.n):''}if(d.ghcLogout)logout()});
+window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=e.data||{};if(d.ghcTab)go(d.ghcTab);if(d.ghcLogout)logout()});
+document.addEventListener('visibilitychange',()=>{if(ME&&CUR&&document.visibilityState==='hidden')markSeen(CUR)});
 window.addEventListener('storage',e=>{if(e.key==='ghc-auth'&&!e.newValue)location.replace(location.pathname)});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(ME&&h!==CUR&&MY.some(x=>x.k===h))go(h)});
 sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){RECOVERY=true;start()}if(ev==='SIGNED_OUT'&&ME)location.replace(location.pathname)});
