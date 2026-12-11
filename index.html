@@ -111,11 +111,14 @@ function gate(html,fn){$('#v-app').classList.add('hidden');const g=$('#v-gate');
   if(fn)$('#g-f').onsubmit=async e=>{e.preventDefault();const b=$('#g-f .gbtn');if(b)b.disabled=true;const er=await fn();if(er){$('#g-e').textContent=er;if(b)b.disabled=false}}}
 function loginView(msg){
   gate(`<h2>Bienvenido</h2><p>Entra con tu correo y contraseña.</p>${msg?`<div class="gok">${esc(msg)}</div>`:''}
-    <input id="g-em" type="email" placeholder="Correo" autocomplete="username" inputmode="email" required>
-    <input id="g-pw" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <input id="g-em" type="email" placeholder="Correo" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <input id="g-pw" type="password" placeholder="Contraseña" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
     <button class="gbtn">Entrar</button><button type="button" class="glink" id="g-fg">¿Olvidaste tu contraseña?</button><div class="gfoot">GHC Soluciones · Construcción y servicios</div>`,
-    async()=>{const {error}=await sb.auth.signInWithPassword({email:$('#g-em').value.trim().toLowerCase(),password:$('#g-pw').value});
-      if(error)return /invalid/i.test(error.message)?'Correo o contraseña incorrectos':error.message;start()});
+    async()=>{const email=$('#g-em').value.trim().toLowerCase(),raw=$('#g-pw').value,pw=raw.trim();
+      // v5.7: tolera la mayúscula automática del teclado del celular en la primera letra y espacios sobrantes
+      const tries=[...new Set([raw,pw,pw.charAt(0).toLowerCase()+pw.slice(1),pw.charAt(0).toUpperCase()+pw.slice(1)])].filter(Boolean);
+      let error=null;for(const t of tries){({error}=await sb.auth.signInWithPassword({email,password:t}));if(!error)break;if(!/invalid/i.test(error.message))break}
+      if(error)return /invalid/i.test(error.message)?'Correo o contraseña incorrectos. Revisa que el correo sea el de la empresa; si no funciona, pide a un administrador una contraseña nueva.':/rate|too many/i.test(error.message)?'Demasiados intentos; espera un minuto.':error.message;start()});
   $('#g-fg').onclick=async()=>{const em=$('#g-em').value.trim();if(!em){$('#g-e').textContent='Escribe tu correo arriba y vuelve a tocar aquí';return}
     const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
     $('#g-e').textContent='';loginView(error?'':'Te enviamos un correo para crear una contraseña nueva.');if(error)$('#g-e').textContent=error.message}}

@@ -402,26 +402,29 @@ async function callAdmin(body){
 function bulkCreate(emails,done){
   modal(`<div class="modal-title">Crear acceso a ${emails.length} usuario(s)</div>
    <div class="modal-sub">Escribe una contraseña temporal. Todos entran con ella la primera vez y la app les pide cambiarla de inmediato. Compártela por un medio privado.</div>
-   <div class="fg"><label>Contraseña temporal (mín. 8)</label><input id="bp" autocomplete="new-password"></div>
+   <div class="fg"><label>Contraseña temporal (mín. 8)</label><input id="bp" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" style="font-family:var(--mono);font-size:16px"></div>
    <div class="mut" style="font-size:11px;max-height:120px;overflow:auto;font-family:var(--mono)">${emails.map(esc).join('<br>')}</div>
    <div class="modal-footer"><button class="bcancel" id="bx">Cancelar</button><button class="bsub" id="bok">Crear accesos</button></div>`,b=>{
     b.querySelector('#bx').onclick=()=>b.remove();
-    b.querySelector('#bok').onclick=async()=>{const pw=b.querySelector('#bp').value;if(pw.length<8)return toast('Mínimo 8 caracteres','err');
+    b.querySelector('#bok').onclick=async()=>{const pw=b.querySelector('#bp').value.trim();if(pw.length<8)return toast('Mínimo 8 caracteres','err');
       const btn=b.querySelector('#bok');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Creando…';
       const r=await callAdmin({action:'bulk_create',emails,password:pw});
       if(r.error){btn.disabled=false;btn.textContent='Crear accesos';return toast(r.error,'err')}
       const ok=r.resultados.filter(x=>x.ok&&!x.omitido).length,bad=r.resultados.filter(x=>!x.ok);
-      b.remove();toast(`${ok} acceso(s) creados${bad.length?' · '+bad.length+' con error: '+bad.map(x=>x.email).join(', '):''}`,bad.length?'err':'ok');done&&done();
+      b.remove();toast(`${ok} acceso(s) creados${bad.length?' · '+bad.length+' con error: '+bad.map(x=>x.email).join(', '):''}`,bad.length?'err':'ok');
+      showCreds(r.resultados.filter(x=>x.ok&&!x.omitido).map(x=>({email:x.email,pw,nombre:(US.find(u=>u.email===x.email)||{}).nombre})),'Accesos creados');done&&done();
     };
   });
 }
 
 function setPassword(email){
-  modal(`<div class="modal-title">Contraseña de ${esc(email)}</div><div class="modal-sub">Si aún no tiene acceso, se le crea. Es temporal: la app le pedirá cambiarla al entrar.</div><div class="fg"><label>Nueva contraseña (mín. 8)</label><input id="pp" autocomplete="new-password"></div>
+  modal(`<div class="modal-title">Contraseña de ${esc(email)}</div><div class="modal-sub">Si aún no tiene acceso, se le crea. Es temporal: la app le pedirá cambiarla al entrar. Ya te propongo una fácil de dictar; puedes cambiarla.</div><div class="fg"><label>Contraseña temporal (mín. 8)</label><input id="pp" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" style="font-family:var(--mono);font-size:16px"></div>
    <div class="modal-footer"><button class="bcancel" id="px">Cancelar</button><button class="bsub" id="pok">Guardar</button></div>`,b=>{
     b.querySelector('#px').onclick=()=>b.remove();
-    b.querySelector('#pok').onclick=async()=>{const pw=b.querySelector('#pp').value;if(pw.length<8)return toast('Mínimo 8 caracteres','err');
-      const r=await callAdmin({action:'set_password',email,password:pw});if(r.error)return toast(r.error,'err');b.remove();toast(r.creado?'Acceso creado':'Contraseña actualizada','ok')};
+    const gen=b.querySelector('#pp');gen.value=genPw();
+    b.querySelector('#pok').onclick=async()=>{const pw=b.querySelector('#pp').value.trim();if(pw.length<8)return toast('Mínimo 8 caracteres','err');
+      const r=await callAdmin({action:'set_password',email,password:pw});if(r.error)return toast(r.error,'err');b.remove();
+      showCreds([{email,pw,nombre:(US.find(x=>x.email===email)||{}).nombre}],r.creado?'Acceso creado':'Contraseña actualizada');ACC.add(email);draw()};
   });
 }
 
@@ -489,20 +492,40 @@ function newProfile(){modal(`<div class="modal-title">Nuevo perfil</div><div cla
     let clave=nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'perfil';if(PF.some(p=>p.clave===clave))clave+='_'+Date.now().toString(36).slice(-3);
     const modulos=[...b.querySelectorAll('[data-nm]:checked')].map(c=>c.dataset.nm).concat('obras');
     const {error}=await sb.from('perfil').insert({clave,nombre,modulos});if(error)return toast(error.message,'err');b.remove();toast('Perfil creado: '+nombre,'ok');load()}})}
+
+/* v5.7 contraseñas sin errores de teclado + dar acceso a todos */
+const APP_URL='https://alfredocuatlo.github.io/ghc-requisiciones/';
+function genPw(){const w=['obra','casa','muro','losa','viga','tubo','piso','ruta','plan','hito'];const n=String(Math.floor(1000+Math.random()*9000));return w[Math.floor(Math.random()*w.length)]+n}
+function credMsg(c){return `Hola ${c.nombre?c.nombre.split(' ')[0]:''}, ya tienes acceso a la app GHC.\n${APP_URL}\nCorreo: ${c.email}\nContraseña temporal: ${c.pw}\n(La app te pedirá crear tu propia contraseña al entrar.)`}
+function showCreds(list,title){if(!list.length)return;
+  const all=list.map(credMsg).join('\n\n');
+  const m=modal(`<div class="modal-title">${esc(title)} · ${list.length}</div><div class="modal-sub">Compártelas por un medio privado. Es la única vez que se muestran; la persona la cambia al entrar.</div>
+   <div style="max-height:46vh;overflow:auto;border:1px solid var(--bdr);border-radius:9px">${list.map((c,i)=>`<div style="display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--s3);font-size:12px"><div style="flex:1;min-width:0"><b>${esc(c.nombre||c.email)}</b><div class="mono mut" style="font-size:10.5px">${esc(c.email)}</div></div><code style="font-family:var(--mono);font-size:13px;background:var(--s2);padding:3px 7px;border-radius:6px">${esc(c.pw)}</code><a class="abtn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(credMsg(c))}" title="Enviar por WhatsApp">WhatsApp</a><button class="abtn" data-cp="${i}">Copiar</button></div>`).join('')}</div>
+   <div class="modal-footer"><button class="bcancel" id="cx">Cerrar</button><button class="bsub" id="call">Copiar todo</button></div>`,b=>{
+    b.querySelector('#cx').onclick=()=>b.remove();
+    const cp=t=>{navigator.clipboard.writeText(t).then(()=>toast('Copiado','ok'),()=>toast('No se pudo copiar','err'))};
+    b.querySelector('#call').onclick=()=>cp(all);b.querySelectorAll('[data-cp]').forEach(x=>x.onclick=()=>cp(credMsg(list[+x.dataset.cp])))})}
+async function accesoTodos(){const sin=US.filter(u=>u.activo&&!ACC.has(u.email));if(!sin.length)return toast('Todos los usuarios activos ya tienen cuenta','ok');
+  if(!await ask({title:`¿Dar acceso a ${sin.length} persona(s) sin cuenta?`,sub:'Se crea una contraseña temporal distinta para cada quien y al final te muestro la lista para mandarla por WhatsApp.',ok:'Sí, dar acceso'}))return;
+  const res=[],bad=[];toast('Creando accesos…');
+  for(const u of sin){const pw=genPw();const r=await callAdmin({action:'set_password',email:u.email,password:pw});if(r.error)bad.push(u.email+': '+r.error);else{res.push({email:u.email,pw,nombre:u.nombre});ACC.add(u.email)}}
+  draw();if(bad.length)toast(bad.length+' con error: '+bad.join(' · '),'err');showCreds(res,'Accesos creados')}
 function bulkBar(){const sin=US.filter(u=>u.activo&&!ACC.has(u.email)).length,n=PICK.size;
-  $('#u-bulk').innerHTML=`<span class="mut" style="font-size:11px">${sin} activo(s) sin cuenta</span> <button class="abtn" id="ub-all" ${sin?'':'disabled'}>Seleccionar</button> <button class="abtn prim" id="ub-go" ${n?'':'disabled'}>🔑 Crear ${n||''} cuenta(s)</button>`;
+  $('#u-bulk').innerHTML=`<span class="mut" style="font-size:11px">${sin} activo(s) sin cuenta</span> <button class="abtn prim" id="ub-todos" ${sin?'':'disabled'}>🔑 Dar acceso a todos (${sin})</button> <button class="abtn" id="ub-all" ${sin?'':'disabled'}>Seleccionar</button> <button class="abtn" id="ub-go" ${n?'':'disabled'}>Crear ${n||''} con la misma contraseña</button>`;
+  $('#ub-todos').onclick=accesoTodos;
   $('#ub-all').onclick=()=>{US.filter(u=>u.activo&&!ACC.has(u.email)).forEach(u=>PICK.add(u.email));draw()};
   $('#ub-go').onclick=()=>bulkCreate([...PICK],()=>{PICK.clear();load()})}
 function newUser(){modal(`<div class="modal-title">Nuevo usuario</div><div class="modal-sub">Escribe su nombre y correo. Si es residente, su ficha se crea sola (no hay que ligar nada). La contraseña es temporal: la cambiará al entrar.</div>
-  <div class="frow c2"><div class="fg"><label>Nombre</label><input id="nn"></div><div class="fg"><label>Correo</label><input id="ne" type="email"></div></div>
-  <div class="frow c2"><div class="fg"><label>Perfil</label><select id="nrol">${PF.map(p=>`<option value="${p.clave}">${esc(p.nombre)}</option>`).join('')}</select></div><div class="fg"><label>Contraseña temporal (mín. 8)</label><input id="np" autocomplete="new-password"></div></div>
+  <div class="frow c2"><div class="fg"><label>Nombre</label><input id="nn"></div><div class="fg"><label>Correo</label><input id="ne" type="email" autocapitalize="none" autocorrect="off" spellcheck="false"></div></div>
+  <div class="frow c2"><div class="fg"><label>Perfil</label><select id="nrol">${PF.map(p=>`<option value="${p.clave}">${esc(p.nombre)}</option>`).join('')}</select></div><div class="fg"><label>Contraseña temporal (mín. 8)</label><input id="np" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" style="font-family:var(--mono);font-size:16px"></div></div>
   <div class="modal-footer"><button class="bcancel" id="nx">Cancelar</button><button class="bsub" id="nok">Crear</button></div>`,b=>{
+  b.querySelector('#np').value=genPw();
   b.querySelector('#nx').onclick=()=>b.remove();
-  b.querySelector('#nok').onclick=async()=>{const email=b.querySelector('#ne').value.trim().toLowerCase(),pw=b.querySelector('#np').value,rol=b.querySelector('#nrol').value;
+  b.querySelector('#nok').onclick=async()=>{const email=b.querySelector('#ne').value.trim().toLowerCase(),pw=b.querySelector('#np').value.trim(),rol=b.querySelector('#nrol').value;
     const nombre=b.querySelector('#nn').value.trim();if(!nombre||!email||pw.length<8)return toast('Nombre, correo y contraseña (mín. 8) son obligatorios','err');
     if(US.some(x=>x.email===email))return toast('Ya existe un usuario con ese correo; búscalo en la lista','err');
     const {error}=await sb.from('usuario_app').insert({email,nombre,rol,activo:true,modulos:DEF[rol]});if(error)return toast(error.message,'err');
-    const r=await callAdmin({action:'create',email,password:pw});if(r.error)return toast(r.error,'err');b.remove();toast('Usuario creado','ok');load()}})}
+    const r=await callAdmin({action:'create',email,password:pw});if(r.error)return toast(r.error,'err');b.remove();showCreds([{email,pw,nombre}],'Usuario creado');load()}})}
 (async()=>{const {data:{session}}=await sb.auth.getSession();if(!session)return;
   const {data:u}=await sb.from('usuario_app').select('*').ilike('email',session.user.email).maybeSingle();
   if(!u||u.rol!=='admin'){$('#gate').innerHTML='<div class="gbox"><h2>Solo administradores</h2></div>';return}
