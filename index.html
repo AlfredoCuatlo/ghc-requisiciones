@@ -81,6 +81,7 @@ const SB_URL='https://fssbqencxpmmjmxgnmpe.supabase.co';const SB_KEY='eyJhbGciOi
 const sb=supabase.createClient(SB_URL,SB_KEY,{db:{schema:'ops'},auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-auth',detectSessionInUrl:true}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const APP_V='591'; /* súbelo en cada publicación para que el navegador no use copias viejas */
 const MODS=[
   {k:'requisiciones',i:'📦',l:'Requisiciones',src:'requisiciones.html'},
   {k:'compras',i:'🛒',l:'Compras',src:'compras.html'},
@@ -164,7 +165,7 @@ function setBadge(k,n,since){/* descarta resultados viejos: si la pestaña se vi
 function go(k){const mod=MY.find(x=>x.k===k);if(!mod)return;if(CUR&&CUR!==k)markSeen(CUR);CUR=k;
   $('#tabs').querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   const tb=$(`#tabs .tab[data-k="${k}"]`);if(tb)tb.scrollIntoView({inline:'nearest',block:'nearest'});
-  if(!FR[k]){const f=document.createElement('iframe');f.src=mod.src+'?v=50';f.title=mod.l;f.setAttribute('allow','clipboard-write');$('#stage').appendChild(f);FR[k]=f}
+  if(!FR[k]){const f=document.createElement('iframe');f.src=mod.src+'?v='+APP_V;f.title=mod.l;f.setAttribute('allow','clipboard-write');$('#stage').appendChild(f);FR[k]=f}
   Object.entries(FR).forEach(([kk,f])=>f.style.visibility=kk===k?'visible':'hidden');
   Object.entries(FR).forEach(([kk,f])=>f.style.zIndex=kk===k?2:1);
   if(location.hash!=='#'+k)history.replaceState(null,'','#'+k);
