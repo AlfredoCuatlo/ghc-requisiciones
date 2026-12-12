@@ -81,14 +81,15 @@ const SB_URL='https://fssbqencxpmmjmxgnmpe.supabase.co';const SB_KEY='eyJhbGciOi
 const sb=supabase.createClient(SB_URL,SB_KEY,{db:{schema:'ops'},auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-auth',detectSessionInUrl:true}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APP_V='591'; /* súbelo en cada publicación para que el navegador no use copias viejas */
+const APP_V='592'; /* súbelo en cada publicación para que el navegador no use copias viejas */
 const MODS=[
   {k:'requisiciones',i:'📦',l:'Requisiciones',src:'requisiciones.html'},
   {k:'compras',i:'🛒',l:'Compras',src:'compras.html'},
   {k:'oc',i:'🧾',l:'OCs',src:'oc.html'},
   {k:'pagos',i:'💳',l:'Pagos',src:'pagos.html'},
   {k:'rfp',i:'📑',l:'RFP',src:'rfp.html'},
-  {k:'presupuestos',i:'📐',l:'Presupuestos',src:'presupuestos.html'},
+  {k:'presupuestos',i:'📝',l:'Pedir presupuesto',src:'presupuestos.html'},
+  {k:'presupuestos_area',i:'📐',l:'Área de presupuestos',src:'presupuestos.html?modo=area'},
   {k:'obras',i:'📸',l:'Obras',src:'fotos.html'},
   {k:'egresos',i:'📊',l:'Egresos',src:'egresos.html'},
   {k:'admin',i:'⚙',l:'Administración',src:'admin.html'}];
@@ -156,7 +157,7 @@ function iosTip(){if(!IS_IOS||IS_STANDALONE)return;let n=0;try{n=+localStorage.g
   const d=document.createElement('div');d.className='iostip';d.innerHTML=`<img src="ghc-apple-180.png" alt=""><div><b>Instala GHC en tu iPhone</b><p>Toca <span class="share-ic"></span> <b style="display:inline">Compartir</b> abajo en Safari y luego <b style="display:inline">“Agregar a inicio”</b>. Se abrirá como app, a pantalla completa.</p></div><button aria-label="Cerrar">✕</button>`;
   document.body.appendChild(d);d.querySelector('button').onclick=()=>{d.remove();try{localStorage.setItem('ghc-iostip',n+1)}catch(e){}};
   setTimeout(()=>{if(d.isConnected){d.remove();try{localStorage.setItem('ghc-iostip',n+1)}catch(e){}}},20000)}
-const BADGE_K=['oc','obras','rfp','presupuestos'];
+const BADGE_K=['oc','obras','rfp','presupuestos','presupuestos_area'];
 function seenKey(k){return 'ghc-'+k+'-seen-'+ME.email}
 function getSeen(k){try{return localStorage.getItem(seenKey(k))||(k==='oc'?localStorage.getItem('ghc-oc-seen'):null)}catch(e){return null}}
 function markSeen(k){if(!BADGE_K.includes(k))return;try{const t=new Date().toISOString();localStorage.setItem(seenKey(k),t);if(k==='oc')localStorage.setItem('ghc-oc-seen',t)}catch(e){}const b=$('#bd-'+k);if(b)b.textContent=''}
@@ -165,7 +166,7 @@ function setBadge(k,n,since){/* descarta resultados viejos: si la pestaña se vi
 function go(k){const mod=MY.find(x=>x.k===k);if(!mod)return;if(CUR&&CUR!==k)markSeen(CUR);CUR=k;
   $('#tabs').querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   const tb=$(`#tabs .tab[data-k="${k}"]`);if(tb)tb.scrollIntoView({inline:'nearest',block:'nearest'});
-  if(!FR[k]){const f=document.createElement('iframe');f.src=mod.src+'?v='+APP_V;f.title=mod.l;f.setAttribute('allow','clipboard-write');$('#stage').appendChild(f);FR[k]=f}
+  if(!FR[k]){const f=document.createElement('iframe');f.src=mod.src+(mod.src.includes('?')?'&':'?')+'v='+APP_V;f.title=mod.l;f.setAttribute('allow','clipboard-write');$('#stage').appendChild(f);FR[k]=f}
   Object.entries(FR).forEach(([kk,f])=>f.style.visibility=kk===k?'visible':'hidden');
   Object.entries(FR).forEach(([kk,f])=>f.style.zIndex=kk===k?2:1);
   if(location.hash!=='#'+k)history.replaceState(null,'','#'+k);
@@ -190,13 +191,12 @@ async function badges(){
     sb.from('rfp').select('rfp_uuid',{count:'exact',head:true}).eq('status','Pendiente de aprobación').gt('created_at',seen).then(({count})=>setBadge('rfp',count||0,seen));
     GHCRT.channel('shell-rfp',window).on('postgres_changes',{event:'INSERT',schema:'ops',table:'rfp'},p=>{if(p.new.status==='Pendiente de aprobación')bump('rfp')}).subscribe()}
   if(MY.some(x=>x.k==='presupuestos')){let seen=getSeen('presupuestos');if(!seen){markSeen('presupuestos');seen=getSeen('presupuestos')}
-    const area=ME.rol==='admin'||(ME.modulos||[]).includes('presupuestos_area');
-    const q=area?sb.from('sol_presupuesto').select('sol_uuid',{count:'exact',head:true}).eq('estado','Nueva').gt('created_at',seen).neq('solicitante_email',ME.email)
-               :sb.from('sol_presupuesto').select('sol_uuid',{count:'exact',head:true}).ilike('solicitante_email',ME.email).in('estado',['Esperando información','Entregada']).gt('updated_at',seen);
-    q.then(({count})=>setBadge('presupuestos',count||0,seen));
-    GHCRT.channel('shell-sol',window).on('postgres_changes',{event:'*',schema:'ops',table:'sol_presupuesto'},p=>{const n=p.new||{};
-      if(area&&p.eventType==='INSERT'&&n.solicitante_email!==ME.email)bump('presupuestos');
-      else if(!area&&p.eventType==='UPDATE'&&(n.solicitante_email||'').toLowerCase()===ME.email.toLowerCase()&&['Esperando información','Entregada'].includes(n.estado))bump('presupuestos')}).subscribe()}
+    sb.from('sol_presupuesto').select('sol_uuid',{count:'exact',head:true}).ilike('solicitante_email',ME.email).in('estado',['Esperando información','Entregada']).gt('updated_at',seen).then(({count})=>setBadge('presupuestos',count||0,seen));
+    GHCRT.channel('shell-sol-pide',window).on('postgres_changes',{event:'UPDATE',schema:'ops',table:'sol_presupuesto'},p=>{const n=p.new||{};
+      if((n.solicitante_email||'').toLowerCase()===ME.email.toLowerCase()&&['Esperando información','Entregada'].includes(n.estado)&&(p.old||{}).estado!==n.estado)bump('presupuestos')}).subscribe()}
+  if(MY.some(x=>x.k==='presupuestos_area')){let seen=getSeen('presupuestos_area');if(!seen){markSeen('presupuestos_area');seen=getSeen('presupuestos_area')}
+    sb.from('sol_presupuesto').select('sol_uuid',{count:'exact',head:true}).eq('estado','Nueva').gt('created_at',seen).then(({count})=>setBadge('presupuestos_area',count||0,seen));
+    GHCRT.channel('shell-sol-area',window).on('postgres_changes',{event:'INSERT',schema:'ops',table:'sol_presupuesto'},()=>bump('presupuestos_area')).subscribe()}
   obrasBadge();
   if(MY.some(x=>x.k==='oc')){let seen=getSeen('oc');if(!seen)markSeen('oc');
     if(seen){const {count}=await sb.from('oc').select('oc_uuid',{count:'exact',head:true}).gt('created_at',seen).or(`correo_comprador.is.null,correo_comprador.neq.${ME.email}`);setBadge('oc',count||0,seen)}

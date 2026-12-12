@@ -425,7 +425,7 @@ const S={me:null};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m,k){const t=document.createElement('div');t.className='toast'+(k?' '+k:'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),k==='err'?5000:2800)}
-const MODS=[['requisiciones','📦 Requisiciones'],['compras','🛒 Compras'],['oc','🧾 OCs'],['pagos','💳 Pagos'],['rfp','📑 RFP'],['rfp_aprobar','✅ Aprobar RFP'],['presupuestos','📐 Presupuestos'],['presupuestos_area','📐 Área presup.'],['egresos','📊 Egresos'],['obras','📸 Obras']];
+const MODS=[['requisiciones','📦 Requisiciones'],['compras','🛒 Compras'],['oc','🧾 OCs'],['pagos','💳 Pagos'],['rfp','📑 RFP'],['rfp_aprobar','✅ Aprobar RFP'],['presupuestos','📝 Pedir presupuesto'],['presupuestos_area','📐 Área presup.'],['egresos','📊 Egresos'],['obras','📸 Obras']];
 const ALL=['requisiciones','compras','oc','pagos','rfp','rfp_aprobar','presupuestos','presupuestos_area','egresos','obras','admin'];
 let DEF={residente:['requisiciones','obras'],compras:['compras','oc','obras'],admin:ALL};let PF=[];
 function ask({title,sub='',input=false,placeholder='',ok='Aceptar',danger=false}){return new Promise(res=>{
