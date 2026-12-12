@@ -323,7 +323,7 @@ html,body{height:100%!important;overflow:hidden!important}.adm-scroll{position:f
 .adm-hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .adm-hd h1{font-size:18px;font-weight:700}.adm-hd p{font-size:12px;color:var(--mut)}
 .adm-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
-.adm-card{background:#fff;border:1px solid var(--bdr);border-radius:12px;overflow:hidden}
+.adm-card{background:#fff;border:1px solid var(--bdr);border-radius:12px;overflow:clip}
 .adm-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--bdr);background:var(--s2)}
 .adm-bar .sbox{flex:1;min-width:200px}
 .tw{overflow-x:auto}
@@ -347,6 +347,45 @@ td.m{text-align:center}
 .legend{font-size:11px;color:var(--mut);padding:10px 14px;display:flex;gap:16px;flex-wrap:wrap}
 #gate{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:999}
 #gate .gbox{background:#fff;border:1px solid var(--bdr);border-radius:14px;padding:28px;width:340px;max-width:92vw;text-align:center}
+
+/* v5.9 Administración: módulos como botones, tarjetas en celular */
+.ut th{position:static}
+.mchips{display:flex;flex-wrap:wrap;align-items:center;gap:5px;max-width:720px}
+.mchip{display:inline-flex;cursor:pointer;user-select:none}
+.mchip input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.mchip span{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:20px;border:1.5px solid var(--bdr);background:#fff;color:var(--mut);transition:.12s;white-space:nowrap}
+.mchip span:before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid var(--bdr2);flex-shrink:0}
+.mchip:hover span{border-color:var(--acc)}
+.mchip input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff}
+.mchip input:checked+span:before{background:#fff;border-color:#fff}
+.mchip.egr input:checked+span{background:var(--amber);border-color:var(--amber)}
+.mchip input:disabled+span{cursor:default;opacity:.6}
+.mchip input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.who small+.acc-ok,.who small+.acc-no{display:block;font-size:10.5px;margin-top:1px}
+.act-l{display:none;font-style:normal;font-size:11px;color:var(--mut);margin-left:6px}
+.ut td{vertical-align:top}.ut td.c-act,.ut td.c-pf{padding-top:12px}
+.ut.us th:nth-child(2){min-width:220px}
+.pf-sum{cursor:pointer;list-style:none}.pf-sum::-webkit-details-marker{display:none}
+.pf-sum .car{transition:.15s;display:inline-block}details[open] .pf-sum .car{transform:rotate(90deg)}
+.adm-bar.stk{position:sticky;top:0;z-index:5}
+@media (max-width:760px){
+  .adm{padding:10px}
+  .adm-hd h1{font-size:16px}.adm-hd p{font-size:11.5px}
+  .ut thead{display:none}
+  .ut,.ut tbody,.ut tr,.ut td{display:block;width:100%}
+  .ut tr{border-bottom:8px solid var(--bg);padding:10px 12px;position:relative}
+  .ut td{border:0;padding:4px 0}
+  .ut tr:hover td{background:none}
+  .ut.us td:first-child{position:absolute;right:12px;top:12px;width:auto;padding:0}
+  .ut.us td.c-pf,.ut.us td.c-act{display:inline-block;width:auto;padding:6px 10px 6px 0;vertical-align:middle}
+  .act-l{display:inline}
+  .mchips{gap:6px}.mchip span{font-size:12.5px;padding:7px 11px}
+  .c-pw .abtn{width:100%;padding:9px;font-size:12px}
+  .nm-in{max-width:none}
+  .adm-bar{padding:10px}
+  .adm-bar .sbox{min-width:100%}
+  .ut.pf td:nth-child(2):before{content:"Personas: ";color:var(--mut)}
+}
 </style>
 <style id="ios-fix">/* v5.5 iPhone */
 html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
@@ -359,15 +398,15 @@ html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
 <div class="adm-scroll"><div class="adm">
   <div class="adm-hd"><div><h1>⚙ Administración</h1><p>Da acceso a cada persona a los módulos que necesita. Los administradores tienen todos; Obras (fotos) lo tienen todos.</p></div>
     <div class="adm-tools"><button class="abtn prim" id="u-new">＋ Nuevo usuario</button></div></div>
-  <div class="adm-card" style="margin-bottom:16px">
-    <div class="adm-bar"><b style="font-size:13px">Perfiles</b><span class="mut" style="font-size:11px">Cada perfil define qué módulos tiene quien lo usa. Puedes crear los que necesites.</span><button class="abtn prim" id="pf-new" style="margin-left:auto">＋ Nuevo perfil</button></div>
-    <div class="tw"><table class="ut"><thead><tr><th>Perfil</th><th>Personas</th><th class="m">📦 Requisiciones</th><th class="m">🛒 Compras</th><th class="m">🧾 OCs</th><th class="m">💳 Pagos</th><th class="m" title="Crear (timbrar) RFPs">📑 RFP</th><th class="m" title="Aprobar RFPs y ligarlas a proyecto">✅ Aprobar RFP</th><th class="m" title="Control de egresos: solo quien autorice un administrador">📊 Egresos</th><th class="m">📸 Obras</th><th class="m">⚙ Admin.</th><th></th></tr></thead><tbody id="pb"></tbody></table></div>
-  </div>
+  <details class="adm-card" style="margin-bottom:16px" id="pf-det">
+    <summary class="adm-bar pf-sum"><b style="font-size:13px"><span class="car">▸</span> Perfiles</b><span class="mut" style="font-size:11px">Cada perfil define qué módulos tiene quien lo usa. Puedes crear los que necesites.</span><button class="abtn prim" id="pf-new" style="margin-left:auto">＋ Nuevo perfil</button></summary>
+    <div class="tw"><table class="ut pf"><thead><tr><th>Perfil</th><th>Personas</th><th>Módulos <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· toca para prender o apagar</span></th><th></th></tr></thead><tbody id="pb"></tbody></table></div>
+  </details>
   <div class="adm-card">
-    <div class="adm-bar"><b style="font-size:13px">Personas</b><div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="uq" placeholder="Buscar nombre o correo"></div>
+    <div class="adm-bar stk"><b style="font-size:13px">Personas</b><div class="sbox"><svg class="si" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="uq" placeholder="Buscar nombre o correo"></div>
       <label class="fdd-w"><span>Ver</span><select class="fdd" id="uf"><option value="act">Activos</option><option value="todos">Todos</option><option value="sin">Activos sin cuenta</option><optgroup label="Por perfil" id="uf-pf"></optgroup><option value="inact">Inactivos</option></select></label>
       <span id="u-bulk"></span></div>
-    <div class="tw"><table class="ut"><thead><tr><th></th><th>Persona</th><th>Cuenta</th><th>Perfil</th><th>Activo</th><th class="m">📦 Requisiciones</th><th class="m">🛒 Compras</th><th class="m">🧾 OCs</th><th class="m">💳 Pagos</th><th class="m" title="Crear (timbrar) RFPs">📑 RFP</th><th class="m" title="Aprobar RFPs y ligarlas a proyecto">✅ Aprobar RFP</th><th class="m" title="Control de egresos: solo quien autorice un administrador">📊 Egresos</th><th class="m">📸 Obras</th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
+    <div class="tw"><table class="ut us"><thead><tr><th></th><th>Persona</th><th>Perfil</th><th>Activo</th><th>Módulos <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:500">· toca para prender o apagar</span></th><th></th></tr></thead><tbody id="ub"></tbody></table></div>
     <div class="legend"><span>🔑 Contraseña: crea la cuenta si no existe o pone una nueva; es temporal y se cambia al entrar.</span><span>Perfil "Administrador" = todos los módulos y esta pestaña.</span><span>📊 Egresos: solo para quien autorice un administrador.</span><span>✎ Toca el nombre para corregirlo; se actualiza en todas las apps (también en la ficha de residente).</span></div>
   </div>
 </div></div>
@@ -380,8 +419,8 @@ const S={me:null};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m,k){const t=document.createElement('div');t.className='toast'+(k?' '+k:'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),k==='err'?5000:2800)}
-const MODS=[['requisiciones','📦 Requisiciones'],['compras','🛒 Compras'],['oc','🧾 OCs'],['pagos','💳 Pagos'],['rfp','📑 RFP'],['rfp_aprobar','✅ Aprobar RFP'],['egresos','📊 Egresos'],['obras','📸 Obras']];
-const ALL=['requisiciones','compras','oc','pagos','rfp','rfp_aprobar','egresos','obras','admin'];
+const MODS=[['requisiciones','📦 Requisiciones'],['compras','🛒 Compras'],['oc','🧾 OCs'],['pagos','💳 Pagos'],['rfp','📑 RFP'],['rfp_aprobar','✅ Aprobar RFP'],['presupuestos','📐 Pedir presupuestos'],['presupuestos_area','📐 Área de presupuestos'],['egresos','📊 Egresos'],['obras','📸 Obras']];
+const ALL=['requisiciones','compras','oc','pagos','rfp','rfp_aprobar','presupuestos','presupuestos_area','egresos','obras','admin'];
 let DEF={residente:['requisiciones','obras'],compras:['compras','oc','obras'],admin:ALL};let PF=[];
 function ask({title,sub='',input=false,placeholder='',ok='Aceptar',danger=false}){return new Promise(res=>{
   modal(`<div class="modal-title">${esc(title)}</div>${sub?`<div class="modal-sub">${sub}</div>`:''}${input?`<div class="fg"><input id="ask-in" placeholder="${esc(placeholder)}"></div>`:''}
@@ -443,12 +482,11 @@ function draw(){
   const rows=US.filter(rowOk);
   $('#ub').innerHTML=rows.map(u=>{const adm=u.rol==='admin',m=new Set(adm?ALL:(u.modulos||[]));return`<tr class="${u.activo?'':'off'}">
    <td>${ACC.has(u.email)?'':`<input type="checkbox" data-pick="${esc(u.email)}" ${PICK.has(u.email)?'checked':''} title="Seleccionar para crear cuenta">`}</td>
-   <td><div class="who"><div class="av" ${u.foto_url?`style="background-image:url('${esc(u.foto_url)}')"`:''}>${u.foto_url?'':esc(ini(u.nombre||u.email))}</div><div style="min-width:0;flex:1"><input class="nm-in" data-nm="${esc(u.email)}" value="${esc(u.nombre||'')}" placeholder="Escribe el nombre" title="Toca para editar el nombre"><small>${esc(u.email)}</small></div></div></td>
-   <td>${ACC.has(u.email)?'<span class="acc-ok">✓ Tiene cuenta</span>':'<span class="acc-no">Sin cuenta</span>'}</td>
-   <td><select data-rol="${esc(u.email)}">${PF.map(p=>`<option value="${p.clave}" ${u.rol===p.clave?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select></td>
-   <td class="m"><label class="sw"><input type="checkbox" data-act="${esc(u.email)}" ${u.activo?'checked':''}><span></span></label></td>
-   ${MODS.map(([k])=>`<td class="m"><label class="sw" title="${k==='obras'?'Todos tienen Obras':adm?'Los administradores tienen todos los módulos':''}"><input type="checkbox" data-mod="${k}" data-u="${esc(u.email)}" ${m.has(k)||k==='obras'?'checked':''} ${adm||k==='obras'?'disabled':''}><span></span></label></td>`).join('')}
-   <td><button class="abtn" data-pw="${esc(u.email)}">🔑 Contraseña</button></td></tr>`}).join('')||'<tr><td colspan="12" class="lempty">Sin usuarios con este filtro.</td></tr>';
+   <td><div class="who"><div class="av" ${u.foto_url?`style="background-image:url('${esc(u.foto_url)}')"`:''}>${u.foto_url?'':esc(ini(u.nombre||u.email))}</div><div style="min-width:0;flex:1"><input class="nm-in" data-nm="${esc(u.email)}" value="${esc(u.nombre||'')}" placeholder="Escribe el nombre" title="Toca para editar el nombre"><small>${esc(u.email)}</small>${ACC.has(u.email)?'<span class="acc-ok">✓ Tiene cuenta</span>':'<span class="acc-no">Sin cuenta</span>'}</div></div></td>
+   <td class="c-pf"><select data-rol="${esc(u.email)}">${PF.map(p=>`<option value="${p.clave}" ${u.rol===p.clave?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select></td>
+   <td class="c-act"><label class="sw" title="Activo"><input type="checkbox" data-act="${esc(u.email)}" ${u.activo?'checked':''}><span></span></label><em class="act-l">${u.activo?'Activo':'Inactivo'}</em></td>
+   <td class="c-mods"><div class="mchips">${MODS.map(([k,l])=>`<label class="mchip${k==='egresos'?' egr':''}" title="${k==='obras'?'Todos tienen Obras':adm?'Los administradores tienen todos los módulos':''}"><input type="checkbox" data-mod="${k}" data-u="${esc(u.email)}" ${m.has(k)||k==='obras'?'checked':''} ${adm||k==='obras'?'disabled':''}><span>${l}</span></label>`).join('')}</div></td>
+   <td class="c-pw"><button class="abtn" data-pw="${esc(u.email)}">🔑 Contraseña</button></td></tr>`}).join('')||'<tr><td colspan="6" class="lempty">Sin usuarios con este filtro.</td></tr>';
   const upd=async(email,patch,msg)=>{const {error}=await sb.from('usuario_app').update(patch).eq('email',email);if(error)return toast(error.message,'err');Object.assign(US.find(x=>x.email===email),patch);toast(msg,'ok');draw()};
   $('#ub').querySelectorAll('[data-mod]').forEach(c=>c.onchange=async()=>{const u=US.find(x=>x.email===c.dataset.u);
     if(c.dataset.mod==='egresos'&&c.checked&&!await ask({title:`¿Autorizar a ${u.nombre||u.email} en Control de egresos?`,sub:'Podrá ver costos, márgenes, saldos y pagos de todas las obras y RFPs.',ok:'Sí, autorizar'})){c.checked=false;return}if(c.dataset.mod==='rfp_aprobar'&&c.checked&&!await ask({title:`¿Autorizar a ${u.nombre||u.email} a aprobar RFPs?`,sub:'Podrá aprobar RFPs y ligarlas o crear proyectos.',ok:'Sí, autorizar'})){c.checked=false;return}const m=new Set(u.modulos||[]);m.add('obras');c.checked?m.add(c.dataset.mod):m.delete(c.dataset.mod);if(c.dataset.mod==='rfp_aprobar'&&c.checked)m.add('rfp');if(c.dataset.mod==='rfp'&&!c.checked)m.delete('rfp_aprobar');
@@ -467,8 +505,7 @@ function drawPF(){
   $('#pb').innerHTML=PF.map(p=>{const adm=p.clave==='admin',m=new Set(adm?ALL:p.modulos),n=US.filter(u=>u.rol===p.clave&&u.activo).length;return`<tr>
    <td><b>${esc(p.nombre)}</b>${p.base?' <span class="mut" style="font-size:10px">· base</span>':''}<div class="mut mono" style="font-size:10px">${esc(p.clave)}</div></td>
    <td>${n}</td>
-   ${MODS.map(([k])=>`<td class="m"><label class="sw"><input type="checkbox" data-pm="${k}" data-p="${p.clave}" ${m.has(k)||k==='obras'?'checked':''} ${adm||k==='obras'?'disabled':''}><span></span></label></td>`).join('')}
-   <td class="m">${adm?'✓':'—'}</td>
+   <td class="c-mods"><div class="mchips">${MODS.map(([k,l])=>`<label class="mchip${k==='egresos'?' egr':''}"><input type="checkbox" data-pm="${k}" data-p="${p.clave}" ${m.has(k)||k==='obras'?'checked':''} ${adm||k==='obras'?'disabled':''}><span>${l}</span></label>`).join('')}${adm?'<label class="mchip"><input type="checkbox" checked disabled><span>⚙ Administración</span></label>':''}</div></td>
    <td style="white-space:nowrap"><button class="abtn" data-pr="${p.clave}">✎ Nombre</button>${p.base?'':` <button class="abtn red" data-pd="${p.clave}">Borrar</button>`}</td></tr>`}).join('');
   $('#pb').querySelectorAll('[data-pm]').forEach(c=>c.onchange=async()=>{const p=PF.find(x=>x.clave===c.dataset.p);
     if(c.dataset.pm==='egresos'&&c.checked&&!await ask({title:`¿Autorizar Control de egresos al perfil ${p.nombre}?`,sub:'Quien tenga este perfil podrá ver costos, márgenes, saldos y pagos de todas las obras.',ok:'Sí, autorizar'})){c.checked=false;return}const m=new Set(p.modulos);m.add('obras');c.checked?m.add(c.dataset.pm):m.delete(c.dataset.pm);
@@ -529,6 +566,6 @@ function newUser(){modal(`<div class="modal-title">Nuevo usuario</div><div class
 (async()=>{const {data:{session}}=await sb.auth.getSession();if(!session)return;
   const {data:u}=await sb.from('usuario_app').select('*').ilike('email',session.user.email).maybeSingle();
   if(!u||u.rol!=='admin'){$('#gate').innerHTML='<div class="gbox"><h2>Solo administradores</h2></div>';return}
-  S.me=u;$('#gate').remove();$('#uq').oninput=draw;$('#uf').onchange=draw;$('#u-new').onclick=newUser;$('#pf-new').onclick=newProfile;load()})();
+  S.me=u;$('#gate').remove();$('#uq').oninput=draw;$('#uf').onchange=draw;$('#u-new').onclick=newUser;$('#pf-new').onclick=e=>{e.preventDefault();e.stopPropagation();newProfile()};load()})();
 </script>
 </body></html>

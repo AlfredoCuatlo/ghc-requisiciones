@@ -87,6 +87,7 @@ const MODS=[
   {k:'oc',i:'🧾',l:'OCs',src:'oc.html'},
   {k:'pagos',i:'💳',l:'Pagos',src:'pagos.html'},
   {k:'rfp',i:'📑',l:'RFP',src:'rfp.html'},
+  {k:'presupuestos',i:'📐',l:'Presupuestos',src:'presupuestos.html'},
   {k:'obras',i:'📸',l:'Obras',src:'fotos.html'},
   {k:'egresos',i:'📊',l:'Egresos',src:'egresos.html'},
   {k:'admin',i:'⚙',l:'Administración',src:'admin.html'}];
@@ -154,7 +155,7 @@ function iosTip(){if(!IS_IOS||IS_STANDALONE)return;let n=0;try{n=+localStorage.g
   const d=document.createElement('div');d.className='iostip';d.innerHTML=`<img src="ghc-apple-180.png" alt=""><div><b>Instala GHC en tu iPhone</b><p>Toca <span class="share-ic"></span> <b style="display:inline">Compartir</b> abajo en Safari y luego <b style="display:inline">“Agregar a inicio”</b>. Se abrirá como app, a pantalla completa.</p></div><button aria-label="Cerrar">✕</button>`;
   document.body.appendChild(d);d.querySelector('button').onclick=()=>{d.remove();try{localStorage.setItem('ghc-iostip',n+1)}catch(e){}};
   setTimeout(()=>{if(d.isConnected){d.remove();try{localStorage.setItem('ghc-iostip',n+1)}catch(e){}}},20000)}
-const BADGE_K=['oc','obras','rfp'];
+const BADGE_K=['oc','obras','rfp','presupuestos'];
 function seenKey(k){return 'ghc-'+k+'-seen-'+ME.email}
 function getSeen(k){try{return localStorage.getItem(seenKey(k))||(k==='oc'?localStorage.getItem('ghc-oc-seen'):null)}catch(e){return null}}
 function markSeen(k){if(!BADGE_K.includes(k))return;try{const t=new Date().toISOString();localStorage.setItem(seenKey(k),t);if(k==='oc')localStorage.setItem('ghc-oc-seen',t)}catch(e){}const b=$('#bd-'+k);if(b)b.textContent=''}
@@ -187,6 +188,14 @@ async function badges(){
   if(MY.some(x=>x.k==='rfp')&&(ME.rol==='admin'||(ME.modulos||[]).includes('rfp_aprobar'))){let seen=getSeen('rfp');if(!seen){markSeen('rfp');seen=getSeen('rfp')}
     sb.from('rfp').select('rfp_uuid',{count:'exact',head:true}).eq('status','Pendiente de aprobación').gt('created_at',seen).then(({count})=>setBadge('rfp',count||0,seen));
     GHCRT.channel('shell-rfp',window).on('postgres_changes',{event:'INSERT',schema:'ops',table:'rfp'},p=>{if(p.new.status==='Pendiente de aprobación')bump('rfp')}).subscribe()}
+  if(MY.some(x=>x.k==='presupuestos')){let seen=getSeen('presupuestos');if(!seen){markSeen('presupuestos');seen=getSeen('presupuestos')}
+    const area=ME.rol==='admin'||(ME.modulos||[]).includes('presupuestos_area');
+    const q=area?sb.from('sol_presupuesto').select('sol_uuid',{count:'exact',head:true}).eq('estado','Nueva').gt('created_at',seen).neq('solicitante_email',ME.email)
+               :sb.from('sol_presupuesto').select('sol_uuid',{count:'exact',head:true}).ilike('solicitante_email',ME.email).in('estado',['Esperando información','Entregada']).gt('updated_at',seen);
+    q.then(({count})=>setBadge('presupuestos',count||0,seen));
+    GHCRT.channel('shell-sol',window).on('postgres_changes',{event:'*',schema:'ops',table:'sol_presupuesto'},p=>{const n=p.new||{};
+      if(area&&p.eventType==='INSERT'&&n.solicitante_email!==ME.email)bump('presupuestos');
+      else if(!area&&p.eventType==='UPDATE'&&(n.solicitante_email||'').toLowerCase()===ME.email.toLowerCase()&&['Esperando información','Entregada'].includes(n.estado))bump('presupuestos')}).subscribe()}
   obrasBadge();
   if(MY.some(x=>x.k==='oc')){let seen=getSeen('oc');if(!seen)markSeen('oc');
     if(seen){const {count}=await sb.from('oc').select('oc_uuid',{count:'exact',head:true}).gt('created_at',seen).or(`correo_comprador.is.null,correo_comprador.neq.${ME.email}`);setBadge('oc',count||0,seen)}
