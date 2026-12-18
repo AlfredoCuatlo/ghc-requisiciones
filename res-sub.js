@@ -1,6 +1,6 @@
 function dlImp(l){const q=num(l.cantidad),p=num(l.precio_unitario);return (q||p)?`${fNum(q)} ${l.unidad||''} × ${fMoney(p)} = ${fMoney(q*p)}`:fMoney(0)}
 /* ===== 🏗 Subcontratos y 🔨 Destajos (residente) ===== */
-const MST={Solicitada:'b-pend','En cotización':'b-comp',Contratada:'b-oc',Terminada:'b-rec',Cancelada:'b-can',Borrador:'b-pend',Enviada:'b-comp',Regresada:'b-urg',Aprobada:'b-oc','Con OC':'b-oc',Pagada:'b-rec',Pendiente:'b-pend',Pagado:'b-rec'};
+const MST={Solicitada:'b-pend','Por revisar':'b-comp','En cotización':'b-comp',Contratada:'b-oc',Terminada:'b-rec',Cancelada:'b-can',Borrador:'b-pend',Enviada:'b-comp',Regresada:'b-urg',Aprobada:'b-oc','Con OC':'b-oc',Pagada:'b-rec',Pendiente:'b-pend',Pagado:'b-rec'};
 const mchip=s=>`<span class="bdg mst ${MST[s]||''}">${esc(s)}</span>`;
 const ESPEC=['Impermeabilización','Eléctrico','Hidrosanitario','Herrería','Tablaroca','Pintura','Aire acondicionado','Carpintería','Albañilería','Otro'];
 const UNI_SUB=['m2','ml','m3','Pza','Lote','Salida','kg','Jgo','Viaje','Día'];
@@ -36,7 +36,7 @@ async function viewSubList(){
   if(error){m.innerHTML=navSeg('sub')+`<div class="empty">${esc(error.message)}</div>`;return}
   const UN=await modUnread('sub',(data||[]).map(x=>x.sub_uuid));
   const G={};(data||[]).forEach(x=>{const k=x.rfp_number||'Sin RFP';(G[k]=G[k]||[]).push(x)});
-  m.innerHTML=navSeg('sub')+`<div class="mod-intro">Pide un subcontrato (impermeabilización, eléctrico, herrería…). Compras lo cotiza y lo contrata; tú validas el avance con <b>estimaciones</b> y cada una se paga con su orden de compra.</div>
+  m.innerHTML=navSeg('sub')+`<div class="mod-intro">Si <b>ya contrataste</b> a alguien, regístralo y Compras lo revisa. Si <b>necesitas que te consigan</b> a alguien, Compras busca opciones y elige. Al contratar se genera <b>una OC por todo el contrato</b>; tú reportas el avance con <b>estimaciones</b>.</div>
    ${Object.keys(G).length?Object.entries(G).map(([k,L])=>`<div class="rgroup"><div class="rg-hd" style="cursor:default"><div style="min-width:0;flex:1"><div class="rg-rfp">${esc(k)}</div><div class="rg-sub">${esc(L[0].project_id||'')} · ${esc(L[0].project_name||'')}</div></div><span class="rg-n">${L.length}</span></div><div class="rg-bd">
      ${L.map(x=>{const pct=x.monto_contrato>0?Math.round(x.monto_estimado/x.monto_contrato*100):0;return`<a class="ritem" href="#sub/${x.sub_uuid}"><div class="row between"><span class="ri-num">${esc(x.folio)}</span>${mchip(x.estatus)}</div>
       <div class="ri-tit">${esc(x.titulo)}</div><div class="ri-sub">${esc(x.especialidad||'')}${x.proveedor_nombre?' · 🏗 '+esc(x.proveedor_nombre):''}</div>${UN[x.sub_uuid]?`<div class="ri-sub" style="color:var(--acc);font-weight:700;margin-top:3px">💬 ${UN[x.sub_uuid]} mensaje(s) nuevo(s) de Compras</div>`:''}
@@ -50,10 +50,18 @@ async function viewSubList(){
 async function viewSubNew(){
   setHeader('Pedir subcontrato','',true);
   const SK='ghc-sub-draft-'+S.me.email;let saved=null;try{saved=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
-  const D=S.subDraft=S.subDraft||(saved?{...saved,files:[]}:{conceptos:[{descripcion:'',unidad:'m2',cantidad:''}],files:[],espec:''});
+  const D=S.subDraft=S.subDraft||(saved?{...saved,files:[]}:{conceptos:[{descripcion:'',unidad:'m2',cantidad:'',pu:''}],files:[],espec:''});
   const persist=debounce(()=>{try{const {files,...rest}=D;localStorage.setItem(SK,JSON.stringify(rest))}catch(e){}},400);
   const m=$('#main');
-  const draw=()=>{m.innerHTML=`
+  const draw=()=>{
+   if(!D.modo){m.innerHTML=`<p class="stitle" style="margin-top:4px">¿Ya tienes a alguien para este trabajo?</p>
+    <button class="dcard modo-op" data-modo="contratado" style="text-align:left;width:100%;padding:16px;border:1.5px solid var(--bdr);background:#fff;cursor:pointer;margin-bottom:10px"><div style="font-size:16px;font-weight:700">🤝 Sí, ya lo contraté</div><div class="ri-sub" style="margin-top:4px">Registras al subcontratista y sus precios. Compras revisa, puede ajustar precios y genera la OC.</div></button>
+    <button class="dcard modo-op" data-modo="buscar" style="text-align:left;width:100%;padding:16px;border:1.5px solid var(--bdr);background:#fff;cursor:pointer"><div style="font-size:16px;font-weight:700">🔎 No, consíganme uno</div><div class="ri-sub" style="margin-top:4px">Describes el trabajo. Compras busca opciones, te las muestra, elige al subcontratista y genera la OC.</div></button>`;
+    m.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{D.modo=b.dataset.modo;persist();draw()});setBar(`<button class="btn ghost" id="sn-cancel2">Cancelar</button>`);$('#sn-cancel2').onclick=()=>{S.subDraft=null;localStorage.removeItem(SK);location.hash='sub'};return}
+   const CT=D.modo==='contratado';
+   setBar(`<button class="btn ghost" id="sn-cancel">Cancelar</button><button class="btn" id="sn-send">${CT?'Enviar a revisión':'Enviar a Compras'}</button>`);bindSend();
+   m.innerHTML=`
+   <div class="minirow" style="margin:0 0 8px"><span class="bdg ${CT?'b-oc':'b-comp'}" style="font-size:12px;padding:5px 10px">${CT?'🤝 Ya lo contraté':'🔎 Consíganme uno'}</span><button class="abtn" id="sn-modo" style="margin-left:auto">Cambiar</button></div>
    <div class="dcard"><div class="dcard-bd">
     <span class="lbl" style="margin-top:0">Obra y RFP *</span><button class="entrega" id="sn-obra" style="margin-top:0">${D.p?`🏗 <span><b>${esc(D.p.project_name)}</b><br><span class="ri-sub mono">${esc(D.r.rfp_number)} · ${esc(D.r.titulo||'')}</span></span>`:'Elegir obra…'}<span style="margin-left:auto" class="mut">›</span></button>
     <span class="lbl">¿Qué trabajo es? *</span><input class="i" id="sn-tit" value="${esc(D.titulo||'')}" placeholder="Ej. Impermeabilización de azotea nivel 5">
@@ -61,42 +69,53 @@ async function viewSubNew(){
     <span class="lbl">Alcance (qué incluye)</span><textarea class="i" id="sn-alc" rows="3" placeholder="Material incluido, limpieza, garantía, horarios…">${esc(D.alcance||'')}</textarea>
     <div class="grid2"><div><span class="lbl">Inicio</span><input class="i" type="date" id="sn-fi" value="${esc(D.fi||'')}"></div><div><span class="lbl">Fin</span><input class="i" type="date" id="sn-ff" value="${esc(D.ff||'')}"></div></div>
    </div></div>
-   <p class="stitle">Conceptos y cantidades</p>
-   <div class="dcard"><div class="dcard-bd" id="sn-con">${D.conceptos.map((c,i)=>`<div class="crow" data-i="${i}"><input class="i" data-k="descripcion" value="${esc(c.descripcion)}" placeholder="Concepto ${i+1}"><input class="i mono" data-k="cantidad" inputmode="decimal" value="${esc(c.cantidad)}" placeholder="Cant."><input class="i" data-k="unidad" list="dl-us" value="${esc(c.unidad)}"><button class="abtn red" data-x="${i}">✕</button></div>`).join('')}
+   ${CT?`<p class="stitle">Subcontratista</p><div class="dcard"><div class="dcard-bd">
+    <span class="lbl" style="margin-top:0">Nombre o empresa *</span><input class="i" id="sn-cn" value="${esc(D.cn||'')}" placeholder="Ej. Impermeabilizantes Pérez">
+    <div class="grid2"><div><span class="lbl">Teléfono</span><input class="i" id="sn-ct" inputmode="tel" value="${esc(D.ct||'')}"></div><div><span class="lbl">RFC</span><input class="i" id="sn-cr" value="${esc(D.cr||'')}" style="text-transform:uppercase"></div></div>
+    <span class="lbl">CLABE (para pagarle)</span><input class="i mono" id="sn-cc" inputmode="numeric" maxlength="18" value="${esc(D.cc||'')}" placeholder="18 dígitos">
+   </div></div>`:''}
+   <p class="stitle">Conceptos${CT?', cantidades y precios':' y cantidades'}</p>
+   <div class="dcard"><div class="dcard-bd" id="sn-con">${D.conceptos.map((c,i)=>`<div class="crow" data-i="${i}" ${CT?'style="grid-template-columns:1fr 1fr 1.2fr 34px"':''}><input class="i" data-k="descripcion" value="${esc(c.descripcion)}" placeholder="Concepto ${i+1}" ${CT?'style="grid-column:1/-1"':''}><input class="i mono" data-k="cantidad" inputmode="decimal" value="${esc(c.cantidad)}" placeholder="Cant."><input class="i" data-k="unidad" list="dl-us" value="${esc(c.unidad)}">${CT?`<input class="i mono" data-k="pu" inputmode="decimal" value="${esc(c.pu||'')}" placeholder="$ P.U.">`:''}<button class="abtn red" data-x="${i}">✕</button></div>`).join('')}
     <datalist id="dl-us">${UNI_SUB.map(u=>`<option value="${u}">`).join('')}</datalist><button class="btn-add" id="sn-add" style="margin-top:6px">＋ Concepto</button>
-    <p class="ri-sub" style="margin-top:6px">Los precios los pone Compras al contratar.</p></div></div>
-   <p class="stitle">Planos, fotos o cotizaciones</p><div class="thumbs" style="margin-top:0">${D.files.map((f,i)=>`<div class="thumb" ${f.mime.startsWith('image/')?`style="background-image:url('${URL.createObjectURL(f.blob)}')"`:''}>${f.mime.startsWith('image/')?'':'<div><div class="pdf">📄</div>'+esc(f.name.slice(0,12))+'</div>'}<button class="x" data-fx="${i}">✕</button></div>`).join('')}</div>
+    ${CT?`<div class="row between" style="margin-top:8px"><span class="ri-sub">Total sin IVA</span><b class="mono" id="sn-tot">${fMoney(D.conceptos.reduce((t,c)=>t+num(c.cantidad)*num(c.pu),0))}</b></div><p class="ri-sub" style="margin-top:4px">Compras revisa y puede ajustar precios antes de generar la OC.</p>`:'<p class="ri-sub" style="margin-top:6px">Compras consigue precios y opciones.</p>'}</div></div>
+   <p class="stitle">${CT?'Cotización del subcontratista, planos o fotos':'Planos, fotos o cotizaciones'}</p><div class="thumbs" style="margin-top:0">${D.files.map((f,i)=>`<div class="thumb" ${f.mime.startsWith('image/')?`style="background-image:url('${URL.createObjectURL(f.blob)}')"`:''}>${f.mime.startsWith('image/')?'':'<div><div class="pdf">📄</div>'+esc(f.name.slice(0,12))+'</div>'}<button class="x" data-fx="${i}">✕</button></div>`).join('')}</div>
    <div class="minirow"><button class="abtn" id="sn-cam">📷 Foto</button><button class="abtn" id="sn-file">📎 Archivo</button></div>
-   <span class="lbl">¿Conoces a alguien que lo haga? (opcional)</span><input class="i" id="sn-prov" value="${esc(D.prov||'')}" placeholder="Nombre y teléfono del subcontratista">
+   ${CT?'':`<span class="lbl">¿Conoces a alguien que lo haga? (opcional)</span><input class="i" id="sn-prov" value="${esc(D.prov||'')}" placeholder="Nombre y teléfono del subcontratista">`}
    <span class="lbl">Notas para Compras</span><textarea class="i" id="sn-not" rows="2">${esc(D.notas||'')}</textarea>`;
     const bindV=(id,k)=>{const e=$('#'+id);e.oninput=e.onchange=()=>{D[k]=e.value;persist()}};
     m.oninput=()=>persist();
-    bindV('sn-tit','titulo');bindV('sn-alc','alcance');bindV('sn-fi','fi');bindV('sn-ff','ff');bindV('sn-prov','prov');bindV('sn-not','notas');
+    bindV('sn-tit','titulo');bindV('sn-alc','alcance');bindV('sn-fi','fi');bindV('sn-ff','ff');bindV('sn-not','notas');if(CT){bindV('sn-cn','cn');bindV('sn-ct','ct');bindV('sn-cr','cr');bindV('sn-cc','cc')}else bindV('sn-prov','prov');
+    $('#sn-modo').onclick=()=>{D.modo=null;persist();draw()};
     $('#sn-obra').onclick=()=>pickObraRfp('¿En qué obra?',(p,r)=>{D.p=p;D.r=r;draw()});
     m.querySelectorAll('[data-e]').forEach(c=>c.onclick=()=>{D.espec=D.espec===c.dataset.e?'':c.dataset.e;m.querySelectorAll('[data-e]').forEach(x=>x.classList.toggle('on',x.dataset.e===D.espec))});
-    m.querySelectorAll('.crow').forEach(row=>{const c=D.conceptos[+row.dataset.i];row.querySelectorAll('[data-k]').forEach(i=>i.oninput=()=>c[i.dataset.k]=i.value)});
+    m.querySelectorAll('.crow').forEach(row=>{const c=D.conceptos[+row.dataset.i];row.querySelectorAll('[data-k]').forEach(i=>i.oninput=()=>{c[i.dataset.k]=i.value;const t=$('#sn-tot');if(t)t.textContent=fMoney(D.conceptos.reduce((a,x)=>a+num(x.cantidad)*num(x.pu),0))})});
     m.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(D.conceptos.length>1){D.conceptos.splice(+b.dataset.x,1);draw()}});
-    $('#sn-add').onclick=()=>{D.conceptos.push({descripcion:'',unidad:D.conceptos[D.conceptos.length-1]?.unidad||'m2',cantidad:''});draw();const rs=m.querySelectorAll('.crow');rs[rs.length-1].querySelector('input').focus()};
+    $('#sn-add').onclick=()=>{D.conceptos.push({descripcion:'',unidad:D.conceptos[D.conceptos.length-1]?.unidad||'m2',cantidad:'',pu:''});draw();const rs=m.querySelectorAll('.crow');rs[rs.length-1].querySelector('input').focus()};
     const addF=async cam=>{const fs=await pickRaw(cam,true);for(const f of fs){try{D.files.push(await processFile(f))}catch(e){toast(e.message,'err')}}draw()};
     $('#sn-cam').onclick=()=>addF(true);$('#sn-file').onclick=()=>addF(false);
     m.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{D.files.splice(+b.dataset.fx,1);draw()});
   };
-  draw();
-  setBar(`<button class="btn ghost" id="sn-cancel">Cancelar</button><button class="btn" id="sn-send">Enviar a Compras</button>`);
+  function bindSend(){
   $('#sn-cancel').onclick=()=>{if((D.titulo||D.conceptos.some(c=>c.descripcion))&&!confirm('¿Descartar este subcontrato?'))return;S.subDraft=null;localStorage.removeItem(SK);location.hash='sub'};
   $('#sn-send').onclick=async()=>{
     const cs=D.conceptos.filter(c=>c.descripcion.trim());
+    const CT=D.modo==='contratado';
     if(!D.p)return toast('Elige la obra','err');if(!(D.titulo||'').trim())return toast('Escribe qué trabajo es','err');if(!cs.length)return toast('Agrega al menos un concepto','err');
+    if(CT){if(!(D.cn||'').trim())return toast('Escribe el nombre del subcontratista','err');if(cs.some(c=>!(num(c.cantidad)>0)||!(num(c.pu)>0)))return toast('Pon cantidad y precio unitario en todos los conceptos','err');
+      if(D.cc&&String(D.cc).replace(/\D/g,'').length!==18)return toast('La CLABE debe tener 18 dígitos','err')}
     const b=$('#sn-send');b.disabled=true;b.innerHTML='<div class="spin"></div> Enviando…';
     try{
-      const {data:s,error}=await sb.from('sub_solicitud').insert({project_uuid:D.p.project_uuid,rfp_uuid:D.r.rfp_uuid,solicitante_email:S.me.email,solicitante_nombre:S.me.nombre||S.me.email,titulo:D.titulo.trim(),alcance:D.alcance||null,especialidad:D.espec||null,fecha_inicio:D.fi||null,fecha_fin:D.ff||null,proveedor_sugerido:D.prov||null,notas:D.notas||null}).select().single();
+      const {data:s,error}=await sb.from('sub_solicitud').insert({project_uuid:D.p.project_uuid,rfp_uuid:D.r.rfp_uuid,solicitante_email:S.me.email,solicitante_nombre:S.me.nombre||S.me.email,titulo:D.titulo.trim(),alcance:D.alcance||null,especialidad:D.espec||null,fecha_inicio:D.fi||null,fecha_fin:D.ff||null,proveedor_sugerido:CT?null:(D.prov||null),notas:D.notas||null,
+        modo:CT?'contratado':'buscar',estatus:CT?'Por revisar':'Solicitada',contratista_nombre:CT?D.cn.trim():null,contratista_tel:CT?(D.ct||null):null,contratista_rfc:CT?((D.cr||'').trim().toUpperCase()||null):null,contratista_clabe:CT?(String(D.cc||'').replace(/\D/g,'')||null):null}).select().single();
       if(error)throw error;
-      const e2=await sb.from('sub_concepto').insert(cs.map((c,i)=>({sub_uuid:s.sub_uuid,orden:i+1,descripcion:c.descripcion.trim(),unidad:c.unidad||null,cantidad:num(c.cantidad)})));if(e2.error)throw e2.error;
+      const e2=await sb.from('sub_concepto').insert(cs.map((c,i)=>({sub_uuid:s.sub_uuid,orden:i+1,descripcion:c.descripcion.trim(),unidad:c.unidad||null,cantidad:num(c.cantidad),...(CT?{precio_residente:num(c.pu),precio_unitario:num(c.pu)}:{})})));if(e2.error)throw e2.error;
       let k=0;for(const f of D.files){k++;b.innerHTML=`<div class="spin"></div> Subiendo ${k}/${D.files.length}…`;const u=await uploadBlob(s.folio,0,f);await sb.from('sub_adjunto').insert({sub_uuid:s.sub_uuid,url:u.url,path:u.path,nombre:f.name,mime:f.mime,bytes:f.blob.size,subido_por:S.me.email})}
-      await sb.from('sub_evento').insert({sub_uuid:s.sub_uuid,usuario:S.me.nombre||S.me.email,detalle:'Subcontrato solicitado'});
+      await sb.from('sub_evento').insert({sub_uuid:s.sub_uuid,usuario:S.me.nombre||S.me.email,detalle:CT?'Registrado como ya contratado con '+D.cn.trim()+' · enviado a revisión de Compras':'Subcontrato solicitado: Compras buscará opciones'});
       S.subDraft=null;localStorage.removeItem(SK);S.mySubs&&S.mySubs.add(s.sub_uuid);toast('Subcontrato '+s.folio+' enviado a Compras','ok');location.hash='sub/'+s.sub_uuid;
     }catch(e){b.disabled=false;b.textContent='Reintentar';toast(e.message,'err')}
   };
+  }
+  draw();
 }
 let SUB=null;
 async function viewSub(id){
@@ -110,21 +129,27 @@ async function loadSub(id){
   const [s,c,e,a,ev]=await Promise.all([sb.from('v_sub').select('*').eq('sub_uuid',id).maybeSingle(),sb.from('v_sub_avance').select('*').eq('sub_uuid',id).order('orden'),
     sb.from('sub_estimacion').select('*,oc:oc_uuid(oc_number,status),lineas:sub_est_linea(concepto_uuid,cantidad)').eq('sub_uuid',id).order('numero'),sb.from('sub_adjunto').select('*').eq('sub_uuid',id).order('created_at'),
     sb.from('sub_evento').select('*').eq('sub_uuid',id).order('created_at',{ascending:false}).limit(50)]);
+  const {data:OPS}=await sb.from('sub_opcion').select('*').eq('sub_uuid',id).order('created_at');
   if(location.hash!=='#sub/'+id)return;const x=s.data;if(!x){$('#main').innerHTML='<div class="empty">No se encontró.</div>';return}
   const MM=await loadModMsg('sub',id);
   SUB={x,C:c.data||[],E:e.data||[],A:a.data||[],MM};
 const _kt=document.getElementById('mm-txt'),_keep=_kt?_kt.value:'',_kf=_kt&&document.activeElement===_kt;
   setHeader(x.folio,x.project_name||'',true);
-  const con=x.estatus==='Contratada'||x.estatus==='Terminada';const pct=x.monto_contrato>0?Math.round(x.monto_estimado/x.monto_contrato*100):0;
+  const con=x.estatus==='Contratada'||x.estatus==='Terminada';const CT=x.modo==='contratado';const showPU=con||CT;const pct=x.monto_contrato>0?Math.round(x.monto_estimado/x.monto_contrato*100):0;
   const open=SUB.E.find(z=>['Borrador','Regresada','Enviada'].includes(z.estatus));
   $('#main').innerHTML=`<div class="det-top"><div class="dcard"><div class="dcard-hd"><div style="min-width:0"><div class="dnum">${esc(x.folio)}</div><div class="dtit">${esc(x.titulo)}</div><div class="dsub">${esc(x.project_name||'')} · <span class="mono">${esc(x.rfp_number||'')}</span></div></div>${mchip(x.estatus)}</div>
     ${con?`<div class="amounts"><div class="ait"><div class="albl">Contrato</div><div class="aval">${fMoney(x.monto_contrato)}</div></div><div class="ait"><div class="albl">Estimado</div><div class="aval">${pct}%</div><div class="prog"><div style="width:${Math.min(100,pct)}%"></div></div></div><div class="ait"><div class="albl">Pagado</div><div class="aval">${fMoney(x.monto_pagado)}</div></div></div>`:''}
-    <div class="dcard-bd" style="border-top:1px solid var(--bdr)"><div class="minirow" style="margin:0 0 8px"><button class="abtn prim" id="sb-bell">🔔 Mensaje a Compras</button></div>${x.proveedor_nombre?`<div>🏗 Subcontratista: <b>${esc(x.proveedor_nombre)}</b></div>`:`<div class="ri-sub">${x.estatus==='Cancelada'?'Cancelado: '+esc(x.cancel_motivo||''):'Compras está buscando subcontratista y cotizando.'}</div>`}${x.asignado_a?`<div class="ri-sub">Atiende: ${esc(x.asignado_a)}</div>`:''}</div></div>
+    <div class="dcard-bd" style="border-top:1px solid var(--bdr)"><div class="minirow" style="margin:0 0 8px;align-items:center"><span class="bdg ${CT?'b-oc':'b-comp'}" style="align-self:center;height:auto;flex:0 0 auto">${CT?'🤝 Ya lo contraté':'🔎 Compras lo consigue'}</span><button class="abtn prim" id="sb-bell" style="margin-left:auto">🔔 Mensaje a Compras</button></div>
+    ${x.oc_number?`<div class="ok-box" style="margin-bottom:8px;padding:8px 10px;border-radius:8px;background:var(--grn-lt,#E8F5EE);color:#1A5C38;font-weight:700">🧾 OC del contrato: <span class="mono">${esc(x.oc_number)}</span> · ${esc(x.oc_status||'')} · ${fMoney(x.oc_total)}</div>`:''}
+    ${x.proveedor_nombre?`<div>🏗 Subcontratista: <b>${esc(x.proveedor_nombre)}</b></div>`:CT&&x.contratista_nombre?`<div>🏗 Subcontratista: <b>${esc(x.contratista_nombre)}</b>${x.contratista_tel?' · '+esc(x.contratista_tel):''}</div><div class="ri-sub">Compras está revisando precios; al aprobar genera la OC.</div>`:`<div class="ri-sub">${x.estatus==='Cancelada'?'Cancelado: '+esc(x.cancel_motivo||''):(OPS||[]).length?'Compras te comparte las opciones que encontró; ellos eligen y generan la OC.':'Compras está buscando subcontratista y cotizando.'}</div>`}${x.asignado_a?`<div class="ri-sub">Atiende: ${esc(x.asignado_a)}</div>`:''}</div></div>
    <div class="dcard"><div class="dcard-bd"><dl class="kv">${x.especialidad?`<dt>Especialidad</dt><dd>${esc(x.especialidad)}</dd>`:''}${x.alcance?`<dt>Alcance</dt><dd class="small" style="white-space:pre-wrap">${esc(x.alcance)}</dd>`:''}<dt>Fechas</dt><dd class="small">${x.fecha_inicio?fDate(x.fecha_inicio):'—'} a ${x.fecha_fin?fDate(x.fecha_fin):'—'}</dd>${x.notas?`<dt>Notas</dt><dd class="small">${esc(x.notas)}</dd>`:''}</dl>${adjList(SUB.A.filter(z=>!z.est_uuid))}</div></div></div>
-   <p class="stitle">Conceptos</p><div class="dcard"><div class="dcard-bd" style="padding:0"><table class="mtbl"><thead><tr><th>Concepto</th><th>Cant.</th>${con?'<th>P.U.</th><th>Avance</th>':''}</tr></thead><tbody>
-    ${SUB.C.map(k=>`<tr><td>${esc(k.descripcion)}</td><td class="mono">${fNum(k.cantidad)} ${esc(k.unidad||'')}</td>${con?`<td class="mono">${k.precio_unitario!=null?fMoney(k.precio_unitario):'—'}</td><td class="mono">${k.cantidad>0?Math.round(k.estimado/k.cantidad*100):0}%</td>`:''}</tr>`).join('')}</tbody></table></div></div>
+   ${(OPS||[]).length&&!con?`<p class="stitle">Opciones que encontró Compras (${OPS.length})</p>${OPS.map(o=>`<div class="dcard" style="${o.recomendada?'border:1.5px solid var(--acc)':''}"><div class="dcard-bd"><div class="row between"><b>${o.recomendada?'⭐ ':''}${esc(o.proveedor_nombre)}</b><b class="mono">${o.monto!=null?fMoney(o.monto):'—'}</b></div>
+     <div class="ri-sub">${o.monto!=null?'+ IVA '+(+o.iva_pct||0)+'%':''}${o.plazo_dias?' · '+o.plazo_dias+' días':''}${o.recomendada?' · <b style="color:var(--acc)">Recomendada por Compras</b>':''}</div>${o.notas?`<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(o.notas)}</div>`:''}${o.archivo_url?`<a class="abtn" href="${esc(o.archivo_url)}" target="_blank" style="margin-top:6px;display:inline-block">📄 ${esc(o.archivo_nombre||'Cotización')}</a>`:''}</div></div>`).join('')}<p class="ri-sub" style="margin:-4px 2px 8px">Si tienes algún comentario sobre las opciones, mándalo por mensaje a Compras.</p>`:''}
+   <p class="stitle">Conceptos</p><div class="dcard"><div class="dcard-bd" style="padding:0"><table class="mtbl"><thead><tr><th>Concepto</th><th>Cant.</th>${showPU?'<th>P.U.</th>':''}${con?'<th>Avance</th>':''}</tr></thead><tbody>
+    ${SUB.C.map(k=>{const neg=k.precio_residente!=null&&k.precio_unitario!=null&&+k.precio_residente!==+k.precio_unitario;return`<tr><td>${esc(k.descripcion)}</td><td class="mono">${fNum(k.cantidad)} ${esc(k.unidad||'')}</td>${showPU?`<td class="mono">${neg?`<s class="mut">${fMoney(k.precio_residente)}</s><br>`:''}${k.precio_unitario!=null?fMoney(k.precio_unitario):'—'}</td>`:''}${con?`<td class="mono">${k.cantidad>0?Math.round(k.estimado/k.cantidad*100):0}%</td>`:''}</tr>`}).join('')}</tbody></table>
+    ${showPU?`<div class="row between" style="padding:8px 12px;border-top:1px solid var(--bdr)"><span class="ri-sub">${CT&&+x.monto_propuesto&&Math.round(+x.monto_propuesto)!==Math.round(+x.monto_contrato)?'Propuesto '+fMoney(x.monto_propuesto)+' → negociado':'Total sin IVA'}</span><b class="mono">${fMoney(x.monto_contrato)}</b></div>`:''}</div></div>
    ${con||SUB.E.length?`<p class="stitle">Estimaciones (${SUB.E.length})</p>${SUB.E.map(z=>`<div class="ritem est" data-e="${z.est_uuid}"><div class="row between"><b class="mono">${esc(z.codigo)}</b>${mchip(z.estatus)}</div>
-     <div class="row between ri-sub" style="margin-top:3px"><span>${z.periodo_ini?fDate(z.periodo_ini)+' – '+fDate(z.periodo_fin):'Sin periodo'}${z.oc?' · 🧾 '+esc(z.oc.oc_number):''}</span><b class="mono" style="color:var(--txt)">${fMoney(z.subtotal)}</b></div>
+     <div class="row between ri-sub" style="margin-top:3px"><span>${z.periodo_ini?fDate(z.periodo_ini)+' – '+fDate(z.periodo_fin):'Sin periodo'}${z.oc?' · 🧾 '+esc(z.oc.oc_number):x.oc_number&&['Aprobada','Pagada'].includes(z.estatus)?' · se paga con '+esc(x.oc_number):''}</span><b class="mono" style="color:var(--txt)">${fMoney(z.subtotal)}</b></div>
      ${z.revision_nota&&z.estatus==='Regresada'?`<div class="warn" style="margin-top:6px">↩ Compras: ${esc(z.revision_nota)}</div>`:''}</div>`).join('')||'<div class="empty" style="padding:14px">Aún no hay estimaciones.</div>'}`:''}
    ${modMsgHtml(MM)}
    <p class="stitle">Historial</p><div class="dcard"><div class="dcard-bd"><div class="tl">${(ev.data||[]).map(z=>`<div class="e"><div class="small">${esc(z.detalle)}</div><div class="ri-sub">${esc(z.usuario||'')} · ${fDT(z.created_at)}</div></div>`).join('')}</div></div></div>`;
@@ -133,7 +158,7 @@ const _kt=document.getElementById('mm-txt'),_keep=_kt?_kt.value:'',_kf=_kt&&docu
   $('#main').querySelectorAll('[data-e]').forEach(el=>el.onclick=()=>estEditor(SUB.E.find(z=>z.est_uuid===el.dataset.e)));
   if(x.estatus==='Contratada')setBar(open?`<button class="btn" id="se-open">${open.estatus==='Enviada'?'Ver estimación en revisión':'Continuar estimación '+esc(open.codigo)}</button>`:`<button class="btn" id="se-new">＋ Nueva estimación</button>`);else setBar('');
   const sn=$('#se-new');if(sn)sn.onclick=newEst;const so=$('#se-open');if(so)so.onclick=()=>estEditor(open);
-  setMenu([['🔔','Mensaje a Compras',()=>modBell('sub',id,x.folio,()=>loadSub(id))],...(['Solicitada','En cotización'].includes(x.estatus)?[['✕','Cancelar esta solicitud',async()=>{const m=prompt('¿Por qué la cancelas?');if(m===null)return;await sb.from('sub_solicitud').update({estatus:'Cancelada',cancel_motivo:m||'Cancelada por el residente'}).eq('sub_uuid',x.sub_uuid);await sb.from('sub_evento').insert({sub_uuid:x.sub_uuid,usuario:S.me.nombre||S.me.email,detalle:'Cancelada por el residente'+(m?': '+m:'')});loadSub(x.sub_uuid)}]]:[]),
+  setMenu([['🔔','Mensaje a Compras',()=>modBell('sub',id,x.folio,()=>loadSub(id))],...(['Solicitada','Por revisar','En cotización'].includes(x.estatus)?[['✕','Cancelar esta solicitud',async()=>{const m=prompt('¿Por qué la cancelas?');if(m===null)return;await sb.from('sub_solicitud').update({estatus:'Cancelada',cancel_motivo:m||'Cancelada por el residente'}).eq('sub_uuid',x.sub_uuid);await sb.from('sub_evento').insert({sub_uuid:x.sub_uuid,usuario:S.me.nombre||S.me.email,detalle:'Cancelada por el residente'+(m?': '+m:'')});loadSub(x.sub_uuid)}]]:[]),
     ...(x.estatus==='Contratada'&&!open?[['＋','Nueva estimación',newEst]]:[]),...(open?[['📝','Abrir estimación '+open.codigo,()=>estEditor(open)]]:[]),['📎','Adjuntar archivo',()=>subAttach(null)],['🏗','Mis subcontratos',()=>location.hash='sub']]);
 }
 async function subAttach(est){const fs=await pickRaw(false,true);if(!fs.length)return;toast('Subiendo…');
