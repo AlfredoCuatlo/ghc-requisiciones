@@ -2,7 +2,7 @@
 const FC={posts:[],filt:'todas',ch:null,ft:null,cc:{},cmOpen:null};
 const FRASES_C=['Comparte con el equipo lo que se logró esta semana 💪','Una foto vale más que mil reportes 😉','El buen trabajo se reconoce: dale ❤ a las obras 👷','Sube la foto de la entrega que llegó a tiempo 🚚','Cada avance cuenta. ¡Que se vea! 🏗','Inspira al equipo con lo que pasa en obra ✨'];
 const fraseC=k=>FRASES_C[(Math.floor(Date.now()/864e5)+(k||0))%FRASES_C.length];
-const agoC=iso=>{const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return'ahora';if(m<60)return'hace '+m+' min';const h=Math.round(m/60);if(h<24)return'hace '+h+' h';const d=Math.round(h/24);return d<7?'hace '+d+' d':fDate(iso)};
+const agoC=iso=>{const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return'ahora';if(m<60)return'hace '+m+' min';const h=Math.round(m/60);if(h<24)return'hace '+h+' h';const d=Math.round(h/24);return d<7?'hace '+d+' d':new Date(iso).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'2-digit'})};
 const seenKC=()=>'ghc-fotc-seen-'+S.me.email;
 const seenC=()=>{try{return new Set(JSON.parse(localStorage.getItem(seenKC())||'[]'))}catch(e){return new Set()}};
 const markSeenC=ids=>{const s=seenC();ids.forEach(i=>s.add(i));try{localStorage.setItem(seenKC(),JSON.stringify([...s].slice(-800)))}catch(e){}};
