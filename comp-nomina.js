@@ -2,8 +2,8 @@
 const NOM_ST={'Borrador':'st-Pendiente','Enviada':'st-En-compra','En revisión':'st-OC-parcial','Aprobada':'st-100-con-OC','Pagada':'st-Pagada'};
 const nchip=s=>`<span class="bdg ${NOM_ST[s]||'st-Pendiente'}">${esc(s)}</span>`;
 const DIAS=['L','M','M','J','V','S','D'];
-const NF=[['pend','Por revisar',b=>['Enviada','En revisión'].includes(b.estatus)],['alerta','⚠ Fuera de rango',b=>b.fuera_rango&&b.estatus!=='Pagada'],['aprob','Aprobadas sin OC',b=>b.estatus==='Aprobada'&&!b.oc_uuid],['conoc','Con OC',b=>!!b.oc_uuid&&b.estatus!=='Pagada'],['pagadas','Pagadas',b=>b.estatus==='Pagada'],['borr','En captura',b=>b.estatus==='Borrador'],['todas','Todas',b=>true]];
-const N={list:[],filter:'pend',sel:null,alerted:new Set()};
+const NF=[['atender','Por atender (revisar + hacer OC)',b=>['Enviada','En revisión'].includes(b.estatus)||(b.estatus==='Aprobada'&&!b.oc_uuid)],['pend','Por revisar',b=>['Enviada','En revisión'].includes(b.estatus)],['alerta','⚠ Fuera de rango',b=>b.fuera_rango&&b.estatus!=='Pagada'],['aprob','Aprobadas sin OC',b=>b.estatus==='Aprobada'&&!b.oc_uuid],['conoc','Con OC',b=>!!b.oc_uuid&&b.estatus!=='Pagada'],['pagadas','Pagadas',b=>b.estatus==='Pagada'],['borr','En captura',b=>b.estatus==='Borrador'],['todas','Todas',b=>true]];
+const N={list:[],filter:'atender',sel:null,alerted:new Set()};
 function setMode(m){
   S.mode=m;$('#b-mode').textContent=m==='nom'?'📦 Material':'👷 Nómina';$('#b-mode').classList.toggle('on',m==='nom');
   $('#msrch').classList.toggle('hidden',m==='nom');$('#nsrch').classList.toggle('hidden',m!=='nom');
@@ -18,7 +18,7 @@ async function loadNom(){
   const sem=$('#n-sem'),cur=sem.value;
   const weeks=[...new Map(N.list.map(b=>[b.semana_inicio,`S${b.semana} · ${fDate(b.semana_inicio)}`])).entries()];
   sem.innerHTML='<option value="">Todas las semanas</option>'+weeks.map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');sem.value=cur;
-  const pend=N.list.filter(b=>['Enviada','En revisión'].includes(b.estatus)).length;
+  const pend=N.list.filter(b=>['Enviada','En revisión'].includes(b.estatus)||(b.estatus==='Aprobada'&&!b.oc_uuid)).length;
   $('#b-mode').dataset.badge=pend||'';const _nb=document.querySelector('#mseg [data-m=nom]');if(_nb)_nb.dataset.badge=pend||'';
   if(S.mode==='nom')renderNomList();
   if(N.sel&&S.mode==='nom')openNom(N.sel,true);
@@ -27,10 +27,10 @@ function renderNomList(){
   const q=$('#nq').value.trim().toLowerCase(),sem=$('#n-sem').value;
   const base=N.list.filter(b=>(!sem||b.semana_inicio===sem)&&(!q||[b.codigo,b.project_id,b.project_name,b.rfp_number,b.residente_nombre,b.oc_number].join(' ').toLowerCase().includes(q)));
   filtDD($('#nchips'),NF.map(([k,l,f])=>[k,l,base.filter(f).length]),N.filter,k=>{N.filter=k;renderNomList()});
-  const rows=base.filter(NF.find(f=>f[0]===N.filter)[2]);
+  const rows=base.filter(NF.find(f=>f[0]===N.filter)[2]);if(N.filter==='atender')rows.sort((a,b)=>((b.estatus==='Aprobada')-(a.estatus==='Aprobada')));
   $('#lcount').textContent=rows.length+' de '+N.list.length;
   $('#rlist').innerHTML=rows.length?rows.map(b=>`<div class="ritem ${b.bloque_uuid===N.sel?'sel':''} ${b.fuera_rango?'urg':''}" data-n="${b.bloque_uuid}">
-    <div style="display:flex;justify-content:space-between;gap:6px"><span class="ri-num">${esc(b.codigo)}</span><span>${b.tardia?'<span class="bdg b-urg">Tardía</span> ':''}${nchip(b.estatus)}</span></div>
+    <div style="display:flex;justify-content:space-between;gap:6px"><span class="ri-num">${esc(b.codigo)}</span><span>${b.estatus==='Aprobada'&&!b.oc_uuid?'<span class="bdg" style="background:#EDE9FE;color:#3B2FA0">🧾 Lista para OC</span> ':''}${b.tardia?'<span class="bdg b-urg">Tardía</span> ':''}${nchip(b.estatus)}</span></div>
     <div class="ri-tit">${esc(b.project_id||'')} · ${esc(b.project_name)}</div>
     <div class="ri-sub">${esc(b.residente_nombre||b.residente_email)} · S${b.semana} · ${b.n_trabajadores} trab.${b.fuera_rango?' · <b style="color:var(--red)">⚠ '+b.n_fuera_rango+' fuera de rango</b>':''}</div>
     <div style="display:flex;justify-content:space-between" class="ri-sub"><span>${b.oc_number?esc(b.oc_number)+' · '+esc(b.oc_status):''}</span><b class="mono" style="color:var(--txt)">${fMoney(b.total)}</b></div></div>`).join(''):'<div class="lempty">No hay nóminas en este filtro.</div>';

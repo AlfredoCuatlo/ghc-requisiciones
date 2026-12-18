@@ -1,9 +1,9 @@
 /* ================= SUBCONTRATOS y DESTAJOS (Compras) ================= */
-const MS={sub:[],des:[],filt:{sub:'pend',des:'pend'},sel:null};
+const MS={sub:[],des:[],filt:{sub:'pend',des:'atender'},sel:null};
 const MCH={Solicitada:'st-Pendiente','En cotización':'st-En-compra',Contratada:'st-100-con-OC',Terminada:'st-Pagada',Cancelada:'st-Cancelada',Borrador:'st-Pendiente',Enviada:'st-En-compra',Regresada:'st-Cancelada',Aprobada:'st-OC-parcial','Con OC':'st-100-con-OC',Pagada:'st-Pagada',Pendiente:'st-Pendiente',Pagado:'st-Pagada'};
 const mch=s=>`<span class="bdg ${MCH[s]||'st-Pendiente'}">${esc(s)}</span>`;
 const SF=[['pend','Por atender',x=>['Solicitada','En cotización'].includes(x.estatus)],['est','Estimaciones por revisar',x=>x.est_por_revisar>0],['oc','Aprobadas sin OC',x=>x.est_sin_oc>0],['act','Contratados',x=>x.estatus==='Contratada'],['term','Terminados',x=>x.estatus==='Terminada'],['todas','Todos',()=>true]];
-const DF=[['pend','Por revisar',x=>x.estatus==='Enviada'],['aprob','Aprobadas sin OC',x=>x.estatus==='Aprobada'],['conoc','Con OC',x=>x.estatus==='Con OC'],['pag','Pagadas',x=>x.estatus==='Pagada'],['reg','Regresadas',x=>x.estatus==='Regresada'],['todas','Todas',()=>true]];
+const DF=[['atender','Por atender (revisar + hacer OC)',x=>['Enviada','Aprobada'].includes(x.estatus)],['pend','Por revisar',x=>x.estatus==='Enviada'],['aprob','Aprobadas sin OC',x=>x.estatus==='Aprobada'],['conoc','Con OC',x=>x.estatus==='Con OC'],['pag','Pagadas',x=>x.estatus==='Pagada'],['reg','Regresadas',x=>x.estatus==='Regresada'],['todas','Todas',()=>true]];
 const TIPOS_PAGO=['Transferencia','Efectivo','Cheque','Tarjeta de débito','Tarjeta de crédito','Otro'];
 
 function setMode(m){
@@ -28,7 +28,7 @@ function renderModList(){
   const m=S.mode,L=m==='sub'?MS.sub:MS.des,F=m==='sub'?SF:DF;const q=($('#sq').value||'').trim().toLowerCase();
   const base=L.filter(x=>!q||[x.folio,x.titulo,x.project_id,x.project_name,x.rfp_number,x.solicitante_nombre,x.residente_nombre,x.proveedor_nombre,x.destajistas].join(' ').toLowerCase().includes(q));
   filtDD($('#schips'),F.map(([k,l,f])=>[k,l,base.filter(f).length]),MS.filt[m],k=>{MS.filt[m]=k;renderModList()});
-  const rows=base.filter((F.find(f=>f[0]===MS.filt[m])||F[F.length-1])[2]);
+  const rows=base.filter((F.find(f=>f[0]===MS.filt[m])||F[F.length-1])[2]);if(m==='des'&&MS.filt[m]==='atender')rows.sort((a,b)=>((b.estatus==='Aprobada')-(a.estatus==='Aprobada')));
   $('#lcount').textContent=rows.length+' de '+L.length;
   $('#rlist').innerHTML=rows.length?rows.map(x=>m==='sub'?`<div class="ritem ${x.sub_uuid===MS.sel?'sel':''}" data-id="${x.sub_uuid}">
      <div style="display:flex;justify-content:space-between;gap:6px"><span class="ri-num">${esc(x.folio)}</span>${mch(x.estatus)}</div>
@@ -36,7 +36,7 @@ function renderModList(){
      <div class="ri-sub" style="display:flex;justify-content:space-between;margin-top:3px"><span>${x.proveedor_nombre?'🏗 '+esc(x.proveedor_nombre):esc(x.especialidad||'')}</span><span class="mono">${x.monto_contrato>0?fMoney(x.monto_contrato):''}</span></div>
      ${x.est_por_revisar?`<div class="ri-sub" style="color:var(--amber);font-weight:700">⏳ ${x.est_por_revisar} estimación(es) por revisar</div>`:''}${x.est_sin_oc?`<div class="ri-sub" style="color:var(--acc);font-weight:700">🧾 ${x.est_sin_oc} aprobada(s) sin OC</div>`:''}</div>`
     :`<div class="ritem ${x.sol_uuid===MS.sel?'sel':''}" data-id="${x.sol_uuid}">
-     <div style="display:flex;justify-content:space-between;gap:6px"><span class="ri-num">${esc(x.folio)}</span>${mch(x.estatus)}</div>
+     <div style="display:flex;justify-content:space-between;gap:6px"><span class="ri-num">${esc(x.folio)}</span><span>${x.estatus==='Aprobada'?'<span class="bdg" style="background:#EDE9FE;color:#3B2FA0">🧾 Lista para OC</span> ':''}${mch(x.estatus)}</span></div>
      <div class="ri-tit">${MS.unread.des[x.sol_uuid]?`<span class="bell-b">💬 ${MS.unread.des[x.sol_uuid]}</span> `:''}${esc(x.project_id||'')} · ${esc(x.project_name||'')}</div><div class="ri-sub">${esc(x.residente_nombre||'')}${x.periodo_ini?' · '+fDate(x.periodo_ini)+' – '+fDate(x.periodo_fin):''}</div>
      <div class="ri-sub" style="display:flex;justify-content:space-between;margin-top:3px"><span>🔨 ${x.n_destajistas} destajista(s)</span><b class="mono">${fMoney(x.total)}</b></div></div>`).join(''):'<div class="lempty">Nada en este filtro.</div>';
   $('#rlist').querySelectorAll('.ritem').forEach(el=>el.onclick=()=>m==='sub'?openSub(el.dataset.id):openDes(el.dataset.id));
