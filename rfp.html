@@ -418,6 +418,9 @@ html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
       <input type="hidden" id="np-status" value="En construcción">
     </div>
 
+    <div class="fg" style="margin-top:12px"><label>¿Esta obra lleva SIROC (registro de obra ante el IMSS)? *</label>
+      <div style="display:flex;gap:8px" id="ap-siroc"><button type="button" class="bcancel" data-si="1" onclick="selSiroc(this)" style="flex:1">Sí lleva SIROC</button><button type="button" class="bcancel" data-si="0" onclick="selSiroc(this)" style="flex:1">No lleva SIROC</button></div>
+      <div style="font-size:11px;color:var(--mut);margin-top:4px">Recursos humanos lo usa para saber qué obras debe registrar en el IMSS.</div></div>
     <div class="fg" style="margin-top:12px"><label>Nota de aprobación (opcional)</label><textarea id="ap-nota" rows="2" placeholder="Ej. Aprobada por cliente vía correo del 10-dic; OC 4500123" style="width:100%;resize:vertical"></textarea></div>
     <div class="modal-footer">
       <button class="bcancel" onclick="cerrarModalProj()">Cancelar</button>
@@ -1039,6 +1042,7 @@ async function abrirModalProj() {
   if (!curRFP) return;
   projTab = 'exist';
   selProjUuid = null;
+  apSiroc = null; document.querySelectorAll('#ap-siroc button').forEach(x => { x.style.background = ''; x.style.color = ''; x.style.borderColor = ''; });
   setProjTab('exist');
 
   // Fill resident/supervisor selects
@@ -1109,7 +1113,17 @@ function selProj(uuid, el) {
   el.classList.add('on');
 }
 
+let apSiroc = null;
+function selSiroc(b) { apSiroc = b.dataset.si === '1'; document.querySelectorAll('#ap-siroc button').forEach(x => { const on = x === b; x.style.background = on ? 'var(--acc,#1F4E79)' : ''; x.style.color = on ? '#fff' : ''; x.style.borderColor = on ? 'var(--acc,#1F4E79)' : ''; }); }
+async function guardarSiroc(project_uuid, si, ref) {
+  try {
+    const { data: ex } = await sb.from('rh_obra_siroc').select('estatus').eq('project_uuid', project_uuid).maybeSingle();
+    if (si && ex && ['Registrada', 'Terminada', 'En trámite'].includes(ex.estatus)) return;
+    await sb.from('rh_obra_siroc').upsert({ project_uuid, estatus: si ? 'En trámite' : 'No aplica', notas: (si ? 'Lleva SIROC' : 'No lleva SIROC') + ' · definido al aprobar ' + (ref || 'el RFP'), actualizado_por: 'Aprobación RFP', updated_at: new Date().toISOString() });
+  } catch (e) { console.warn('SIROC', e); }
+}
 async function confirmarProj() {
+  if (apSiroc === null) { toast('err', 'Indica si la obra lleva SIROC'); return; }
   const btn = document.getElementById('mp-btn');
   btn.disabled = true;
   btn.innerHTML = '<span class="spin" style="width:12px;height:12px;border-width:2px"></span>Procesando…';
@@ -1152,6 +1166,7 @@ async function confirmarProj() {
       aprobacion_nota: (document.getElementById('ap-nota')||{}).value?.trim()||null,
     }).eq('rfp_uuid', curRFP.rfp_uuid);
     if (re) throw re;
+    await guardarSiroc(project_uuid, apSiroc, curRFP.rfp_number);
 
     // Update local state
     const idx = RFPs.findIndex(r => r.rfp_uuid === curRFP.rfp_uuid);
