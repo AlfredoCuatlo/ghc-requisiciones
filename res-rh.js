@@ -14,7 +14,7 @@ async function viewTrabList(){
   const m=$('#main');m.innerHTML='<div class="center"><div class="spin d"></div></div>';
   const [mine,sua,sols]=await Promise.all([
     sb.from('v_rh_trabajador').select('trab_uuid,nombre,puesto,nss,curp,rfc,cp,telefono,tel_emergencia,imss_estatus,contrato_url,ult_obra,ult_semana,dias_4sem,sol_abiertas,estatus,n_dc3').ilike('ult_residente_email',S.me.email).neq('estatus','Baja').order('nombre'),
-    sb.from('rh_documento').select('path,nombre,periodo,created_at').eq('tipo','SUA').order('created_at',{ascending:false}).limit(3),
+    sb.from('rh_documento').select('path,nombre,periodo,created_at').eq('tipo','SUA').ilike('nombre','%.pdf').order('created_at',{ascending:false}).limit(3),
     sb.from('rh_solicitud').select('sol_uuid,tipo,estado,respuesta,created_at,trab_uuid,t:trab_uuid(nombre)').ilike('solicitante_email',S.me.email).order('created_at',{ascending:false}).limit(30)]);
   if(location.hash!=='#trab')return;
   const L=mine.data||[];S.rhList=L;
@@ -103,7 +103,7 @@ async function rhContrato(t){
     if(!window.html2pdf)await new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';s.onload=r;s.onerror=j;document.head.appendChild(s)});
     const fm=d=>d?new Date(d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}):'';
     const v={nombre:t.nombre,curp:t.curp,rfc:t.rfc,nss:t.nss,cp:t.cp,telefono:t.telefono,tel_emergencia:t.tel_emergencia,contacto_emergencia:t.contacto_emergencia,puesto:t.puesto,obra:t.ult_obra?t.ult_obra+' '+(t.ult_obra_nombre||''):'',empresa:C.empresa||'GHC SOLUCIONES',
-      fecha_ingreso:fm(t.fecha_ingreso),fecha_hoy:new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}),sueldo_semanal:t.sueldo_real?fMoney(t.sueldo_real):'',sueldo_imss:t.sueldo_imss?fMoney(t.sueldo_imss):''};
+      fecha_ingreso:fm(t.fecha_ingreso),fecha_termino:t.fecha_ingreso?fm(new Date(new Date(t.fecha_ingreso+'T12:00:00').getTime()+29*864e5).toISOString().slice(0,10)):'',dias_contrato:'30',fecha_hoy:new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}),sueldo_semanal:t.sueldo_real?fMoney(t.sueldo_real):'',sueldo_imss:t.sueldo_imss?fMoney(t.sueldo_imss):''};
     const el=document.createElement('div');el.style.cssText='font-family:Georgia,serif;font-size:12px;line-height:1.55;color:#000';el.innerHTML=(C.contrato_machote||'').replace(/\{\{(\w+)\}\}/g,(m,k)=>esc(v[k]||'________'));
     await html2pdf().set({margin:[16,18,16,18],filename:`Contrato ${t.nombre}.pdf`,html2canvas:{scale:2},jsPDF:{unit:'mm',format:'letter'}}).from(el).save();
   }catch(e){toast(e.message||'No se pudo generar','err')}
