@@ -231,7 +231,7 @@ const loadJS=src=>new Promise((r,j)=>{if(document.querySelector(`script[src="${s
   const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,activo,modulos').ilike('email',session.user.email).maybeSingle();
   if(!u||u.activo===false||!(u.rol==='admin'||(u.modulos||[]).includes('rh'))){$('#shell').innerHTML='<div class="empty" style="width:100%"><h2>Sin acceso a Recursos humanos</h2><p>Solo administradores y personal autorizado.</p></div>';return}
   ME=u;$('#me-line').textContent=u.nombre||u.email;
-  const [p,pr]=await Promise.all([sb.from('nom_puesto').select('puesto').order('orden'),sb.from('project').select('project_uuid,project_id,project_name')]);
+  const [p,pr]=await Promise.all([sb.from('nom_puesto').select('puesto').order('orden'),sb.from('project').select('project_uuid,project_id,project_name,project_address,project_city_state')]);
   PUESTOS=(p.data||[]).map(x=>x.puesto);(pr.data||[]).forEach(x=>PROJ[x.project_uuid]=x);
   await Promise.all([loadT(),loadSol(),loadAl(),loadSir()]);
   $('#q').oninput=deb(drawList,150);$('#fv').onchange=e=>{FV[VIEW]=e.target.value;drawList()};
@@ -383,9 +383,11 @@ async function altaObra(){const r=await ask({title:'Alta de trabajador de obra',
 // ===== Contrato PDF =====
 async function getCfg(k){const {data}=await sb.from('rh_config').select('valor').eq('clave',k).maybeSingle();return data?.valor||''}
 function fillTpl(tpl,t,empresa,c){const pj=c?.project_uuid&&PROJ[c.project_uuid];const obra=pj?`${pj.project_id} ${pj.project_name||''}`:t.ult_obra?`${t.ult_obra} ${t.ult_obra_nombre||''}`:'por asignar';
+  const pr=pj||PROJ[t.ult_project_uuid]||{},fl=d=>d?new Date(d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}):'';const U=x=>x?String(x).toUpperCase():'';
   const ini=c?.fecha_inicio||t.fecha_ingreso,fin=c?.fecha_fin||(ini?new Date(new Date(ini+'T12:00:00').getTime()+29*864e5).toISOString().slice(0,10):null),sem=c?.sueldo_semanal||t.sueldo_real;
   const v={nombre:t.nombre,curp:t.curp,rfc:t.rfc,nss:t.nss,cp:t.cp,telefono:t.telefono,tel_emergencia:t.tel_emergencia,contacto_emergencia:t.contacto_emergencia||'',puesto:c?.puesto||t.puesto,obra,empresa,
-    fecha_ingreso:t.fecha_ingreso?fmtD(t.fecha_ingreso):'',fecha_inicio:ini?fmtD(ini):'',fecha_termino:fin?fmtD(fin):'',numero_contrato:c?String(c.numero):'',dias_contrato:'30',
+    fecha_ingreso:t.fecha_ingreso?fmtD(t.fecha_ingreso):'',fecha_inicio:fl(ini),fecha_termino:fl(fin),nombre_mayus:U(t.nombre),puesto_mayus:U(c?.puesto||t.puesto),nacionalidad:'Mexicana',sexo:t.curp&&t.curp.length===18?(t.curp[10]==='H'?'Masculino':t.curp[10]==='M'?'Femenino':''):'',
+    lugar_trabajo:U([pr.project_address,pr.project_city_state].filter(Boolean).join(', ')).replace(/\.+$/,''),obra_ciudad:U(pr.project_city_state).replace(/\.+$/,''),siroc:(SIR[c?.project_uuid||t.ult_project_uuid]||{}).numero||'',sueldo_diario:sem?Number(sem/7).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}):'',numero_contrato:c?String(c.numero):'',dias_contrato:'30',
     fecha_hoy:new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}),sueldo_semanal:sem?fmtM(sem):'',sueldo_imss:t.sueldo_imss?fmtM(t.sueldo_imss):''};
   return tpl.replace(/\{\{(\w+)\}\}/g,(m,k)=>esc(v[k]||'________'))}
 async function contratoPDF(P){const [tpl,emp]=await Promise.all([getCfg('contrato_machote'),getCfg('empresa')]);
@@ -393,7 +395,7 @@ async function contratoPDF(P){const [tpl,emp]=await Promise.all([getCfg('contrat
   const el=document.createElement('div');el.className='machote';el.style.cssText='border:0;max-width:none;padding:0';
   el.innerHTML=P.map(([t,c],i)=>`<div style="${i<P.length-1?'page-break-after:always;break-after:page':''}">${fillTpl(tpl,t,emp||'GHC SOLUCIONES',c)}</div>`).join('');
   const fn=P.length===1?`Contrato ${P[0][1]?'#'+P[0][1].numero+' ':''}${P[0][0].nombre}.pdf`:`Contratos ${P.length} - ${hoyMX()}.pdf`;
-  await html2pdf().set({margin:[16,18,16,18],filename:fn,html2canvas:{scale:P.length>8?1.5:2},pagebreak:{mode:['css','legacy']},jsPDF:{unit:'mm',format:'letter'}}).from(el).save();
+  await html2pdf().set({margin:[16,18,16,18],filename:fn,html2canvas:{scale:P.length>8?1.5:2},pagebreak:{mode:['css','legacy'],avoid:['p','tr']},jsPDF:{unit:'mm',format:'letter'}}).from(el).save();
   toast(P.length>1?P.length+' contratos en un PDF':'Contrato generado','ok')}
 async function emitirPDF(t,renovar){const falta=CAMPOS.filter(([k])=>!t[k]).map(c=>c[1]);if(!t.puesto)falta.push('Puesto');if(!t.sueldo_real)falta.push('Sueldo real');
   if(falta.length&&!await ask({title:'Faltan datos para el contrato',sub:'Falta: <b>'+falta.join(', ')+'</b>. Esos espacios saldrán en blanco.',ok:'Generar de todos modos'}))return;
@@ -571,13 +573,13 @@ async function planSUA(file){await loadJS('https://cdnjs.cloudflare.com/ajax/lib
   return{matches,nuevos,fuera,html:`<div class="banner"><span>Encontré <b>${seen.size}</b> NSS en el archivo: <b>${matches.length}</b> coinciden con trabajadores (quedarán con IMSS Activo${si>=0?' y su SBC':''}); <b>${nuevos.length}</b> no están en la base${nuevos.length?' (revísalos: puede faltar su NSS en el perfil)':''}.</span></div>
     ${fuera.length?`<label class="tog" style="font-weight:500"><input type="checkbox" id="su-inact" style="accent-color:var(--acc)"> Pasar a <b>Inactivo</b> a los ${fuera.length} que hoy tienen IMSS Activo y no aparecen en este SUA</label>`:''}
     ${nuevos.length?`<details><summary class="hint" style="cursor:pointer">Ver NSS que no están en la base (${nuevos.length})</summary><div class="hint mono">${nuevos.slice(0,200).map(x=>x.n+' · '+esc((x.row||[]).filter(c=>/[a-z]{3}/i.test(String(c))).slice(0,1).join(''))).join('<br>')}</div></details>`:''}`}}
-async function openMachote(){const [tpl,emp]=await Promise.all([getCfg('contrato_machote'),getCfg('empresa')]);const ej=T.find(t=>t.campos_llenos>=5)||T[0]||{nombre:'Juan Pérez López'};
+async function openMachote(){const [tpl,emp]=await Promise.all([getCfg('contrato_machote'),getCfg('empresa')]);const ej=T.find(t=>t.campos_llenos>=5&&t.ult_project_uuid)||T.find(t=>t.campos_llenos>=5)||T[0]||{nombre:'Juan Pérez López'};const ejc=ej.con_uuid?{numero:ej.con_numero,fecha_inicio:ej.con_inicio,fecha_fin:ej.con_fin,project_uuid:ej.ult_project_uuid}:null;
   $('#R').innerHTML=`<div class="wrap"><div class="card"><div class="ch"><h3>Machote del contrato</h3><button class="btn p s" id="mc-save">Guardar</button></div><div class="cb" style="display:flex;flex-direction:column;gap:10px">
-    <div class="hint">Es el texto (HTML) que se llena con los datos del trabajador. Campos disponibles: ${['nombre','curp','rfc','nss','cp','telefono','tel_emergencia','contacto_emergencia','puesto','obra','empresa','fecha_ingreso','fecha_termino','dias_contrato','fecha_hoy','sueldo_semanal','sueldo_imss'].map(k=>`<code>{{${k}}}</code>`).join(' ')}. Cuando tengas el contrato oficial, mándamelo y lo dejo aquí con el mismo formato.</div>
+    <div class="hint">Es el texto (HTML) que se llena con los datos del trabajador. Campos disponibles: ${['nombre_mayus','puesto_mayus','nacionalidad','sexo','curp','rfc','nss','fecha_inicio','fecha_termino','lugar_trabajo','sueldo_diario','siroc','obra_ciudad','fecha_hoy','contacto_emergencia','tel_emergencia','nombre','puesto','obra','numero_contrato','fecha_ingreso','sueldo_semanal','sueldo_imss','cp','telefono','empresa'].map(k=>`<code>{{${k}}}</code>`).join(' ')}.<br>Contrato oficial de GHC por obra determinada (21-dic-2026): fechas del contrato de 30 días, lugar = dirección de la obra, sueldo diario = semanal ÷ 7, sexo según la CURP, SIROC de la obra.</div>
     <div class="fg"><label>Nombre de la empresa (patrón)</label><input class="inp" id="mc-e" value="${esc(emp)}"></div>
     <textarea class="inp" id="mc-t" rows="16" style="font-family:var(--mono);font-size:11.5px">${esc(tpl)}</textarea></div></div>
     <div class="card"><div class="ch"><h3>Vista previa con ${esc(ej.nombre)}</h3></div><div class="cb" style="background:var(--s2)"><div class="machote" id="mc-p"></div></div></div></div>`;
-  const pv=()=>$('#mc-p').innerHTML=fillTpl($('#mc-t').value,ej,$('#mc-e').value);pv();$('#mc-t').oninput=deb(pv,300);$('#mc-e').oninput=deb(pv,300);
+  const pv=()=>$('#mc-p').innerHTML=fillTpl($('#mc-t').value,ej,$('#mc-e').value,ejc);pv();$('#mc-t').oninput=deb(pv,300);$('#mc-e').oninput=deb(pv,300);
   $('#mc-save').onclick=async()=>{const who=ME.nombre||ME.email;const {error}=await sb.from('rh_config').upsert([{clave:'contrato_machote',valor:$('#mc-t').value,updated_por:who,updated_at:new Date().toISOString()},{clave:'empresa',valor:$('#mc-e').value.trim(),updated_por:who,updated_at:new Date().toISOString()}]);if(error)return toast(error.message,'err');toast('Machote guardado','ok')}}
 
 // ===== Administrativos =====
