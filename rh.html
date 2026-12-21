@@ -175,6 +175,8 @@ textarea.big{min-height:220px;resize:vertical;line-height:1.55}
 .al .n{flex:1;min-width:0}.al .n b{display:block}.al .n small{color:var(--mut)}
 .vac{display:grid;grid-template-columns:repeat(4,1fr);gap:0}.vac>div{padding:12px 16px;border-right:1px solid var(--s3)}.vac>div:last-child{border:0}
 .vac b{display:block;font-size:20px;font-family:var(--mono)}.vac span{font-size:10.5px;color:var(--mut)}
+.lote{padding:8px 10px;border-bottom:1px solid var(--bdr);background:var(--bg2,#F6F4EE)}
+.fin-t td{padding:5px 8px;border-bottom:1px solid var(--bdr)}.fin-t td.r{text-align:right;font-family:var(--mono)}.fin-t tr.tot td{font-weight:800;border-top:2px solid var(--ink,#222)}
 .machote{background:#fff;border:1px solid var(--bdr);padding:28px 34px;font-family:Georgia,serif;font-size:12px;line-height:1.55;max-width:720px;margin:0 auto}
 .machote h2{font-size:15px}.machote h3{font-size:12.5px;margin:14px 0 6px}
 @media (max-width:900px){.fgrid{grid-template-columns:1fr 1fr}.vac{grid-template-columns:1fr 1fr}.vac>div:nth-child(2){border-right:0}}
@@ -186,7 +188,7 @@ textarea.big{min-height:220px;resize:vertical;line-height:1.55}
   <div class="L">
     <div class="lhd">
       <div class="lhd-top"><div><h1>👥 Recursos humanos</h1><p id="me-line">Cargando…</p></div><button class="btn p" id="b-new">＋ Alta</button></div>
-      <div class="seg" id="seg"><button data-v="obra" class="on">Obra</button><button data-v="admin">Administrativos</button><button data-v="tram">Trámites</button><button data-v="alert">Alertas</button><button data-v="docs">SUA y contrato</button></div>
+      <div class="seg" id="seg"><button data-v="obra" class="on">Obra</button><button data-v="admin">Administrativos</button><button data-v="tram">Trámites</button><button data-v="alert">Alertas</button><button data-v="siroc">Obras SIROC</button><button data-v="docs">SUA y contrato</button></div>
     </div>
     <div class="lsrch"><input class="inp" id="q" placeholder="Buscar nombre, NSS, CURP, obra…"><select class="fdd" id="fv"></select></div>
     <div class="rlist" id="list"><div class="lempty"><span class="spin"></span></div></div>
@@ -213,7 +215,7 @@ const imChip=s=>`<span class="chip-i im-${String(s).replace(/ /g,'-')}">IMSS ${e
 const TIPO_SOL={alta_imss:'Alta IMSS',baja_imss:'Baja IMSS',dc3:'Capacitación DC-3',incapacidad:'Incapacidad',cambio_datos:'Cambio de datos',otro:'Otro'};
 const TIPOS_DOC=['Contrato firmado','DC3','Acuse alta IMSS','Acuse baja IMSS','Incapacidad','INE','Comprobante domicilio','Otro'];
 const CAMPOS=[['nombre','Nombre completo'],['curp','CURP'],['nss','NSS'],['rfc','RFC'],['cp','Código postal'],['telefono','Teléfono'],['tel_emergencia','Teléfono de emergencia']];
-let ME=null,VIEW='obra',T=[],A=[],SOL=[],AL=[],CUR=null,FV={obra:'activos',admin:'activos',tram:'abiertos',alert:'ultima',docs:'sua'},PUESTOS=[],PROJ={};
+let ME=null,VIEW='obra',T=[],A=[],SOL=[],AL=[],CUR=null,FV={obra:'activos',admin:'activos',tram:'abiertos',alert:'ultima',docs:'sua',siroc:'connomina'},PUESTOS=[],PROJ={},SIR={};
 const okCurp=v=>/^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$/.test(v),okRfc=v=>/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(v),okNss=v=>/^\d{11}$/.test(v),okCp=v=>/^\d{5}$/.test(v),okTel=v=>/^\d{10}$/.test(v);
 const VALID={curp:[okCurp,'CURP de 18 caracteres'],rfc:[okRfc,'RFC de 12 o 13 caracteres'],nss:[okNss,'NSS de 11 dígitos'],cp:[okCp,'Código postal de 5 dígitos'],telefono:[okTel,'Teléfono de 10 dígitos'],tel_emergencia:[okTel,'Teléfono de 10 dígitos']};
 async function signed(path){const {data,error}=await sb.storage.from('rh').createSignedUrl(path,3600);if(error){toast(error.message,'err');return null}return data.signedUrl}
@@ -231,7 +233,7 @@ const loadJS=src=>new Promise((r,j)=>{if(document.querySelector(`script[src="${s
   ME=u;$('#me-line').textContent=u.nombre||u.email;
   const [p,pr]=await Promise.all([sb.from('nom_puesto').select('puesto').order('orden'),sb.from('project').select('project_uuid,project_id,project_name')]);
   PUESTOS=(p.data||[]).map(x=>x.puesto);(pr.data||[]).forEach(x=>PROJ[x.project_uuid]=x);
-  await Promise.all([loadT(),loadSol(),loadAl()]);
+  await Promise.all([loadT(),loadSol(),loadAl(),loadSir()]);
   $('#q').oninput=deb(drawList,150);$('#fv').onchange=e=>{FV[VIEW]=e.target.value;drawList()};
   $$('#seg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
   $('#b-new').onclick=()=>VIEW==='admin'?editAdmin(null):altaObra();
@@ -241,7 +243,19 @@ const loadJS=src=>new Promise((r,j)=>{if(document.querySelector(`script[src="${s
 async function loadT(){const {data,error}=await sb.from('v_rh_trabajador').select('*').order('nombre').limit(5000);if(error)toast(error.message,'err');T=data||[]}
 async function loadA(){const {data}=await sb.from('rh_admin').select('*,vac:rh_vacacion(dias,fecha_ini)').order('nombre');A=data||[]}
 async function loadSol(){const {data}=await sb.from('rh_solicitud').select('*,t:trab_uuid(nombre,nss,imss_estatus)').order('created_at',{ascending:false}).limit(1000);SOL=data||[]}
-async function loadAl(){const {data}=await sb.from('rh_alerta').select('*,t:trab_uuid(nombre,nss,imss_estatus,puesto)').order('semana_inicio',{ascending:false}).limit(3000);AL=data||[]}
+async function loadAl(){const {data}=await sb.from('rh_alerta').select('*,t:trab_uuid(nombre,nss,imss_estatus,puesto),p:project_uuid(project_id,project_name)').order('semana_inicio',{ascending:false}).limit(3000);AL=data||[]}
+async function loadSir(){const {data}=await sb.from('rh_obra_siroc').select('*');SIR={};(data||[]).forEach(x=>SIR[x.project_uuid]=x)}
+function obras(){const M={};T.forEach(t=>{if(!t.ult_project_uuid||t.estatus==='Baja')return;const o=M[t.ult_project_uuid]=M[t.ult_project_uuid]||{pid:t.ult_project_uuid,n:0,lab:0,W:[]};o.n++;if(t.dias_4sem>0)o.lab++;o.W.push(t)});
+  Object.keys(SIR).forEach(k=>{M[k]=M[k]||{pid:k,n:0,lab:0,W:[]}});return Object.values(M).map(o=>({...o,p:PROJ[o.pid]||{},s:SIR[o.pid]})).sort((a,b)=>b.lab-a.lab||String(a.p.project_id).localeCompare(String(b.p.project_id)))}
+const hoyMX=()=>new Date(Date.now()-6*36e5).toISOString().slice(0,10);
+const sirChip=x=>!x?'<span class="bdg e-Cancelada">Sin SIROC</span>':`<span class="bdg ${x.estatus==='Registrada'?'e-Ganado':x.estatus==='En trámite'?'e-Nueva':'e-En-elaboración'}">${esc(x.estatus)}</span>`;
+const conChip=t=>t.estatus==='Baja'?(t.finiquito_estado?`<span>· finiquito ${esc(t.finiquito_estado.toLowerCase())}</span>`:''):!t.con_uuid?(t.dias_4sem>0?'<span style="color:var(--red);font-weight:700">· sin contrato</span>':''):t.con_dias_restan<0?'<span style="color:var(--red);font-weight:700">· contrato vencido</span>':`<span ${t.con_dias_restan<=7?'style="color:#B26A00;font-weight:700"':''}>· contrato #${t.con_numero} ${t.con_dias_restan<=7?'vence en '+t.con_dias_restan+' d':'al '+fmtD(t.con_fin)}${t.con_firmado?' ✓':' sin firma'}</span>`;
+const AT=[['laborando_sin_imss','⚠ Laborando sin IMSS activo','Aparecen en nóminas de esa semana con días trabajados y su IMSS no está Activo ni en Incapacidad. Pide o registra el alta, o confirma el estatus cargando el SUA.'],
+  ['sin_contrato_vigente','📄 Trabajando sin contrato vigente','Trabajaron la semana pasada y no tienen contrato o se les venció. Genera su contrato desde su ficha o en lote desde la lista “Laborando sin contrato vigente”.'],
+  ['contrato_por_vencer','⏳ Contratos por vencer','Su contrato de 30 días vence en los próximos 7 días y siguen trabajando. Renuévalos en lote desde la lista “Contrato vence en 7 días”.'],
+  ['obra_sin_siroc','🏗 Obras sin SIROC','Obras con nómina la semana pasada y sin registro SIROC capturado. Captúralo en “Obras SIROC”.'],
+  ['finiquito_sin_firma','💵 Finiquitos sin firmar','Finiquitos calculados hace más de 3 días que siguen sin el recibo firmado.'],
+  ['imss_sin_laborar','💤 En IMSS sin laborar','Su IMSS está Activo y no tienen días en nóminas de las últimas 2 semanas. Revisa si procede la baja.']];
 function badges(){const sB=$('[data-v="tram"]'),aB=$('[data-v="alert"]');const ns=SOL.filter(s=>s.estado==='Pendiente').length;const ls=AL.length?AL[0].semana_inicio:null;const na=AL.filter(a=>a.semana_inicio===ls&&!a.atendida).length;
   sB.innerHTML='Trámites'+(ns?`<b>${ns}</b>`:'');aB.innerHTML='Alertas'+(na?`<b>${na}</b>`:'');try{parent.postMessage({ghcBadge:'rh',n:ns},'*')}catch(e){}}
 async function setView(v){VIEW=v;CUR=null;$$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -249,49 +263,53 @@ async function setView(v){VIEW=v;CUR=null;$$('#seg button').forEach(b=>b.classLi
   $('#q').style.display=v==='docs'?'none':'';
   if(v==='admin'&&!A.length)await loadA();badges();drawList();
   if(v==='docs')openDocs(FV.docs);else if(v==='alert')drawAlertas();else emptyR()}
-function emptyR(){document.body.classList.remove('mr');$('#R').innerHTML=`<div class="empty"><h2>${{obra:'Trabajadores de obra',admin:'Administrativos',tram:'Trámites de residentes'}[VIEW]||'Recursos humanos'}</h2><p>Elige un registro de la lista.</p></div>`}
+function emptyR(){document.body.classList.remove('mr');$('#R').innerHTML=`<div class="empty"><h2>${{obra:'Trabajadores de obra',admin:'Administrativos',tram:'Trámites de residentes',siroc:'Obras y SIROC'}[VIEW]||'Recursos humanos'}</h2><p>Elige un registro de la lista.</p></div>`}
 
 // ===== Lista =====
 function views(){
   const lab=t=>t.dias_4sem>0;
   if(VIEW==='obra')return[['activos','Activos',t=>t.estatus!=='Baja'],['laborando','Laborando (últimas 4 semanas)',lab],['incompletos','Datos incompletos',t=>t.estatus!=='Baja'&&t.campos_llenos<7],
     ['sinimss','Laborando sin IMSS activo',t=>lab(t)&&!['Activo','Incapacidad'].includes(t.imss_estatus)],['porconf','IMSS por confirmar',t=>t.imss_estatus==='Por confirmar'&&t.estatus!=='Baja'],['imss','IMSS activo',t=>t.imss_estatus==='Activo'],
-    ['incap','En incapacidad',t=>t.imss_estatus==='Incapacidad'],['sincontrato','Laborando sin contrato firmado',t=>lab(t)&&!t.contrato_url],['tram','Con trámite abierto',t=>t.sol_abiertas>0],['baja','Baja',t=>t.estatus==='Baja'],['todos','Todos',()=>true]];
+    ['incap','En incapacidad',t=>t.imss_estatus==='Incapacidad'],['porvencer','Contrato vence en 7 días',t=>t.estatus!=='Baja'&&t.con_uuid&&t.con_dias_restan>=0&&t.con_dias_restan<=7],['sincontrato','Laborando sin contrato vigente',t=>lab(t)&&t.estatus!=='Baja'&&(!t.con_uuid||t.con_dias_restan<0)],['sinfirma','Contrato sin firmar',t=>t.estatus!=='Baja'&&t.con_uuid&&t.con_dias_restan>=0&&!t.con_firmado],['finiq','Finiquito por firmar',t=>t.finiquito_estado==='Por firmar'],['bajasinfin','Baja sin finiquito',t=>t.estatus==='Baja'&&t.ult_semana&&!t.finiquito_estado],['tram','Con trámite abierto',t=>t.sol_abiertas>0],['baja','Baja',t=>t.estatus==='Baja'],['todos','Todos',()=>true]];
   if(VIEW==='admin')return[['activos','Activos',a=>a.activo],['baja','Baja',a=>!a.activo],['todos','Todos',()=>true]];
   if(VIEW==='tram')return[['abiertos','Pendientes y en proceso',s=>['Pendiente','En proceso'].includes(s.estado)],['alta_imss','Altas IMSS abiertas',s=>s.tipo==='alta_imss'&&s.estado!=='Hecha'&&s.estado!=='Rechazada'],['baja_imss','Bajas IMSS abiertas',s=>s.tipo==='baja_imss'&&!['Hecha','Rechazada'].includes(s.estado)],['dc3','DC-3 abiertas',s=>s.tipo==='dc3'&&!['Hecha','Rechazada'].includes(s.estado)],['hechas','Hechas',s=>s.estado==='Hecha'],['rech','Rechazadas',s=>s.estado==='Rechazada'],['todas','Todas',()=>true]];
   if(VIEW==='alert'){const ws=[...new Set(AL.map(a=>a.semana_inicio))];return ws.length?ws.map((w,i)=>[i?w:'ultima','Semana del '+fmtD(w),a=>a.semana_inicio===w]):[['ultima','Sin alertas',()=>false]]}
+  if(VIEW==='siroc')return[['connomina','Obras con personal (10 sem.)',o=>o.n>0],['sinsiroc','Sin SIROC registrado',o=>o.n>0&&!['Registrada','No aplica'].includes(o.s?.estatus)],['registro','Con registro SIROC',o=>!!o.s]];
   return[['sua','SUA (cargar y descargar)',()=>true],['contrato','Machote del contrato',()=>true]];
 }
 function drawList(){const V=views();if(!V.find(v=>v[0]===FV[VIEW]))FV[VIEW]=V[0][0];
-  const src={obra:T,admin:A,tram:SOL,alert:AL,docs:[]}[VIEW],q=$('#q').value.trim().toLowerCase();
+  const src={obra:T,admin:A,tram:SOL,alert:AL,docs:[],siroc:VIEW==='siroc'?obras():[]}[VIEW],q=$('#q').value.trim().toLowerCase();
   $('#fv').innerHTML=V.map(([k,l,f])=>`<option value="${k}" ${k===FV[VIEW]?'selected':''}>${l}${VIEW==='docs'?'':' ('+src.filter(f).length+')'}</option>`).join('');
   const f=V.find(v=>v[0]===FV[VIEW])[2];let L=src.filter(f);
-  if(q)L=L.filter(x=>JSON.stringify([x.nombre,x.nss,x.curp,x.rfc,x.ult_obra,x.puesto,x.area,x.t?.nombre,x.solicitante_nombre,x.curso]).toLowerCase().includes(q));
+  if(q)L=L.filter(x=>JSON.stringify([x.nombre,x.nss,x.curp,x.rfc,x.ult_obra,x.puesto,x.area,x.t?.nombre,x.solicitante_nombre,x.curso,x.p?.project_id,x.p?.project_name,x.s?.numero]).toLowerCase().includes(q));
   const box=$('#list');
-  if(VIEW==='obra')box.innerHTML=L.slice(0,800).map(t=>`<div class="it ${CUR===t.trab_uuid?'sel':''}" data-id="${t.trab_uuid}"><div class="it-top"><span class="it-t" style="margin:0">${esc(t.nombre)}</span>${imChip(t.imss_estatus)}</div>
+  const LT={porvencer:[true,'🔁 Renovar y descargar','Crea el siguiente contrato de 30 días de cada uno (empieza al día siguiente de que vence el actual) y un solo PDF para imprimir.'],sincontrato:[false,'📄 Generar y descargar','Crea un contrato de 30 días desde hoy a cada uno y un solo PDF para imprimir.'],sinfirma:[false,'📄 Descargar para firmar','Un solo PDF con el contrato vigente de cada uno.']}[VIEW==='obra'?FV.obra:''];
+  if(VIEW==='obra')box.innerHTML=(LT&&L.length?`<div class="lote"><button class="btn p" id="lote" style="width:100%">${LT[1]} ${Math.min(L.length,60)} contrato(s)</button><div class="hint" style="margin-top:4px">${LT[2]}${L.length>60?' Se hacen de 60 en 60.':''}</div></div>`:'')+L.slice(0,800).map(t=>`<div class="it ${CUR===t.trab_uuid?'sel':''}" data-id="${t.trab_uuid}"><div class="it-top"><span class="it-t" style="margin:0">${esc(t.nombre)}</span>${imChip(t.imss_estatus)}</div>
     <div class="it-s"><span>${esc(t.puesto||'—')}</span>${t.ult_obra?`<span>· ${esc(t.ult_obra)}</span>`:''}${t.dias_4sem?`<span>· ${t.dias_4sem} días en 4 sem.</span>`:''}</div>
-    <div class="it-s"><span class="pct ${t.campos_llenos>=7?'ok':t.campos_llenos<=2?'bad':''}">Perfil ${t.campos_llenos}/7</span>${t.contrato_url?'<span>· ✓ contrato</span>':''}${t.sol_abiertas?`<span style="color:var(--vio);font-weight:700">· ${t.sol_abiertas} trámite(s)</span>`:''}${t.estatus==='Baja'?'<span class="bdg e-Cancelada">Baja</span>':''}</div></div>`).join('')||'<div class="lempty">Sin trabajadores en esta vista.</div>';
+    <div class="it-s"><span class="pct ${t.campos_llenos>=7?'ok':t.campos_llenos<=2?'bad':''}">Perfil ${t.campos_llenos}/7</span>${conChip(t)}${t.sol_abiertas?`<span style="color:var(--vio);font-weight:700">· ${t.sol_abiertas} trámite(s)</span>`:''}${t.estatus==='Baja'?'<span class="bdg e-Cancelada">Baja</span>':''}</div></div>`).join('')||'<div class="lempty">Sin trabajadores en esta vista.</div>';
   if(VIEW==='admin')box.innerHTML=L.map(a=>{const v=vacInfo(a);return`<div class="it ${CUR===a.admin_uuid?'sel':''}" data-id="${a.admin_uuid}"><div class="it-top"><span class="it-t" style="margin:0">${esc(a.nombre)}</span><span class="pill">${v.antig}</span></div>
     <div class="it-s"><span>${esc(a.puesto||'—')}${a.area?' · '+esc(a.area):''}</span></div><div class="it-s"><span>Vacaciones: <b>${v.saldo}</b> de ${v.corresponden} días disponibles</span></div></div>`}).join('')||'<div class="lempty">Aún no hay administrativos. Toca "＋ Administrativo".</div>';
   if(VIEW==='tram')box.innerHTML=L.map(s=>`<div class="it ${CUR===s.sol_uuid?'sel':''}" data-id="${s.sol_uuid}"><div class="it-top"><span class="it-f">${esc(TIPO_SOL[s.tipo])}</span><span class="bdg ${s.estado==='Hecha'?'e-Ganado':s.estado==='Rechazada'?'e-Cancelada':s.estado==='En proceso'?'e-En-elaboración':'e-Nueva'}">${esc(s.estado)}</span></div>
     <div class="it-t">${esc(s.t?.nombre||'')}</div><div class="it-s"><span>Pidió ${esc(s.solicitante_nombre||'')} · ${fmtDT(s.created_at)}</span>${s.curso?`<span>· ${esc(s.curso)}</span>`:''}</div></div>`).join('')||'<div class="lempty">Sin trámites en esta vista.</div>';
-  if(VIEW==='alert'){const a=L.filter(x=>x.tipo==='laborando_sin_imss'),b=L.filter(x=>x.tipo==='imss_sin_laborar');
-    box.innerHTML=`<div class="it" data-al="laborando_sin_imss"><div class="it-t">⚠ Laborando sin IMSS activo</div><div class="it-s">${a.filter(x=>!x.atendida).length} pendientes de ${a.length}</div></div><div class="it" data-al="imss_sin_laborar"><div class="it-t">💤 En IMSS sin laborar</div><div class="it-s">${b.filter(x=>!x.atendida).length} pendientes de ${b.length}</div></div>
-     <div class="lempty" style="text-align:left;font-size:11.5px">Se generan solas cada lunes a las 8:05 a.m. con las nóminas de la semana anterior.</div>`;
+  if(VIEW==='alert'){box.innerHTML=AT.map(([k,ti])=>{const X=L.filter(x=>x.tipo===k);return X.length||['laborando_sin_imss','sin_contrato_vigente'].includes(k)?`<div class="it" data-al="${k}"><div class="it-t">${ti}</div><div class="it-s">${X.filter(x=>!x.atendida).length} pendientes de ${X.length}</div></div>`:''}).join('')+
+     `<div class="lempty" style="text-align:left;font-size:11.5px">Se generan solas cada lunes a las 8:05 a.m. con las nóminas de la semana anterior.</div>`;
     $$('#list [data-al]').forEach(e=>e.onclick=()=>drawAlertas(e.dataset.al));return}
   if(VIEW==='docs'){box.innerHTML=`<div class="it ${FV.docs==='sua'?'sel':''}" data-d="sua"><div class="it-t">📄 SUA</div><div class="it-s">Cargar el SUA para actualizar el IMSS y publicarlo para los residentes</div></div><div class="it ${FV.docs==='contrato'?'sel':''}" data-d="contrato"><div class="it-t">📝 Machote del contrato</div><div class="it-s">Texto del contrato que se llena con los datos del trabajador</div></div>`;
     $$('#list [data-d]').forEach(e=>e.onclick=()=>{FV.docs=e.dataset.d;drawList();openDocs(e.dataset.d)});return}
-  $$('#list .it[data-id]').forEach(e=>e.onclick=()=>({obra:openTrab,admin:openAdmin,tram:openSol}[VIEW])(e.dataset.id));
+  if(VIEW==='siroc')box.innerHTML=L.map(o=>`<div class="it ${CUR===o.pid?'sel':''}" data-id="${o.pid}"><div class="it-top"><span class="it-t" style="margin:0">${esc(o.p.project_id||'')} ${esc(o.p.project_name||'')}</span>${sirChip(o.s)}</div><div class="it-s"><span>${o.lab} laborando · ${o.n} en 10 sem.</span>${o.s?.numero?`<span>· SIROC ${esc(o.s.numero)}</span>`:''}</div></div>`).join('')||'<div class="lempty">Sin obras en esta vista.</div>';
+  const lb=$('#lote');if(lb)lb.onclick=()=>loteContratos(L.slice(0,60),LT[0]);
+  $$('#list .it[data-id]').forEach(e=>e.onclick=()=>({obra:openTrab,admin:openAdmin,tram:openSol,siroc:openObra}[VIEW])(e.dataset.id));
 }
 
 // ===== Trabajador de obra =====
 async function openTrab(id){CUR=id;drawList();document.body.classList.add('mr');const R=$('#R');R.scrollTop=0;R.innerHTML='<div class="empty"><span class="spin"></span></div>';
   const t=T.find(x=>x.trab_uuid===id);if(!t)return;
-  const [d,s,ev,ln]=await Promise.all([sb.from('rh_documento').select('*').eq('trab_uuid',id).order('created_at',{ascending:false}),sb.from('rh_solicitud').select('*').eq('trab_uuid',id).order('created_at',{ascending:false}),
+  const [d,s,ev,ln,co,fi]=await Promise.all([sb.from('rh_documento').select('*').eq('trab_uuid',id).order('created_at',{ascending:false}),sb.from('rh_solicitud').select('*').eq('trab_uuid',id).order('created_at',{ascending:false}),
     sb.from('nom_trabajador_evento').select('*').eq('trab_uuid',id).order('created_at',{ascending:false}).limit(30),
-    sb.from('nom_linea').select('sueldo_semanal,importe,dias,bloque:bloque_uuid(project_uuid,sol:sol_uuid(semana_inicio,residente_nombre))').eq('trab_uuid',id).order('created_at',{ascending:false}).limit(12)]);
+    sb.from('nom_linea').select('sueldo_semanal,importe,dias,bloque:bloque_uuid(project_uuid,sol:sol_uuid(semana_inicio,residente_nombre))').eq('trab_uuid',id).order('created_at',{ascending:false}).limit(12),
+    sb.from('rh_contrato').select('*').eq('trab_uuid',id).order('numero',{ascending:false}),sb.from('rh_finiquito').select('*').eq('trab_uuid',id).order('created_at',{ascending:false})]);
   if(CUR!==id)return;
-  const D=d.data||[],S=s.data||[],L=(ln.data||[]).sort((a,b)=>String(b.bloque?.sol?.semana_inicio).localeCompare(String(a.bloque?.sol?.semana_inicio)));
+  const D=d.data||[],S=s.data||[],CO=co.data||[],FI=fi.data||[],hoy=hoyMX(),L=(ln.data||[]).sort((a,b)=>String(b.bloque?.sol?.semana_inicio).localeCompare(String(a.bloque?.sol?.semana_inicio)));
   const ult=L[0];const falta=CAMPOS.filter(([k])=>!t[k]).map(c=>c[1]);
   const inp=(k,l,ph='',type='text',extra='')=>`<div class="fg"><label>${l}</label><input class="inp ${CAMPOS.some(c=>c[0]===k)&&!t[k]?'miss':''}" data-f="${k}" type="${type}" value="${esc(t[k]??'')}" placeholder="${ph}" ${extra}></div>`;
   R.innerHTML=`<div class="wrap">
@@ -299,7 +317,7 @@ async function openTrab(id){CUR=id;drawList();document.body.classList.add('mr');
      <div class="hd-t">${esc(t.nombre)}</div>
      <div class="hd-s">${esc(t.puesto||'Sin puesto')}${t.fecha_ingreso?' · ingresó '+fmtD(t.fecha_ingreso):''}${t.ult_obra?` · última obra <b>${esc(t.ult_obra)}</b> ${esc(t.ult_obra_nombre||'')} (semana del ${fmtD(t.ult_semana)}, residente ${esc(t.ult_residente||'')})`:' · sin nóminas en las últimas 10 semanas'}</div>
      ${falta.length?`<div class="banner w" style="margin-top:10px"><span>Falta: <b>${falta.join(', ')}</b></span></div>`:''}</div>
-     <div class="acts"><button class="btn p" id="t-save">Guardar cambios</button><button class="btn" id="t-pdf">📄 Generar contrato PDF</button><label class="btn"><input type="file" id="t-up" hidden>📎 Subir documento</label>${t.estatus==='Baja'?'<button class="btn" id="t-react">Reactivar</button>':'<button class="btn r" id="t-baja">Dar de baja</button>'}</div></div>
+     <div class="acts"><button class="btn p" id="t-save">Guardar cambios</button><button class="btn" id="t-pdf">📄 Contrato vigente</button>${t.estatus==='Baja'?'':'<button class="btn" id="t-ren">🔁 Renovar contrato</button>'}<button class="btn" id="t-fin">💵 Finiquito</button><label class="btn"><input type="file" id="t-up" hidden>📎 Subir documento</label>${t.estatus==='Baja'?'<button class="btn" id="t-react">Reactivar</button>':'<button class="btn r" id="t-baja">Dar de baja</button>'}</div></div>
    <div class="card"><div class="ch"><h3>Datos personales</h3></div><div class="cb fgrid">
      ${inp('nombre','Nombre completo *')}${inp('curp','CURP','18 caracteres','text','maxlength="18" style="text-transform:uppercase"')}${inp('rfc','RFC','13 caracteres','text','maxlength="13" style="text-transform:uppercase"')}
      ${inp('nss','NSS','11 dígitos','text','inputmode="numeric" maxlength="11"')}${inp('cp','Código postal','5 dígitos','text','inputmode="numeric" maxlength="5"')}${inp('telefono','Teléfono','10 dígitos','tel','maxlength="10"')}
@@ -312,6 +330,8 @@ async function openTrab(id){CUR=id;drawList();document.body.classList.add('mr');
      ${inp('sueldo_real','Sueldo real semanal $','','text','inputmode="decimal"')}${inp('sueldo_imss','Salario diario IMSS (SBC) $','','text','inputmode="decimal"')}
      <div class="fg"><label>Referencia</label><div class="hint" style="padding-top:8px">${ult?`Última nómina: <b>${fmtM(ult.sueldo_semanal)}</b> semanal${t.sueldo_imss?` · IMSS semanal ≈ ${fmtM(t.sueldo_imss*7)}`:''}`:'Sin nóminas recientes'}</div></div>
      <div class="fg" style="grid-column:1/-1"><label>Notas de RH</label><textarea class="inp" data-f="notas_rh" rows="2">${esc(t.notas_rh||'')}</textarea></div></div></div>
+   <div class="card"><div class="ch"><h3>Contratos de 30 días (${CO.length})</h3></div>${CO.map(c=>{const st=c.terminado?'Terminado':c.fecha_inicio>hoy?'Siguiente':c.fecha_fin<hoy?'Vencido':'Vigente';return`<div class="doc"><span class="ti">#${c.numero}</span><span style="flex:1;min-width:0">${fmtD(c.fecha_inicio)} al ${fmtD(c.fecha_fin)} · <b>${st}</b>${c.path_firmado?' · ✓ firmado':' · <span style="color:var(--red)">sin firma</span>'}<br><small class="mut">${esc(c.generado_por||'')} · ${fmtDT(c.created_at)}${c.terminado_motivo?' · '+esc(c.terminado_motivo):''}</small></span><button class="btn s" data-cpdf="${c.contrato_uuid}">PDF</button>${c.path_firmado?`<button class="btn s" data-open="${esc(c.path_firmado)}">Firmado</button>`:`<label class="btn s"><input type="file" hidden data-cfir="${c.contrato_uuid}" accept="image/*,.pdf">Subir firmado</label>`}</div>`}).join('')||'<div class="cb mut">Sin contratos. Toca “📄 Contrato vigente” para generar el primero.</div>'}</div>
+   ${FI.length?`<div class="card"><div class="ch"><h3>Finiquitos</h3></div>${FI.map(f=>`<div class="doc"><span class="ti">${esc(f.estado)}</span><span style="flex:1">Baja ${fmtD(f.fecha_baja)} · ${esc(f.motivo)} · <b>${fmtM(f.total)}</b><br><small class="mut">${esc(f.calculado_por||'')} · ${fmtDT(f.created_at)}</small></span><button class="btn s" data-fin="${f.fin_uuid}">Abrir</button></div>`).join('')}</div>`:''}
    <div class="card"><div class="ch"><h3>Documentos (${D.length+(t.contrato_url?1:0)})</h3></div>
      ${t.contrato_url?`<div class="doc"><span class="ti">Contrato firmado</span><span style="flex:1">${esc(t.contrato_por||'')} · ${fmtDT(t.contrato_at)}</span><button class="btn s" data-open="${esc(t.contrato_url)}">Ver</button></div>`:''}
      ${D.map(x=>`<div class="doc"><span class="ti">${esc(x.tipo)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(x.curso||x.nombre||'')}<br><small class="mut">${esc(x.subido_por||'')} · ${fmtDT(x.created_at)}</small></span><button class="btn s" data-open="${esc(x.path)}">Ver</button></div>`).join('')||(t.contrato_url?'':'<div class="cb mut">Sin documentos. El residente sube el contrato firmado desde su app.</div>')}</div>
@@ -323,10 +343,15 @@ async function openTrab(id){CUR=id;drawList();document.body.classList.add('mr');
   $$('#R [data-open]').forEach(b=>b.onclick=()=>openDoc(b.dataset.open));
   $$('#R [data-sol]').forEach(b=>b.onclick=()=>{setView('tram');setTimeout(()=>openSol(b.dataset.sol),200)});
   $('#t-save').onclick=()=>saveTrab(t);
-  $('#t-pdf').onclick=()=>contratoPDF(t);
+  $('#t-pdf').onclick=()=>emitirPDF(t,false);const rn=$('#t-ren');if(rn)rn.onclick=()=>emitirPDF(t,true);$('#t-fin').onclick=()=>finiquito(t,FI.find(f=>f.estado!=='Cancelado'));
+  $$('#R [data-cpdf]').forEach(b=>b.onclick=()=>contratoPDF([[t,CO.find(c=>c.contrato_uuid===b.dataset.cpdf)]]));
+  $$('#R [data-fin]').forEach(b=>b.onclick=()=>finiquito(t,FI.find(f=>f.fin_uuid===b.dataset.fin)));
+  $$('#R [data-cfir]').forEach(i=>i.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const u=await upDoc(f,'trab/'+t.trab_uuid);const {error}=await sb.rpc('rh_contrato_firmar',{p_trab:t.trab_uuid,p_path:u.path,p_usuario:ME.nombre||ME.email,p_contrato:i.dataset.cfir});if(error)throw error;
+    await sb.from('rh_documento').insert({trab_uuid:t.trab_uuid,tipo:'Contrato firmado',...u,subido_por:ME.nombre||ME.email});toast('Contrato firmado cargado','ok');await loadT();openTrab(t.trab_uuid)}catch(x){toast(x.message,'err')}});
   $('#t-up').onchange=e=>subirDoc(t,e.target.files[0]);
   const bj=$('#t-baja');if(bj)bj.onclick=async()=>{const r=await ask({title:'Dar de baja a '+t.nombre,sub:'Ya no aparecerá para nóminas. Si tiene IMSS activo, registra también la baja del IMSS.',danger:true,ok:'Dar de baja',html:`<input class="inp" id="bj-m" placeholder="Motivo">`,onOpen:{collect:m=>m.querySelector('#bj-m').value.trim()||(toast('Escribe el motivo','err'),false)}});if(!r)return;
-    await upTrab(t,{estatus:'Baja',estatus_motivo:r,estatus_fecha:new Date().toISOString().slice(0,10)},'Baja: '+r)};
+    await upTrab(t,{estatus:'Baja',estatus_motivo:r,estatus_fecha:new Date().toISOString().slice(0,10)},'Baja: '+r);await sb.from('rh_contrato').update({terminado:true,terminado_motivo:'Baja: '+r}).eq('trab_uuid',t.trab_uuid).eq('terminado',false);
+    if(await ask({title:'¿Calcular su finiquito ahora?',sub:'Aguinaldo, vacaciones y prima vacacional proporcionales, más lo que se le deba de la semana.',ok:'Calcular finiquito'}))finiquito(T.find(x=>x.trab_uuid===t.trab_uuid)||t,null,r)};
   const ra=$('#t-react');if(ra)ra.onclick=()=>upTrab(t,{estatus:'Activo',estatus_motivo:null},'Reactivado')}
 async function upTrab(t,row,ev){row.modificado_por=ME.nombre||ME.email;row.updated_at=new Date().toISOString();
   const {error}=await sb.from('nom_trabajador').update(row).eq('trab_uuid',t.trab_uuid);if(error){toast(/nss_unico|duplicate/i.test(error.message)?'Ese NSS ya está registrado con otro trabajador':error.message,'err');return false}
@@ -345,7 +370,7 @@ async function saveTrab(t){const row={};let bad=null;
 async function subirDoc(t,file){if(!file)return;
   const r=await ask({title:'Subir documento',sub:esc(file.name),ok:'Subir',html:`<div class="fg"><label>Tipo</label><select class="sel" id="sd-t">${TIPOS_DOC.map(x=>`<option>${x}</option>`).join('')}</select></div><div class="fg"><label>Curso (si es DC-3)</label><input class="inp" id="sd-c"></div>`,onOpen:{collect:m=>({tipo:m.querySelector('#sd-t').value,curso:m.querySelector('#sd-c').value.trim()||null})}});if(!r)return;
   try{const u=await upDoc(file,'trab/'+t.trab_uuid);
-    if(r.tipo==='Contrato firmado'){await upTrab(t,{contrato_url:u.path,contrato_at:new Date().toISOString(),contrato_por:ME.nombre||ME.email},'Contrato firmado cargado por RH');return}
+    if(r.tipo==='Contrato firmado'){const {error}=await sb.rpc('rh_contrato_firmar',{p_trab:t.trab_uuid,p_path:u.path,p_usuario:ME.nombre||ME.email});if(error)throw error}
     const {error}=await sb.from('rh_documento').insert({trab_uuid:t.trab_uuid,tipo:r.tipo,curso:r.curso,...u,subido_por:ME.nombre||ME.email});if(error)throw error;toast('Documento cargado','ok');await loadT();openTrab(t.trab_uuid)}catch(e){toast(e.message,'err')}}
 async function altaObra(){const r=await ask({title:'Alta de trabajador de obra',sub:'Solo el nombre es obligatorio; lo demás puedes completarlo después.',ok:'Dar de alta',html:`<div class="fg"><label>Nombre completo *</label><input class="inp" id="ao-n"></div><div class="fg"><label>Puesto</label><select class="sel" id="ao-p">${PUESTOS.map(p=>`<option>${esc(p)}</option>`).join('')}</select></div>`,
   onOpen:{collect:m=>{const n=m.querySelector('#ao-n').value.trim().replace(/\s+/g,' ');if(n.split(' ').length<2){toast('Escribe nombre y apellidos','err');return false}return{n,p:m.querySelector('#ao-p').value}}}});if(!r)return;
@@ -355,16 +380,113 @@ async function altaObra(){const r=await ask({title:'Alta de trabajador de obra',
 
 // ===== Contrato PDF =====
 async function getCfg(k){const {data}=await sb.from('rh_config').select('valor').eq('clave',k).maybeSingle();return data?.valor||''}
-function fillTpl(tpl,t,empresa){const obra=t.ult_obra?`${t.ult_obra} ${t.ult_obra_nombre||''}`:'por asignar';
-  const v={nombre:t.nombre,curp:t.curp,rfc:t.rfc,nss:t.nss,cp:t.cp,telefono:t.telefono,tel_emergencia:t.tel_emergencia,contacto_emergencia:t.contacto_emergencia||'',puesto:t.puesto,obra,empresa,
-    fecha_ingreso:t.fecha_ingreso?fmtD(t.fecha_ingreso):'',fecha_termino:t.fecha_ingreso?fmtD(new Date(new Date(t.fecha_ingreso+'T12:00:00').getTime()+29*864e5).toISOString().slice(0,10)):'',dias_contrato:'30',fecha_hoy:new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}),sueldo_semanal:t.sueldo_real?fmtM(t.sueldo_real):'',sueldo_imss:t.sueldo_imss?fmtM(t.sueldo_imss):''};
+function fillTpl(tpl,t,empresa,c){const pj=c?.project_uuid&&PROJ[c.project_uuid];const obra=pj?`${pj.project_id} ${pj.project_name||''}`:t.ult_obra?`${t.ult_obra} ${t.ult_obra_nombre||''}`:'por asignar';
+  const ini=c?.fecha_inicio||t.fecha_ingreso,fin=c?.fecha_fin||(ini?new Date(new Date(ini+'T12:00:00').getTime()+29*864e5).toISOString().slice(0,10):null),sem=c?.sueldo_semanal||t.sueldo_real;
+  const v={nombre:t.nombre,curp:t.curp,rfc:t.rfc,nss:t.nss,cp:t.cp,telefono:t.telefono,tel_emergencia:t.tel_emergencia,contacto_emergencia:t.contacto_emergencia||'',puesto:c?.puesto||t.puesto,obra,empresa,
+    fecha_ingreso:t.fecha_ingreso?fmtD(t.fecha_ingreso):'',fecha_inicio:ini?fmtD(ini):'',fecha_termino:fin?fmtD(fin):'',numero_contrato:c?String(c.numero):'',dias_contrato:'30',
+    fecha_hoy:new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}),sueldo_semanal:sem?fmtM(sem):'',sueldo_imss:t.sueldo_imss?fmtM(t.sueldo_imss):''};
   return tpl.replace(/\{\{(\w+)\}\}/g,(m,k)=>esc(v[k]||'________'))}
-async function contratoPDF(t){const falta=CAMPOS.filter(([k])=>!t[k]).map(c=>c[1]);if(!t.puesto)falta.push('Puesto');if(!t.fecha_ingreso)falta.push('Fecha de ingreso');if(!t.sueldo_real)falta.push('Sueldo real');
-  if(falta.length&&!await ask({title:'Faltan datos para el contrato',sub:'Falta: <b>'+falta.join(', ')+'</b>. Esos espacios saldrán en blanco.',ok:'Generar de todos modos'}))return;
-  const [tpl,emp]=await Promise.all([getCfg('contrato_machote'),getCfg('empresa')]);
+async function contratoPDF(P){const [tpl,emp]=await Promise.all([getCfg('contrato_machote'),getCfg('empresa')]);
   await loadJS('https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js');
-  const el=document.createElement('div');el.className='machote';el.style.cssText='border:0;max-width:none;padding:0';el.innerHTML=fillTpl(tpl,t,emp||'GHC SOLUCIONES');
-  await html2pdf().set({margin:[16,18,16,18],filename:`Contrato ${t.nombre}.pdf`,html2canvas:{scale:2},jsPDF:{unit:'mm',format:'letter'}}).from(el).save();toast('Contrato generado','ok')}
+  const el=document.createElement('div');el.className='machote';el.style.cssText='border:0;max-width:none;padding:0';
+  el.innerHTML=P.map(([t,c],i)=>`<div style="${i<P.length-1?'page-break-after:always;break-after:page':''}">${fillTpl(tpl,t,emp||'GHC SOLUCIONES',c)}</div>`).join('');
+  const fn=P.length===1?`Contrato ${P[0][1]?'#'+P[0][1].numero+' ':''}${P[0][0].nombre}.pdf`:`Contratos ${P.length} - ${hoyMX()}.pdf`;
+  await html2pdf().set({margin:[16,18,16,18],filename:fn,html2canvas:{scale:P.length>8?1.5:2},pagebreak:{mode:['css','legacy']},jsPDF:{unit:'mm',format:'letter'}}).from(el).save();
+  toast(P.length>1?P.length+' contratos en un PDF':'Contrato generado','ok')}
+async function emitirPDF(t,renovar){const falta=CAMPOS.filter(([k])=>!t[k]).map(c=>c[1]);if(!t.puesto)falta.push('Puesto');if(!t.sueldo_real)falta.push('Sueldo real');
+  if(falta.length&&!await ask({title:'Faltan datos para el contrato',sub:'Falta: <b>'+falta.join(', ')+'</b>. Esos espacios saldrán en blanco.',ok:'Generar de todos modos'}))return;
+  const {data:c,error}=await sb.rpc('rh_contrato_emitir',{p_trab:t.trab_uuid,p_renovar:!!renovar,p_usuario:ME.nombre||ME.email});if(error)return toast(error.message,'err');
+  await contratoPDF([[t,c]]);await loadT();if(CUR===t.trab_uuid)openTrab(t.trab_uuid)}
+async function loteContratos(L,renovar){
+  if(!await ask({title:(renovar?'Renovar ':'Contratos de ')+L.length+' trabajador(es)',sub:(renovar?'Se crea el siguiente contrato de 30 días de cada uno, que empieza al día siguiente de que vence el actual.':'A quien no tenga contrato vigente se le crea uno de 30 días; a quien ya lo tenga se le descarga el vigente.')+' Sale <b>un solo PDF</b> para imprimir y firmar.',ok:'Generar PDF'}))return;
+  const b=$('#lote');if(b){b.disabled=true;b.innerHTML='<span class="spin"></span> Generando…'}
+  const P=[],bad=[];for(const t of L){const {data,error}=await sb.rpc('rh_contrato_emitir',{p_trab:t.trab_uuid,p_renovar:!!renovar,p_usuario:ME.nombre||ME.email});if(error)bad.push(t.nombre+': '+error.message);else P.push([t,data])}
+  try{if(P.length)await contratoPDF(P)}catch(e){toast(e.message,'err')}if(bad.length)toast('No se pudieron: '+bad.join(' · '),'err');await loadT();drawList()}
+
+// ===== Finiquito =====
+const DVAC=y=>y<=0?0:y===1?12:y===2?14:y===3?16:y===4?18:y===5?20:y<=10?22:y<=15?24:y<=20?26:y<=25?28:y<=30?30:32;
+const MOT_FIN=['Terminación de contrato','Renuncia voluntaria','Abandono de trabajo','Mutuo acuerdo','Otro'];
+function calcFin(x){const r=v=>Math.round(v*100)/100,d=v=>new Date(v+'T12:00:00');if(!x.baja)return null;const B=d(x.baja),I=x.ing?d(x.ing):B;if(I>B)return null;
+  const dia=r((+x.sem||0)/7);const ini=new Date(Math.max(I,new Date(B.getFullYear(),0,1,12)));const diasAno=Math.round((B-ini)/864e5)+1;const dAg=r(15*diasAno/365);
+  let y=B.getFullYear()-I.getFullYear();const an=new Date(I);an.setFullYear(I.getFullYear()+y);if(an>B){y--;an.setFullYear(an.getFullYear()-1)}
+  const diasServ=Math.round((B-an)/864e5)+1,dVac=r(DVAC(y+1)*diasServ/365);
+  const ag=r(dia*dAg),va=r(dia*dVac),pr=r(va*.25),sp=r(dia*(+x.pend||0));
+  return{sueldo_diario:dia,dias_aguinaldo:dAg,aguinaldo:ag,dias_vacaciones:dVac,vacaciones:va,prima_vacacional:pr,dias_pendientes:+x.pend||0,salario_pendiente:sp,total:r(ag+va+pr+sp+(+x.otros||0)-(+x.desc||0)),antig:y,diasAno,diasServ}}
+function finRows(f){return[[`Aguinaldo proporcional (${f.dias_aguinaldo} días)`,f.aguinaldo],[`Vacaciones proporcionales (${f.dias_vacaciones} días)`,f.vacaciones],['Prima vacacional 25%',f.prima_vacacional],
+  [`Salario pendiente (${f.dias_pendientes||0} días)`,f.salario_pendiente],[f.otros_concepto||'Otras percepciones',f.otros],[f.descuentos_concepto||'Descuentos',-(f.descuentos||0)]].filter((x,i)=>i<3||+x[1])}
+async function finiquito(t,f,hint){if(f&&f.estado!=='Cancelado')return openFin(t,f);
+  const ult=await sb.from('nom_linea').select('sueldo_semanal').eq('trab_uuid',t.trab_uuid).order('created_at',{ascending:false}).limit(1);
+  const sem=t.sueldo_real||ult.data?.[0]?.sueldo_semanal||'',hoy=hoyMX();const baja=t.estatus==='Baja'&&t.estatus_fecha?t.estatus_fecha:hoy;
+  const mot=hint&&/renun/i.test(hint)?'Renuncia voluntaria':hint&&/abandon/i.test(hint)?'Abandono de trabajo':'Terminación de contrato';
+  const r=await ask({title:'Finiquito · '+t.nombre,sub:(t.estatus==='Baja'?'':'Al guardarlo, el trabajador queda <b>dado de baja</b> y su contrato terminado. ')+'Se calcula con la LFT: aguinaldo de 15 días, vacaciones del año de servicio en curso y prima del 25%. <b>No incluye indemnización</b> (si es despido, consúltalo antes).',ok:'Guardar finiquito',
+    html:`<div class="grid2"><div class="fg"><label>Fecha de baja</label><input class="inp" type="date" id="fq-b" value="${baja}"></div><div class="fg"><label>Motivo</label><select class="sel" id="fq-m">${MOT_FIN.map(x=>`<option ${x===mot?'selected':''}>${x}</option>`).join('')}</select></div>
+      <div class="fg"><label>Fecha de ingreso (antigüedad)</label><input class="inp" type="date" id="fq-i" value="${t.fecha_ingreso||''}"></div><div class="fg"><label>Sueldo semanal $</label><input class="inp" id="fq-s" inputmode="decimal" value="${sem}"></div>
+      <div class="fg"><label>Días trabajados sin pagar</label><input class="inp" id="fq-p" inputmode="decimal" value="0"></div><div class="fg"><label>Otras percepciones $</label><input class="inp" id="fq-o" inputmode="decimal" placeholder="0"></div>
+      <div class="fg"><label>Concepto de otras percepciones</label><input class="inp" id="fq-oc" placeholder="Ej. destajo pendiente"></div><div class="fg"><label>Descuentos $</label><input class="inp" id="fq-d" inputmode="decimal" placeholder="0"></div>
+      <div class="fg" style="grid-column:1/-1"><label>Concepto de descuentos</label><input class="inp" id="fq-dc" placeholder="Ej. préstamo, herramienta"></div></div><div id="fq-prev" style="margin-top:8px"></div>`,
+    onOpen:{init:m=>{const g=i=>m.querySelector(i).value.replace(/[$,\s]/g,'');const up=()=>{const c=calcFin({baja:g('#fq-b'),ing:g('#fq-i'),sem:g('#fq-s'),pend:g('#fq-p'),otros:g('#fq-o'),desc:g('#fq-d')});
+        m.querySelector('#fq-prev').innerHTML=!c?'<div class="banner w">Revisa las fechas.</div>':`<table class="fin-t" style="width:100%;border-collapse:collapse;font-size:12.5px">${finRows({...c,otros:+g('#fq-o')||0,descuentos:+g('#fq-d')||0,otros_concepto:m.querySelector('#fq-oc').value,descuentos_concepto:m.querySelector('#fq-dc').value}).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${fmtM(v)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="r">${fmtM(c.total)}</td></tr></table><div class="hint">Antigüedad: ${c.antig} año(s) · salario diario ${fmtM(c.sueldo_diario)} · ${c.diasAno} días trabajados este año</div>`};
+        m.querySelectorAll('input,select').forEach(i=>i.oninput=up);up()},
+      collect:m=>{const g=i=>m.querySelector(i).value.replace(/[$,\s]/g,'');const x={baja:g('#fq-b'),ing:g('#fq-i'),sem:g('#fq-s'),pend:g('#fq-p'),otros:g('#fq-o'),desc:g('#fq-d')};
+        if(!x.baja||!(+x.sem>0)){toast('Falta la fecha de baja o el sueldo','err');return false}const c=calcFin(x);if(!c){toast('Revisa las fechas','err');return false}
+        return{...c,fecha_baja:x.baja,fecha_ingreso:x.ing||null,sueldo_semanal:+x.sem,motivo:m.querySelector('#fq-m').value,otros:+x.otros||0,otros_concepto:m.querySelector('#fq-oc').value.trim()||null,descuentos:+x.desc||0,descuentos_concepto:m.querySelector('#fq-dc').value.trim()||null}}}});
+  if(!r)return;const {antig,diasAno,diasServ,...row}=r;row.trab_uuid=t.trab_uuid;row.calculado_por=ME.nombre||ME.email;
+  const {data:nf,error}=await sb.from('rh_finiquito').insert(row).select().single();if(error)return toast(error.message,'err');
+  if(t.estatus!=='Baja'){await sb.from('nom_trabajador').update({estatus:'Baja',estatus_motivo:row.motivo,estatus_fecha:row.fecha_baja,modificado_por:ME.nombre||ME.email,updated_at:new Date().toISOString()}).eq('trab_uuid',t.trab_uuid);
+    await sb.from('nom_trabajador_evento').insert({trab_uuid:t.trab_uuid,de:t.estatus,a:'Baja',motivo:'Finiquito: '+row.motivo,usuario:ME.nombre||ME.email});
+    await sb.from('rh_contrato').update({terminado:true,terminado_motivo:'Baja: '+row.motivo}).eq('trab_uuid',t.trab_uuid).eq('terminado',false)}
+  toast('Finiquito guardado · descarga el recibo para firma','ok');await loadT();const t2=T.find(x=>x.trab_uuid===t.trab_uuid)||t;openFin(t2,nf)}
+function openFin(t,f){document.body.classList.add('mr');
+  $('#R').innerHTML=`<div class="wrap"><div class="card"><div class="cb"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="hd-f">Finiquito</span><span class="bdg ${f.estado==='Pagado'?'e-Ganado':f.estado==='Cancelado'?'e-Cancelada':f.estado==='Firmado'?'e-En-elaboración':'e-Nueva'}">${esc(f.estado)}</span></div>
+    <div class="hd-t">${esc(t.nombre)}</div><div class="hd-s">Baja ${fmtD(f.fecha_baja)} · ${esc(f.motivo)} · ingreso ${fmtD(f.fecha_ingreso)} · sueldo semanal ${fmtM(f.sueldo_semanal)} (diario ${fmtM(f.sueldo_diario)})<br>Calculó ${esc(f.calculado_por||'')} · ${fmtDT(f.created_at)}</div></div>
+    <div class="acts"><button class="btn p" id="fi-pdf">📄 Recibo para firma</button>${f.estado==='Por firmar'?'<label class="btn"><input type="file" hidden id="fi-up" accept="image/*,.pdf">📎 Subir firmado</label>':''}${f.path_firmado?`<button class="btn" data-open="${esc(f.path_firmado)}">Ver firmado</button>`:''}${f.estado==='Firmado'?'<button class="btn" id="fi-pag">✓ Marcar pagado</button>':''}${!['Pagado','Cancelado'].includes(f.estado)?'<button class="btn r" id="fi-can">Cancelar</button>':''}<button class="btn" id="fi-back">← Trabajador</button></div></div>
+   <div class="card"><div class="ch"><h3>Desglose</h3></div><div class="cb"><table class="fin-t" style="width:100%;border-collapse:collapse">${finRows(f).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${fmtM(v)}</td></tr>`).join('')}<tr class="tot"><td>Total a pagar</td><td class="r">${fmtM(f.total)}</td></tr></table>
+    <div class="hint" style="margin-top:8px">Aguinaldo: 15 días × días trabajados en el año ÷ 365. Vacaciones: días que le tocan en su año de servicio en curso (LFT) × días desde su último aniversario ÷ 365. Prima vacacional: 25 % de las vacaciones. No incluye indemnización.</div></div></div></div>`;
+  $$('#R [data-open]').forEach(b=>b.onclick=()=>openDoc(b.dataset.open));
+  $('#fi-back').onclick=()=>{if(VIEW!=='obra')setView('obra');openTrab(t.trab_uuid)};
+  $('#fi-pdf').onclick=()=>finPDF(t,f);
+  const upd=async(row,msg)=>{row.updated_at=new Date().toISOString();const {data,error}=await sb.from('rh_finiquito').update(row).eq('fin_uuid',f.fin_uuid).select().single();if(error)return toast(error.message,'err');toast(msg,'ok');await loadT();openFin(t,data)};
+  const u=$('#fi-up');if(u)u.onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const x=await upDoc(file,'trab/'+t.trab_uuid);await sb.from('rh_documento').insert({trab_uuid:t.trab_uuid,tipo:'Finiquito firmado',...x,subido_por:ME.nombre||ME.email});await upd({estado:'Firmado',path_firmado:x.path,firmado_at:new Date().toISOString()},'Finiquito firmado cargado')}catch(x){toast(x.message,'err')}};
+  const pg=$('#fi-pag');if(pg)pg.onclick=()=>upd({estado:'Pagado',pagado_at:new Date().toISOString()},'Marcado como pagado');
+  const cn=$('#fi-can');if(cn)cn.onclick=async()=>{const m=await ask({title:'Cancelar finiquito',sub:'Podrás calcular otro. El trabajador sigue dado de baja.',danger:true,ok:'Cancelar finiquito',html:'<input class="inp" id="fc-m" placeholder="Motivo">',onOpen:{collect:m=>m.querySelector('#fc-m').value.trim()||(toast('Escribe el motivo','err'),false)}});if(m)upd({estado:'Cancelado',notas:m},'Finiquito cancelado')}}
+function letras(n){const U=['','un','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiún','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'],
+  D=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'],C=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+  const c3=x=>{if(x===100)return'cien';const c=Math.floor(x/100),r=x%100;return[C[c],r<30?U[r]:D[Math.floor(r/10)]+(r%10?' y '+U[r%10]:'')].filter(Boolean).join(' ')};
+  const e=Math.floor(n),cts=Math.round((n-e)*100);const m=Math.floor(e/1e6),k=Math.floor(e%1e6/1000),u=e%1000;
+  const t=[m?(m===1?'un millón':c3(m)+' millones'):'',k?(k===1?'mil':c3(k)+' mil'):'',u?c3(u):''].filter(Boolean).join(' ')||'cero';
+  return (t+(m&&!k&&!u?' de':'')+' pesos '+String(cts).padStart(2,'0')+'/100 M.N.').toUpperCase()}
+async function finPDF(t,f){const emp=await getCfg('empresa')||'GHC SOLUCIONES';await loadJS('https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js');
+  const el=document.createElement('div');el.style.cssText='font-family:Georgia,serif;font-size:12px;line-height:1.55;color:#000';
+  el.innerHTML=`<h2 style="text-align:center;font-size:15px;margin:0 0 4px">RECIBO DE FINIQUITO</h2><p style="text-align:center;margin:0 0 14px">${esc(emp)}</p>
+   <table style="width:100%;font-size:11.5px;margin-bottom:12px"><tr><td><b>Trabajador:</b> ${esc(t.nombre)}</td><td><b>NSS:</b> ${esc(t.nss||'________')}</td></tr><tr><td><b>CURP:</b> ${esc(t.curp||'________')}</td><td><b>Puesto:</b> ${esc(t.puesto||'________')}</td></tr>
+   <tr><td><b>Fecha de ingreso:</b> ${fmtD(f.fecha_ingreso)}</td><td><b>Fecha de baja:</b> ${fmtD(f.fecha_baja)}</td></tr><tr><td><b>Motivo:</b> ${esc(f.motivo)}</td><td><b>Salario diario:</b> ${fmtM(f.sueldo_diario)}</td></tr></table>
+   <table style="width:100%;border-collapse:collapse;font-size:12px">${finRows(f).map(([k,v])=>`<tr><td style="border-bottom:1px solid #999;padding:4px">${esc(k)}</td><td style="border-bottom:1px solid #999;padding:4px;text-align:right">${fmtM(v)}</td></tr>`).join('')}<tr><td style="padding:6px 4px;font-weight:bold">TOTAL</td><td style="padding:6px 4px;text-align:right;font-weight:bold">${fmtM(f.total)}</td></tr></table>
+   <p style="margin-top:14px;text-align:justify">Recibo de ${esc(emp)} la cantidad de <b>${fmtM(f.total)} (${letras(+f.total)})</b> por concepto de finiquito de la relación de trabajo que terminó el ${fmtD(f.fecha_baja)}, con lo que me doy por pagado de mis salarios devengados, aguinaldo, vacaciones y prima vacacional proporcionales, y manifiesto que no se me adeuda cantidad alguna por estos conceptos.</p>
+   <p style="margin-top:10px">Lugar y fecha: ____________________________, ${new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})}</p>
+   <table style="width:100%;margin-top:60px;text-align:center"><tr><td style="width:50%"><div style="border-top:1px solid #000;margin:0 20px;padding-top:4px">${esc(t.nombre)}<br>Trabajador</div></td><td><div style="border-top:1px solid #000;margin:0 20px;padding-top:4px">${esc(emp)}<br>Por la empresa</div></td></tr></table>
+   <p style="margin-top:40px;font-size:10px;color:#555">Huella del trabajador: ____________</p>`;
+  await html2pdf().set({margin:[16,18,16,18],filename:`Finiquito ${t.nombre}.pdf`,html2canvas:{scale:2},jsPDF:{unit:'mm',format:'letter'}}).from(el).save();toast('Recibo generado','ok')}
+
+// ===== Obras y SIROC =====
+function openObra(pid){CUR=pid;drawList();document.body.classList.add('mr');const o=obras().find(x=>x.pid===pid)||{pid,p:PROJ[pid]||{},s:SIR[pid],W:[],n:0,lab:0};const s=o.s||{};
+  $('#R').innerHTML=`<div class="wrap"><div class="card"><div class="cb"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="hd-f">Obra · SIROC</span>${sirChip(o.s)}</div><div class="hd-t">${esc(o.p.project_id||'')} ${esc(o.p.project_name||'')}</div>
+    <div class="hd-s">${o.lab} trabajador(es) con días en las últimas 4 semanas · ${o.n} en las últimas 10</div>${o.n&&!['Registrada','No aplica'].includes(s.estatus)?'<div class="banner w" style="margin-top:10px"><span>Obra con personal y sin SIROC registrado. El IMSS lo pide para obras de construcción.</span></div>':''}</div></div>
+   <div class="card"><div class="ch"><h3>Registro SIROC</h3></div><div class="cb fgrid">
+    <div class="fg"><label>Estatus</label><select class="sel" id="si-e">${['Registrada','En trámite','Terminada','No aplica'].map(x=>`<option ${(s.estatus||'En trámite')===x?'selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="fg"><label>Número de registro SIROC</label><input class="inp" id="si-n" value="${esc(s.numero||'')}"></div>
+    <div class="fg"><label>Fecha de registro</label><input class="inp" type="date" id="si-r" value="${s.fecha_registro||''}"></div>
+    <div class="fg"><label>Fecha de término de la obra</label><input class="inp" type="date" id="si-t" value="${s.fecha_termino||''}"></div>
+    <div class="fg" style="grid-column:1/-1"><label>Notas</label><input class="inp" id="si-o" value="${esc(s.notas||'')}"></div>
+    <div class="fg" style="grid-column:1/-1"><label>Acuse</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${s.path_acuse?`<button class="btn s" data-open="${esc(s.path_acuse)}">Ver acuse</button>`:''}<label class="btn s"><input type="file" hidden id="si-f" accept="image/*,.pdf">📎 ${s.path_acuse?'Cambiar':'Subir'} acuse</label><span class="hint" id="si-fn"></span></div></div></div>
+    <div class="acts"><button class="btn p" id="si-save">Guardar</button>${s.actualizado_por?`<span class="hint">Actualizó ${esc(s.actualizado_por)} · ${fmtDT(s.updated_at)}</span>`:''}</div></div>
+   <div class="card"><div class="ch"><h3>Personal de esta obra (${o.W.length})</h3></div>${o.W.map(t=>`<div class="doc" style="cursor:pointer" data-tr="${t.trab_uuid}"><span style="flex:1">${esc(t.nombre)}<br><small class="mut">${esc(t.puesto||'')} · ${t.dias_4sem} días en 4 sem.</small></span>${imChip(t.imss_estatus)}</div>`).join('')||'<div class="cb mut">Sin personal reciente.</div>'}</div></div>`;
+  $$('#R [data-open]').forEach(b=>b.onclick=()=>openDoc(b.dataset.open));
+  $$('#R [data-tr]').forEach(b=>b.onclick=()=>{setView('obra');openTrab(b.dataset.tr)});
+  let file=null;$('#si-f').onchange=e=>{file=e.target.files[0]||null;$('#si-fn').textContent=file?'✓ '+file.name:''};
+  $('#si-save').onclick=async()=>{const row={project_uuid:pid,estatus:$('#si-e').value,numero:$('#si-n').value.trim()||null,fecha_registro:$('#si-r').value||null,fecha_termino:$('#si-t').value||null,notas:$('#si-o').value.trim()||null,actualizado_por:ME.nombre||ME.email,updated_at:new Date().toISOString()};
+    if(row.estatus==='Registrada'&&!row.numero)return toast('Escribe el número de registro SIROC','err');
+    const b=$('#si-save');b.disabled=true;try{if(file)row.path_acuse=(await upDoc(file,'siroc/'+pid)).path;const {error}=await sb.from('rh_obra_siroc').upsert(row);if(error)throw error;
+      toast('SIROC guardado','ok');await loadSir();drawList();openObra(pid)}catch(x){b.disabled=false;toast(x.message,'err')}}}
 
 // ===== Trámites =====
 async function openSol(id){CUR=id;drawList();document.body.classList.add('mr');const s=SOL.find(x=>x.sol_uuid===id);if(!s)return;const t=T.find(x=>x.trab_uuid===s.trab_uuid)||{};
@@ -400,15 +522,16 @@ async function solAct(s,t,a){const who=ME.nombre||ME.email;
 
 // ===== Alertas =====
 async function drawAlertas(tipo){document.body.classList.add('mr');const V=views();const f=(V.find(v=>v[0]===FV.alert)||V[0])[2];const L=AL.filter(f);const sem=L[0]?.semana_inicio;
-  const sec=(k,titulo,desc)=>{const X=L.filter(a=>a.tipo===k);return`<div class="card" id="al-${k}"><div class="ch"><h3>${titulo} (${X.filter(a=>!a.atendida).length} pendientes)</h3></div><div class="cb hint" style="padding-bottom:4px">${desc}</div>
-    ${X.map(a=>`<div class="al ${a.atendida?'done':''}"><div class="n"><b>${esc(a.t?.nombre||'')}</b><small>${esc(a.detalle||'')}${a.atendida?' · atendida por '+esc(a.atendida_por||''):''}</small></div>${imChip(a.t?.imss_estatus||'')}<button class="btn s" data-tr="${a.trab_uuid}">Abrir</button>${a.atendida?'':`<button class="btn s" data-ok="${a.id}">✓ Atendida</button>`}</div>`).join('')||'<div class="cb mut">Sin alertas.</div>'}</div>`};
-  $('#R').innerHTML=`<div class="wrap"><div class="card"><div class="cb" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><div class="hd-t">Alertas IMSS · semana del ${fmtD(sem)}</div><div class="hd-s">Se generan solas cada lunes a las 8:05 a.m. comparando las nóminas de la semana anterior contra el estatus del IMSS.</div></div><button class="btn" id="al-re">↻ Recalcular semana pasada</button></div></div>
-    ${sec('laborando_sin_imss','⚠ Laborando sin IMSS activo','Aparecen en nóminas de esa semana con días trabajados y su IMSS no está Activo ni en Incapacidad. Pide o registra el alta, o confirma el estatus cargando el SUA.')}
-    ${sec('imss_sin_laborar','💤 En IMSS sin laborar','Su IMSS está Activo y no tienen días en nóminas de las últimas 2 semanas. Revisa si procede la baja.')}</div>`;
+  const sec=(k,titulo,desc)=>{const X=L.filter(a=>a.tipo===k);if(!X.length&&!['laborando_sin_imss','sin_contrato_vigente'].includes(k))return'';return`<div class="card" id="al-${k}"><div class="ch"><h3>${titulo} (${X.filter(a=>!a.atendida).length} pendientes)</h3></div><div class="cb hint" style="padding-bottom:4px">${desc}</div>
+    ${X.map(a=>`<div class="al ${a.atendida?'done':''}"><div class="n"><b>${esc(a.t?.nombre||(a.p?a.p.project_id+' '+(a.p.project_name||''):''))}</b><small>${esc(a.detalle||'')}${a.atendida?' · atendida por '+esc(a.atendida_por||''):''}</small></div>${a.trab_uuid?imChip(a.t?.imss_estatus||''):''}${a.trab_uuid?`<button class="btn s" data-tr="${a.trab_uuid}">Abrir</button>`:a.project_uuid?`<button class="btn s" data-ob="${a.project_uuid}">Abrir</button>`:''}${a.atendida?'':`<button class="btn s" data-ok="${a.id}">✓ Atendida</button>`}</div>`).join('')||'<div class="cb mut">Sin alertas.</div>'}</div>`};
+  $('#R').innerHTML=`<div class="wrap"><div class="card"><div class="cb" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><div class="hd-t">Alertas de RH · semana del ${fmtD(sem)}</div><div class="hd-s">Se generan solas cada lunes a las 8:05 a.m.: IMSS contra nóminas, contratos de 30 días, SIROC de las obras y finiquitos pendientes.</div></div><button class="btn" id="al-re">↻ Recalcular semana pasada</button></div></div>
+    ${AT.map(([k,ti,d])=>sec(k,ti,d)).join('')}</div>`;
   if(tipo)setTimeout(()=>$('#al-'+tipo)?.scrollIntoView({behavior:'smooth'}),100);
   $$('#R [data-tr]').forEach(b=>b.onclick=()=>{setView('obra');openTrab(b.dataset.tr)});
+  $$('#R [data-ob]').forEach(b=>b.onclick=()=>{setView('siroc');openObra(b.dataset.ob)});
   $$('#R [data-ok]').forEach(b=>b.onclick=async()=>{await sb.from('rh_alerta').update({atendida:true,atendida_por:ME.nombre||ME.email,atendida_at:new Date().toISOString()}).eq('id',b.dataset.ok);await loadAl();badges();drawList();drawAlertas(tipo)});
-  $('#al-re').onclick=async()=>{const {data,error}=await sb.rpc('rh_generar_alertas',{p_semana:null});if(error)return toast(error.message,'err');toast(`Nuevas: ${data.laborando_sin_imss} laborando sin IMSS · ${data.imss_sin_laborar} en IMSS sin laborar`,'ok');await loadAl();badges();drawList();drawAlertas()}}
+  $('#al-re').onclick=async()=>{const {data,error}=await sb.rpc('rh_generar_alertas',{p_semana:null});if(error)return toast(error.message,'err');
+    const n=Object.entries(data).filter(([k])=>k!=='semana').reduce((a,[,v])=>a+v,0);toast(n?`${n} alerta(s) nueva(s)`:'Sin alertas nuevas','ok');await loadAl();badges();drawList();drawAlertas()}}
 
 // ===== SUA y machote =====
 async function openDocs(k){document.body.classList.add('mr');if(k==='contrato')return openMachote();
