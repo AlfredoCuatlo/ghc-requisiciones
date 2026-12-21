@@ -790,6 +790,8 @@ function route(){
   if(h==='nueva')return viewNueva();
   if(h==='nomina')return viewNominaList();
   if(h.startsWith('nom/'))return viewNomina(h.slice(4));
+  if(h==='trab')return viewTrabList();
+  if(h.startsWith('trab/'))return viewTrab(h.slice(5));
   if(h==='sub')return viewSubList();
   if(h==='sub/nuevo')return viewSubNew();
   if(h.startsWith('sub/'))return viewSub(h.slice(4));
@@ -1677,8 +1679,9 @@ window.addEventListener('online',()=>{netState();
 netState();
 document.addEventListener('DOMContentLoaded',boot);
 </script>
-<script src="res-nomina.js?v=51"></script>
+<script src="res-nomina.js?v=52"></script>
 <script src="res-sub.js?v=52"></script>
+<script src="res-rh.js?v=1"></script>
 <script src="res-social.js?v=43"></script>
 </body>
 </html>

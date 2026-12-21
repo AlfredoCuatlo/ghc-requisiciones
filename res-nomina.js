@@ -48,13 +48,14 @@ async function viewNominaList(){
     <div class="dcard-bd"><div class="minirow" style="margin-top:0">
      ${cur?`<a class="btn" style="flex:1" href="#nom/${cur.sol_uuid}">${cur.estatus==='Borrador'?'Continuar nómina':'Ver nómina'}</a>`:`<button class="btn" style="flex:1" id="nn-new">＋ Nueva nómina</button>${prev?`<button class="btn sec" style="flex:1" id="nn-rep">⟳ Repetir semana pasada</button>`:''}`}
     </div></div></div>
+   <a class="ritem" href="#trab" style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">👥</span><span style="flex:1"><b>Mis trabajadores</b><div class="ri-sub">Datos, alta y baja del IMSS, DC-3, contratos y SUA</div></span><span class="mut">›</span></a>
    <p class="stitle">Mis nóminas</p><div class="nlist">
    ${(data||[]).length?(data||[]).map(s=>{const tot=(s.bloques||[]).reduce((a,b)=>a+Number(b.total||0),0);return`<a class="ritem" href="#nom/${s.sol_uuid}">
      <div class="row between"><span class="ri-num">${esc(weekLabel(s))}</span><span>${s.tardia?'<span class="bdg b-urg">Tardía</span> ':''}${nchip(s.estatus)}</span></div>
      ${(s.bloques||[]).map(b=>`<div class="ri-sub" style="margin-top:3px"><b class="mono" style="color:var(--acc)">${esc(b.codigo||'')}</b> · ${esc(b.project?.project_name||'')} · ${fMoney(b.total)} ${b.oc?'· '+esc(b.oc.oc_number):''} ${b.estatus!==s.estatus?nchip(b.estatus):''}${b.revision_nota&&b.estatus==='Borrador'?`<div style="color:var(--red)">↩ ${esc(b.revision_nota)}</div>`:''}</div>`).join('')}
      <div class="row between ri-sub" style="margin-top:5px"><span>${(s.bloques||[]).length} obra(s)</span><b class="mono">${fMoney(tot)}</b></div></a>`}).join(''):'<div class="empty">Aún no has enviado nóminas.</div>'}</div>`;
   const nb=$('#nn-new');if(nb)nb.onclick=()=>nomCreate(mon,null);
-  setMenu(cur?[['👷',cur.estatus==='Borrador'?'Continuar nómina de esta semana':'Ver nómina de esta semana',()=>location.hash='nom/'+cur.sol_uuid]]:[['＋','Nueva nómina',()=>nomCreate(mon,null)],...(prev?[['⟳','Repetir semana pasada',()=>nomCreate(mon,prev)]]:[])]);
+  setMenu(cur?[['👥','Mis trabajadores (IMSS, DC-3, contratos)',()=>location.hash='trab'],['👷',cur.estatus==='Borrador'?'Continuar nómina de esta semana':'Ver nómina de esta semana',()=>location.hash='nom/'+cur.sol_uuid]]:[['＋','Nueva nómina',()=>nomCreate(mon,null)],...(prev?[['⟳','Repetir semana pasada',()=>nomCreate(mon,prev)]]:[])]);
   const rp=$('#nn-rep');if(rp)rp.onclick=()=>nomCreate(mon,prev);
   S.channel=sb.channel('nomlist').on('postgres_changes',{event:'UPDATE',schema:'ops',table:'nom_solicitud',filter:`residente_email=eq.${S.me.email}`},debounce(()=>{if(location.hash==='#nomina')viewNominaList()},500)).subscribe();
 }
@@ -333,17 +334,24 @@ function newWorkerForm(box,done){
    <span class="lbl" style="margin-top:0">Nombre completo *</span><input class="i" id="wn" autocomplete="off">
    <div class="grid2"><div><span class="lbl">Puesto *</span><select class="i" id="wp">${NOM.puestos.map(p=>`<option>${esc(p.puesto)}</option>`).join('')}</select></div>
    <div><span class="lbl">Sueldo semanal $</span><input class="i mono" id="wsu" inputmode="decimal" placeholder="0"></div></div>
-   <details style="margin-top:8px"><summary class="ri-sub" style="font-weight:700;color:var(--acc)">NSS, estatus y fecha de ingreso (opcional)</summary>
-   <div class="grid2"><div><span class="lbl">NSS</span><input class="i mono" id="ws" inputmode="numeric" maxlength="11" placeholder="11 dígitos"></div><div><span class="lbl">Ingreso</span><input class="i" type="date" id="wf" value="${isoD(mxNow())}"></div></div>
-   <span class="lbl">Estatus</span><select class="i" id="we"><option>Activo</option><option>Sin alta IMSS</option></select></details>
+   <details style="margin-top:8px"><summary class="ri-sub" style="font-weight:700;color:var(--acc)">Datos que tengas (opcional; RH completa lo demás)</summary>
+   <div class="grid2"><div><span class="lbl">CURP</span><input class="i mono" id="wcu" maxlength="18" style="text-transform:uppercase"></div><div><span class="lbl">NSS</span><input class="i mono" id="ws" inputmode="numeric" maxlength="11" placeholder="11 dígitos"></div></div>
+   <div class="grid2"><div><span class="lbl">RFC</span><input class="i mono" id="wrf" maxlength="13" style="text-transform:uppercase"></div><div><span class="lbl">Código postal</span><input class="i mono" id="wcp" inputmode="numeric" maxlength="5"></div></div>
+   <div class="grid2"><div><span class="lbl">Teléfono</span><input class="i mono" id="wtl" inputmode="tel" maxlength="10"></div><div><span class="lbl">Tel. emergencia</span><input class="i mono" id="wte" inputmode="tel" maxlength="10"></div></div>
+   <span class="lbl">Fecha de ingreso</span><input class="i" type="date" id="wf" value="${isoD(mxNow())}"></details>
+   <label class="row" style="gap:8px;margin-top:10px;font-size:13px;font-weight:600;align-items:center"><input type="checkbox" id="wimss" checked style="width:18px;height:18px"> Pedir a RH su alta en el IMSS</label>
    <button class="btn block" id="wok" style="margin-top:10px">Guardar y seleccionar</button></div></div>`;
   box.querySelector('#wn').focus();
-  box.querySelector('#wok').onclick=async()=>{const nombre=box.querySelector('#wn').value.trim().replace(/\s+/g,' ');if(nombre.length<4)return toast('Escribe el nombre completo','err');
+  box.querySelector('#wok').onclick=async()=>{const nombre=box.querySelector('#wn').value.trim().replace(/\s+/g,' ');if(nombre.length<4||nombre.split(' ').length<2)return toast('Escribe el nombre completo (nombre y apellidos)','err');
     const nss=box.querySelector('#ws').value.replace(/\D/g,'');if(nss&&nss.length!==11)return toast('El NSS debe tener 11 dígitos','err');
+    const g=i=>box.querySelector(i).value.trim(),curp=g('#wcu').toUpperCase(),rfc=g('#wrf').toUpperCase(),cp=g('#wcp').replace(/\D/g,''),tel=g('#wtl').replace(/\D/g,''),te=g('#wte').replace(/\D/g,'');
+    if(curp&&!/^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$/.test(curp))return toast('La CURP debe tener 18 caracteres','err');if(rfc&&!/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(rfc))return toast('El RFC debe tener 12 o 13 caracteres','err');
+    if(cp&&cp.length!==5)return toast('El código postal debe tener 5 dígitos','err');if((tel&&tel.length!==10)||(te&&te.length!==10))return toast('Los teléfonos deben tener 10 dígitos','err');
     const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
     const ex=NOM.trab.find(t=>norm(t.nombre)===norm(nombre)||(nss&&t.nss===nss));if(ex){toast('Ya existía: '+ex.nombre+' (lo seleccioné)','ok');box.innerHTML='';return done(ex)}
-    const {data,error}=await sb.from('nom_trabajador').insert({nombre,puesto:box.querySelector('#wp').value,estatus:box.querySelector('#we').value,nss:nss||null,fecha_ingreso:box.querySelector('#wf').value||null,creado_por:S.me.email}).select().single();
+    const {data,error}=await sb.from('nom_trabajador').insert({nombre,puesto:box.querySelector('#wp').value,estatus:'Activo',imss_estatus:'Sin alta',nss:nss||null,curp:curp||null,rfc:rfc||null,cp:cp||null,telefono:tel||null,tel_emergencia:te||null,sueldo_real:num(box.querySelector('#wsu').value)||null,fecha_ingreso:box.querySelector('#wf').value||null,creado_por:S.me.email}).select().single();
     if(error)return toast(/nss_unico|duplicate/i.test(error.message)?'Ese NSS ya está registrado con otro trabajador':error.message,'err');
+    if(box.querySelector('#wimss').checked)await sb.from('rh_solicitud').insert({trab_uuid:data.trab_uuid,tipo:'alta_imss',fecha_efectiva:box.querySelector('#wf').value||null,solicitante_email:S.me.email,solicitante_nombre:S.me.nombre||S.me.email,detalle:'Alta nueva desde la nómina'});
     data._sueldo=num(box.querySelector('#wsu').value);box.innerHTML='';toast('Alta lista: '+data.nombre,'ok');done(data)};
 }
 async function sendNomina(){

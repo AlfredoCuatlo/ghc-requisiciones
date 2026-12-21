@@ -415,8 +415,8 @@ const S={me:null};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m,k){const t=document.createElement('div');t.className='toast'+(k?' '+k:'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),k==='err'?5000:2800)}
-const MODS=[['requisiciones','📦 Requisiciones'],['compras','🛒 Compras'],['oc','🧾 OCs'],['pagos','💳 Pagos'],['rfp','📑 RFP'],['rfp_aprobar','✅ Aprobar RFP'],['presupuestos','📝 Pedir presupuesto'],['presupuestos_area','📐 Área presup.'],['egresos','📊 Egresos'],['obras','📸 Obras']];
-const ALL=['requisiciones','compras','oc','pagos','rfp','rfp_aprobar','presupuestos','presupuestos_area','egresos','obras','admin'];
+const MODS=[['requisiciones','📦 Requisiciones'],['compras','🛒 Compras'],['oc','🧾 OCs'],['pagos','💳 Pagos'],['rfp','📑 RFP'],['rfp_aprobar','✅ Aprobar RFP'],['presupuestos','📝 Pedir presupuesto'],['presupuestos_area','📐 Área presup.'],['rh','👥 RH'],['egresos','📊 Egresos'],['obras','📸 Obras']];
+const ALL=['requisiciones','compras','oc','pagos','rfp','rfp_aprobar','presupuestos','presupuestos_area','rh','egresos','obras','admin'];
 let DEF={residente:['requisiciones','obras'],compras:['compras','oc','obras'],admin:ALL};let PF=[];
 function ask({title,sub='',input=false,placeholder='',ok='Aceptar',danger=false}){return new Promise(res=>{
   modal(`<div class="modal-title">${esc(title)}</div>${sub?`<div class="modal-sub">${sub}</div>`:''}${input?`<div class="fg"><input id="ask-in" placeholder="${esc(placeholder)}"></div>`:''}
@@ -497,7 +497,7 @@ function draw(){
   $('#ub').querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>setPassword(b.dataset.pw));
   $('#ub').querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{c.checked?PICK.add(c.dataset.pick):PICK.delete(c.dataset.pick);bulkBar()});
   bulkBar()}
-const SHORT={requisiciones:['📦','Requisi&shy;ciones'],compras:['🛒','Compras'],oc:['🧾','OCs'],pagos:['💳','Pagos'],rfp:['📑','RFP'],rfp_aprobar:['✅','Aprobar RFP'],presupuestos:['📝','Pedir presup.'],presupuestos_area:['📐','Área presup.'],egresos:['📊','Egresos'],obras:['📸','Obras']};
+const SHORT={requisiciones:['📦','Requisi&shy;ciones'],compras:['🛒','Compras'],oc:['🧾','OCs'],pagos:['💳','Pagos'],rfp:['📑','RFP'],rfp_aprobar:['✅','Aprobar RFP'],presupuestos:['📝','Pedir presup.'],presupuestos_area:['📐','Área presup.'],rh:['👥','RH'],egresos:['📊','Egresos'],obras:['📸','Obras']};
 const thM=k=>{const x=SHORT[k]||['',k];return`<th class="m mh${k==='egresos'?' egr':''}" title="${esc((MODS.find(m=>m[0]===k)||[,k])[1])}"><i>${x[0]}</i><span>${x[1]}</span></th>`};
 function drawHeads(){
   $('#us-hd').innerHTML='<th class="c-pick"></th><th class="c-who">Persona · perfil</th><th class="m mh"><i>✔</i><span>Activo</span></th>'+MODS.map(([k])=>thM(k)).join('')+'<th class="c-pw"></th>';

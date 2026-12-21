@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Recursos humanos · GHC</title>
+<link rel="icon" type="image/png" href="ghc-icon.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1B4F72">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<script>try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-compras-auth')||localStorage.getItem('ghc-req-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}
+if(window.top===window)location.replace('index.html#rh');else document.documentElement.classList.add('emb');</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#F5F4F0;--surface:#FFF;--s2:#F0EFE9;--s3:#E5E3DB;--bdr:#D8D5CC;--bdr2:#B8B5AB;--txt:#18170E;--mut:#6A6760;--mut2:#A3A09A;
+--acc:#1B4F72;--acc-lt:#EAF2F8;--acc-dk:#163F5C;--grn:#1A5C38;--grn-lt:#E8F5EE;--amber:#7A4F00;--amber-bg:#FEF3DC;--red:#991B1B;--red-bg:#FEE2E2;--vio:#3B2FA0;--vio-bg:#EDE9FE;
+--sans:'Sora',sans-serif;--mono:'Fira Code',monospace;--r:8px;--rl:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--sans);font-size:13px;background:var(--bg);color:var(--txt)}
+button{font-family:var(--sans)}
+.hidden{display:none!important}.mono{font-family:var(--mono)}.mut{color:var(--mut)}
+.shell{display:flex;height:100vh;overflow:hidden}
+.L{width:360px;min-width:300px;background:var(--surface);border-right:1px solid var(--bdr);display:flex;flex-direction:column;height:100vh;flex-shrink:0}
+.R{flex:1;overflow-y:auto;min-width:0}
+.lhd{padding:13px 13px 10px;border-bottom:1px solid var(--bdr)}
+.lhd-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lhd h1{font-size:15px;font-weight:700}.lhd p{font-size:10.5px;color:var(--mut);font-family:var(--mono);margin-top:1px}
+.seg{display:flex;background:var(--s2);border-radius:9px;padding:3px;gap:3px;margin-top:10px}
+.seg button{flex:1;border:0;background:transparent;padding:6px;border-radius:7px;font-size:11.5px;font-weight:700;color:var(--mut);cursor:pointer}
+.seg button.on{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.btn{border:1.5px solid var(--bdr);background:#fff;color:var(--txt);padding:7px 12px;border-radius:var(--r);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;transition:.12s}
+.btn:hover{border-color:var(--acc);color:var(--acc)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.p{background:var(--acc);color:#fff;border-color:var(--acc)}.btn.p:hover{background:var(--acc-dk);color:#fff}
+.btn.g{background:var(--grn);color:#fff;border-color:var(--grn)}.btn.r{color:var(--red);border-color:#E7B4B4}.btn.s{padding:5px 9px;font-size:11px}
+.btn.v{background:var(--vio);color:#fff;border-color:var(--vio)}
+.lsrch{padding:8px 12px;border-bottom:1px solid var(--bdr);display:flex;flex-direction:column;gap:7px}
+.inp,.sel,textarea.inp{width:100%;border:1.5px solid var(--bdr);background:#fff;border-radius:var(--r);padding:8px 10px;font:inherit;font-size:13px;color:var(--txt);outline:none}
+.inp:focus,.sel:focus{border-color:var(--acc)}
+.fdd{appearance:none;-webkit-appearance:none;font:600 12.5px var(--sans);color:var(--txt);padding:7px 28px 7px 10px;border:1.5px solid var(--bdr);border-radius:8px;cursor:pointer;outline:none;width:100%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236A6760' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center}
+.fdd.act{border-color:var(--acc);background-color:var(--acc-lt);color:var(--acc)}
+.rlist{flex:1;overflow-y:auto;min-height:0}
+.it{padding:10px 13px;border-bottom:1px solid var(--bdr);cursor:pointer;position:relative}
+.it:hover{background:var(--s2)}.it.sel{background:var(--acc-lt);box-shadow:inset 3px 0 0 var(--acc)}
+.it.urg:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red)}
+.it-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.it-f{font-family:var(--mono);font-size:10.5px;color:var(--acc);font-weight:600}
+.it-t{font-size:13px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it-s{font-size:11px;color:var(--mut);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bdg{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;display:inline-block}
+.e-Nueva{background:var(--vio-bg);color:var(--vio)}.e-En-elaboración{background:var(--acc-lt);color:var(--acc)}
+.e-Esperando-información{background:var(--amber-bg);color:var(--amber)}.e-Entregada,.e-Enviada-al-cliente{background:#E6F0EC;color:#2F5D4A}
+.e-Ganado{background:var(--grn);color:#fff}.e-Perdido,.e-Cancelada,.e-No-se-cotiza{background:var(--red-bg);color:var(--red)}.e-Sin-respuesta,.e-Duplicada{background:var(--s3);color:#4A4842}
+.sem{display:inline-block;width:8px;height:8px;border-radius:50%}.sem.v{background:#2E8B57}.sem.a{background:#D9A400}.sem.r{background:#C62828}
+.nose{background:var(--amber-bg);color:var(--amber);font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px}
+.lempty{padding:30px 14px;text-align:center;color:var(--mut);font-size:12.5px}
+.wrap{max-width:980px;margin:0 auto;padding:18px 20px 60px;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden}
+.ch{padding:11px 16px;border-bottom:1px solid var(--bdr);background:var(--s2);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ch h3{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
+.cb{padding:14px 16px}
+.hd-f{font-family:var(--mono);font-size:12px;color:var(--acc);font-weight:700}
+.hd-t{font-size:18px;font-weight:700;margin-top:3px;line-height:1.25}
+.hd-s{font-size:12px;color:var(--mut);margin-top:4px;line-height:1.5}
+.acts{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--bdr)}
+.tl{display:flex;padding:14px 16px 16px;gap:0;overflow-x:auto}
+.st{flex:1;min-width:92px;text-align:center;position:relative;font-size:10.5px;color:var(--mut2)}
+.st:before{content:"";position:absolute;top:9px;left:-50%;right:50%;height:3px;background:var(--s3)}.st:first-child:before{display:none}
+.st i{display:block;width:20px;height:20px;border-radius:50%;background:var(--s3);margin:0 auto 6px;position:relative;z-index:1;font-style:normal;font-size:11px;line-height:20px;color:#fff}
+.st.ok{color:var(--txt)}.st.ok i{background:var(--grn)}.st.ok:before{background:var(--grn)}
+.st.cur{color:var(--acc);font-weight:700}.st.cur i{background:var(--acc);box-shadow:0 0 0 4px var(--acc-lt)}.st.cur:before{background:var(--grn)}
+.st.wait i{background:#D9A400}.st b{display:block;font-weight:600}.st small{display:block;font-family:var(--mono);font-size:9.5px;margin-top:2px}
+.desc{white-space:pre-wrap;line-height:1.6;font-size:13.5px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.kv>div{padding:9px 16px;border-right:1px solid var(--s3);border-bottom:1px solid var(--s3)}
+.kv>div:nth-child(3n){border-right:0}
+.kl{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}.kvv{font-size:12.5px;margin-top:2px;word-break:break-word}
+.qa{display:flex;justify-content:space-between;gap:12px;padding:9px 16px;border-bottom:1px solid var(--s3);align-items:flex-start}
+.qa:last-child{border-bottom:0}.qa.ns{background:#FFFBEA}
+.qa .q{font-size:12.5px}.qa .q small{display:block;color:var(--mut);margin-top:2px}.qa .a{font-weight:700;white-space:nowrap;font-size:12.5px}
+.qcat{font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;padding:10px 16px 4px}
+.files{display:flex;flex-wrap:wrap;gap:8px}
+.fi{display:flex;align-items:center;gap:8px;border:1px solid var(--bdr);border-radius:9px;padding:6px 10px 6px 6px;text-decoration:none;color:var(--txt);max-width:100%;background:#fff;font-size:12px}
+.fi:hover{border-color:var(--acc)}.fi .th{width:40px;height:40px;border-radius:6px;background:var(--s2) center/cover no-repeat;display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.fi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}.fi small{display:block;color:var(--mut);font-size:10px}
+.msgs{display:flex;flex-direction:column;gap:8px;padding:12px 16px;max-height:420px;overflow-y:auto}
+.mg{max-width:85%;background:var(--s2);border-radius:12px;padding:8px 11px;font-size:12.5px;line-height:1.5;align-self:flex-start;white-space:pre-wrap}
+.mg.me{align-self:flex-end;background:var(--acc-lt)}.mg.pi{border:1.5px solid #E8C770;background:#FFFBEA}
+.mg small{display:block;color:var(--mut);font-size:10px;margin-bottom:2px}
+.mbox{display:flex;gap:6px;padding:10px 16px;border-top:1px solid var(--bdr)}
+.ev{padding:7px 16px;border-bottom:1px dashed var(--s3);font-size:12px;display:flex;gap:10px}.ev:last-child{border:0}
+.ev .d{font-family:var(--mono);color:var(--mut);font-size:10.5px;white-space:nowrap;min-width:92px}
+.ftbl{width:100%;border-collapse:collapse;font-size:12px}.ftbl th{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);text-align:left;padding:7px 10px;border-bottom:1px solid var(--bdr);background:var(--s2)}
+.ftbl td{padding:7px 10px;border-bottom:1px solid var(--s3);vertical-align:top}.ftbl td.r,.ftbl th.r{text-align:right;font-family:var(--mono)}
+.tw{overflow-x:auto}
+/* formulario */
+.fg{display:flex;flex-direction:column;gap:5px}.fg>label{font-size:11px;font-weight:700;color:var(--mut)}.fg>label b{color:var(--red)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+textarea.big{min-height:220px;resize:vertical;line-height:1.55}
+.hint{font-size:11px;color:var(--mut);line-height:1.5}
+.qrow{padding:11px 16px;border-bottom:1px solid var(--s3)}.qrow:last-child{border-bottom:0}
+.qrow .qt{font-size:13px;font-weight:600}.qrow .qt small{display:block;font-weight:400;color:var(--mut);font-size:11px;margin-top:1px}
+.qrow.miss .qt{color:var(--red)}
+.opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.opt{border:1.5px solid var(--bdr);background:#fff;border-radius:22px;padding:8px 16px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--txt)}
+.opt.on{background:var(--acc);border-color:var(--acc);color:#fff}.opt.on.ns{background:#D9A400;border-color:#D9A400}
+.qc{margin-top:7px}.qc a{font-size:11px;color:var(--acc);cursor:pointer;font-weight:600}
+.tog{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;font-weight:600;user-select:none}
+.tog input{width:18px;height:18px;accent-color:var(--red)}
+.banner{background:var(--acc-lt);border:1px solid #BCD6EA;border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:12.5px}
+.banner.w{background:var(--amber-bg);border-color:#EED79B}
+.dz{border:2px dashed var(--bdr2);border-radius:10px;padding:14px;text-align:center;color:var(--mut);font-size:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.chipx{display:inline-flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--bdr);border-radius:20px;padding:4px 6px 4px 10px;font-size:11.5px;max-width:100%}
+.chipx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}.chipx button{border:0;background:var(--s3);border-radius:50%;width:18px;height:18px;cursor:pointer;font-size:11px;line-height:18px}
+.sticky-sub{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:14px 0 calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:flex-end}
+/* tablero */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi{background:#fff;border:1px solid var(--bdr);border-radius:12px;padding:12px 14px}.kpi b{display:block;font-size:22px;font-family:var(--mono)}.kpi span{font-size:11px;color:var(--mut)}
+.bar{display:flex;align-items:center;gap:8px;padding:6px 16px;font-size:12px}.bar .lb{width:170px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .tr{flex:1;height:14px;background:var(--s2);border-radius:7px;overflow:hidden;display:flex}
+.bar .tr i{display:block;height:100%}.bar .n{width:44px;text-align:right;font-family:var(--mono)}
+.cal{display:flex;flex-direction:column}.cal .dy{padding:8px 16px;border-bottom:1px solid var(--s3)}.cal .dy h4{font-size:11px;color:var(--mut);margin-bottom:4px;text-transform:capitalize}
+.cal .ci{font-size:12px;padding:3px 0;cursor:pointer}.cal .ci:hover{color:var(--acc)}
+/* modal */
+.mov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:600;padding:16px}
+.mbx{background:#fff;border-radius:14px;width:520px;max-width:100%;max-height:92vh;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+.mbx h2{font-size:16px}.mbx .sub{font-size:12px;color:var(--mut);margin-top:-6px}
+.mft{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#18170E;color:#fff;padding:10px 16px;border-radius:10px;font-size:12.5px;z-index:900;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.err{background:var(--red)}.toast.ok{background:var(--grn)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--bdr2);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80vh;color:var(--mut);gap:8px;text-align:center;padding:30px}
+.empty h2{font-size:16px;color:var(--txt)}
+.pill{font-size:10.5px;background:var(--s2);border-radius:10px;padding:2px 8px;color:var(--mut);font-weight:600}
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sizes .opt{border-radius:10px;padding:10px;text-align:center}.sizes .opt small{display:block;font-weight:400;font-size:10.5px;margin-top:2px;opacity:.8}
+.mic{font-size:11px;color:var(--mut)}
+@media (max-width:900px){.kv{grid-template-columns:1fr 1fr}.kv>div:nth-child(3n){border-right:1px solid var(--s3)}.kv>div:nth-child(2n){border-right:0}.kpis{grid-template-columns:1fr 1fr}}
+</style>
+<style id="ios-fix">html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
+@media (max-width:820px){input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{font-size:16px!important}}
+@supports (-webkit-touch-callout:none){button,.opt{touch-action:manipulation}}</style>
+<style id="mob-v56">
+.mback{display:none}
+@media (max-width:760px){
+  html,body{height:100%;overflow:hidden}
+  .shell{display:block!important;height:100dvh!important}
+  .L{width:100%!important;min-width:0!important;height:100dvh!important;border-right:0!important}
+  .R{position:fixed!important;inset:0;z-index:60;background:var(--bg);transform:translateX(104%);transition:transform .24s ease;overflow-y:auto!important;-webkit-overflow-scrolling:touch;padding-top:46px}
+  body.mr .R{transform:none}
+  .mback{position:fixed;top:8px;left:8px;z-index:62;align-items:center;gap:6px;background:#fff;border:1px solid var(--bdr);border-radius:20px;padding:8px 14px 8px 10px;font:700 13px var(--sans);color:var(--acc);box-shadow:0 4px 14px rgba(0,0,0,.1);cursor:pointer}
+  body.mr .mback{display:flex}
+  .wrap{padding:8px 10px 60px;gap:10px}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .kv{grid-template-columns:1fr 1fr}
+  .hd-t{font-size:16px}
+  .mov{align-items:flex-end;padding:0}
+  .mbx{width:100%;border-radius:18px 18px 0 0;max-height:92dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .opt{padding:10px 16px}
+  .bar .lb{width:110px}
+  .acts .btn{flex:1 1 auto;justify-content:center}
+}
+</style>
+
+<style>
+.seg{flex-wrap:wrap}.seg button{flex:1 1 30%;position:relative}
+.seg button b{position:absolute;top:-4px;right:2px;background:#C62828;color:#fff;border-radius:10px;font-size:9px;padding:1px 5px;font-family:var(--mono)}
+.chip-i{font-size:10px;font-weight:700;padding:2px 7px;border-radius:12px;white-space:nowrap}
+.im-Activo{background:var(--grn-lt);color:var(--grn)}.im-Incapacidad{background:var(--vio-bg);color:var(--vio)}.im-Inactivo{background:var(--s3);color:#4A4842}
+.im-Sin-alta{background:var(--red-bg);color:var(--red)}.im-Por-confirmar{background:var(--amber-bg);color:var(--amber)}
+.pct{font-family:var(--mono);font-size:10.5px;color:var(--mut)}.pct.ok{color:var(--grn)}.pct.bad{color:var(--red)}
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 12px}
+.fgrid .fg input.miss,.fgrid .fg select.miss{border-color:#E8C770;background:#FFFBEA}
+.sec-t{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:4px 0 -2px}
+.doc{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--s3);font-size:12.5px}.doc:last-child{border:0}
+.doc .ti{font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:var(--acc-lt);color:var(--acc);white-space:nowrap}
+.al{padding:9px 16px;border-bottom:1px solid var(--s3);display:flex;gap:10px;align-items:center;font-size:12.5px}.al.done{opacity:.5}
+.al .n{flex:1;min-width:0}.al .n b{display:block}.al .n small{color:var(--mut)}
+.vac{display:grid;grid-template-columns:repeat(4,1fr);gap:0}.vac>div{padding:12px 16px;border-right:1px solid var(--s3)}.vac>div:last-child{border:0}
+.vac b{display:block;font-size:20px;font-family:var(--mono)}.vac span{font-size:10.5px;color:var(--mut)}
+.machote{background:#fff;border:1px solid var(--bdr);padding:28px 34px;font-family:Georgia,serif;font-size:12px;line-height:1.55;max-width:720px;margin:0 auto}
+.machote h2{font-size:15px}.machote h3{font-size:12.5px;margin:14px 0 6px}
+@media (max-width:900px){.fgrid{grid-template-columns:1fr 1fr}.vac{grid-template-columns:1fr 1fr}.vac>div:nth-child(2){border-right:0}}
+@media (max-width:760px){.fgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <div class="L">
+    <div class="lhd">
+      <div class="lhd-top"><div><h1>👥 Recursos humanos</h1><p id="me-line">Cargando…</p></div><button class="btn p" id="b-new">＋ Alta</button></div>
+      <div class="seg" id="seg"><button data-v="obra" class="on">Obra</button><button data-v="admin">Administrativos</button><button data-v="tram">Trámites</button><button data-v="alert">Alertas</button><button data-v="docs">SUA y contrato</button></div>
+    </div>
+    <div class="lsrch"><input class="inp" id="q" placeholder="Buscar nombre, NSS, CURP, obra…"><select class="fdd" id="fv"></select></div>
+    <div class="rlist" id="list"><div class="lempty"><span class="spin"></span></div></div>
+  </div>
+  <div class="R" id="R"><div class="empty"><h2>Recursos humanos</h2><p>Elige un trabajador o un trámite.</p></div></div>
+</div>
+<script>
+const SB_URL='https://fssbqencxpmmjmxgnmpe.supabase.co';const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzc2JxZW5jeHBtbWpteGdubXBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ2NzM5NzUsImV4cCI6MjA3MDI0OTk3NX0.fsWpdmHPaKYn8P767fo5rqPHkBsQbDjplXs2xbGg9MY';
+const sb=supabase.createClient(SB_URL,SB_KEY,{db:{schema:'ops'},auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-auth'}});
+;(function(){if(window.top===window)return;try{const H=parent.GHCRT;if(!H)return;sb.channel=n=>H.channel(n,window);sb.removeChannel=c=>{H.remove(c);return Promise.resolve('ok')};sb.removeAllChannels=()=>{H.dropWin(window);return Promise.resolve([])};addEventListener('pagehide',()=>H.dropWin(window))}catch(e){}})();
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtD=d=>d?new Date(String(d).length===10?d+'T12:00:00':d).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}):'—';
+const fmtDT=d=>d?new Date(d).toLocaleString('es-MX',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+const fmtM=n=>n==null||n===''?'—':'$'+Number(n).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const deb=(f,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}};
+function toast(m,k){const t=document.createElement('div');t.className='toast'+(k?' '+k:'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),k==='err'?5500:2800)}
+function ask({title,sub='',html='',ok='Aceptar',danger=false,onOpen}){return new Promise(res=>{const m=document.createElement('div');m.className='mov';
+  m.innerHTML=`<div class="mbx"><h2>${esc(title)}</h2>${sub?`<div class="sub">${sub}</div>`:''}${html}<div class="mft"><button class="btn" data-x>Cancelar</button><button class="btn ${danger?'r':'p'}" data-ok>${esc(ok)}</button></div></div>`;
+  document.body.appendChild(m);const close=v=>{m.remove();res(v)};m.onclick=e=>{if(e.target===m)close(null)};m.querySelector('[data-x]').onclick=()=>close(null);
+  m.querySelector('[data-ok]').onclick=async()=>{const b=m.querySelector('[data-ok]');b.disabled=true;const r=onOpen&&onOpen.collect?await onOpen.collect(m):true;b.disabled=false;if(r===false)return;close(r)};if(onOpen&&onOpen.init)onOpen.init(m)})}
+const IMSS=['Por confirmar','Sin alta','Activo','Inactivo','Incapacidad'];
+const imChip=s=>`<span class="chip-i im-${String(s).replace(/ /g,'-')}">IMSS ${esc(s)}</span>`;
+const TIPO_SOL={alta_imss:'Alta IMSS',baja_imss:'Baja IMSS',dc3:'Capacitación DC-3',incapacidad:'Incapacidad',cambio_datos:'Cambio de datos',otro:'Otro'};
+const TIPOS_DOC=['Contrato firmado','DC3','Acuse alta IMSS','Acuse baja IMSS','Incapacidad','INE','Comprobante domicilio','Otro'];
+const CAMPOS=[['nombre','Nombre completo'],['curp','CURP'],['nss','NSS'],['rfc','RFC'],['cp','Código postal'],['telefono','Teléfono'],['tel_emergencia','Teléfono de emergencia']];
+let ME=null,VIEW='obra',T=[],A=[],SOL=[],AL=[],CUR=null,FV={obra:'activos',admin:'activos',tram:'abiertos',alert:'ultima',docs:'sua'},PUESTOS=[],PROJ={};
+const okCurp=v=>/^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$/.test(v),okRfc=v=>/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(v),okNss=v=>/^\d{11}$/.test(v),okCp=v=>/^\d{5}$/.test(v),okTel=v=>/^\d{10}$/.test(v);
+const VALID={curp:[okCurp,'CURP de 18 caracteres'],rfc:[okRfc,'RFC de 12 o 13 caracteres'],nss:[okNss,'NSS de 11 dígitos'],cp:[okCp,'Código postal de 5 dígitos'],telefono:[okTel,'Teléfono de 10 dígitos'],tel_emergencia:[okTel,'Teléfono de 10 dígitos']};
+async function signed(path){const {data,error}=await sb.storage.from('rh').createSignedUrl(path,3600);if(error){toast(error.message,'err');return null}return data.signedUrl}
+async function openDoc(path){const u=await signed(path);if(u)window.open(u,'_blank')}
+async function upDoc(file,folder){if(file.size>40*1048576)throw new Error('El archivo pesa más de 40 MB');const path=`${folder}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g,'_')}`;
+  const {error}=await sb.storage.from('rh').upload(path,file,{contentType:file.type||'application/octet-stream'});if(error)throw error;return{path,nombre:file.name,mime:file.type,bytes:file.size}}
+const loadJS=src=>new Promise((r,j)=>{if(document.querySelector(`script[src="${src}"]`))return r();const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=j;document.head.appendChild(s)});
+
+// ===== Arranque =====
+(async()=>{
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){$('#R').innerHTML='<div class="empty"><h2>Inicia sesión en la app GHC</h2></div>';return}
+  const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,activo,modulos').ilike('email',session.user.email).maybeSingle();
+  if(!u||u.activo===false||!(u.rol==='admin'||(u.modulos||[]).includes('rh'))){$('#shell').innerHTML='<div class="empty" style="width:100%"><h2>Sin acceso a Recursos humanos</h2><p>Solo administradores y personal autorizado.</p></div>';return}
+  ME=u;$('#me-line').textContent=u.nombre||u.email;
+  const [p,pr]=await Promise.all([sb.from('nom_puesto').select('puesto').order('orden'),sb.from('project').select('project_uuid,project_id,project_name')]);
+  PUESTOS=(p.data||[]).map(x=>x.puesto);(pr.data||[]).forEach(x=>PROJ[x.project_uuid]=x);
+  await Promise.all([loadT(),loadSol(),loadAl()]);
+  $('#q').oninput=deb(drawList,150);$('#fv').onchange=e=>{FV[VIEW]=e.target.value;drawList()};
+  $$('#seg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+  $('#b-new').onclick=()=>VIEW==='admin'?editAdmin(null):altaObra();
+  setView('obra');
+  sb.channel('rh-sol').on('postgres_changes',{event:'*',schema:'ops',table:'rh_solicitud'},deb(async p=>{if(p.eventType==='INSERT')toast('📋 Nuevo trámite: '+(TIPO_SOL[p.new.tipo]||p.new.tipo)+' · '+(p.new.solicitante_nombre||''),'ok');await loadSol();badges();if(VIEW==='tram')drawList()},600)).subscribe();
+})();
+async function loadT(){const {data,error}=await sb.from('v_rh_trabajador').select('*').order('nombre').limit(5000);if(error)toast(error.message,'err');T=data||[]}
+async function loadA(){const {data}=await sb.from('rh_admin').select('*,vac:rh_vacacion(dias,fecha_ini)').order('nombre');A=data||[]}
+async function loadSol(){const {data}=await sb.from('rh_solicitud').select('*,t:trab_uuid(nombre,nss,imss_estatus)').order('created_at',{ascending:false}).limit(1000);SOL=data||[]}
+async function loadAl(){const {data}=await sb.from('rh_alerta').select('*,t:trab_uuid(nombre,nss,imss_estatus,puesto)').order('semana_inicio',{ascending:false}).limit(3000);AL=data||[]}
+function badges(){const sB=$('[data-v="tram"]'),aB=$('[data-v="alert"]');const ns=SOL.filter(s=>s.estado==='Pendiente').length;const ls=AL.length?AL[0].semana_inicio:null;const na=AL.filter(a=>a.semana_inicio===ls&&!a.atendida).length;
+  sB.innerHTML='Trámites'+(ns?`<b>${ns}</b>`:'');aB.innerHTML='Alertas'+(na?`<b>${na}</b>`:'');try{parent.postMessage({ghcBadge:'rh',n:ns},'*')}catch(e){}}
+async function setView(v){VIEW=v;CUR=null;$$('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('#b-new').style.display=['obra','admin'].includes(v)?'':'none';$('#b-new').textContent=v==='admin'?'＋ Administrativo':'＋ Alta';
+  $('#q').style.display=v==='docs'?'none':'';
+  if(v==='admin'&&!A.length)await loadA();badges();drawList();
+  if(v==='docs')openDocs(FV.docs);else if(v==='alert')drawAlertas();else emptyR()}
+function emptyR(){document.body.classList.remove('mr');$('#R').innerHTML=`<div class="empty"><h2>${{obra:'Trabajadores de obra',admin:'Administrativos',tram:'Trámites de residentes'}[VIEW]||'Recursos humanos'}</h2><p>Elige un registro de la lista.</p></div>`}
+
+// ===== Lista =====
+function views(){
+  const lab=t=>t.dias_4sem>0;
+  if(VIEW==='obra')return[['activos','Activos',t=>t.estatus!=='Baja'],['laborando','Laborando (últimas 4 semanas)',lab],['incompletos','Datos incompletos',t=>t.estatus!=='Baja'&&t.campos_llenos<7],
+    ['sinimss','Laborando sin IMSS activo',t=>lab(t)&&!['Activo','Incapacidad'].includes(t.imss_estatus)],['porconf','IMSS por confirmar',t=>t.imss_estatus==='Por confirmar'&&t.estatus!=='Baja'],['imss','IMSS activo',t=>t.imss_estatus==='Activo'],
+    ['incap','En incapacidad',t=>t.imss_estatus==='Incapacidad'],['sincontrato','Laborando sin contrato firmado',t=>lab(t)&&!t.contrato_url],['tram','Con trámite abierto',t=>t.sol_abiertas>0],['baja','Baja',t=>t.estatus==='Baja'],['todos','Todos',()=>true]];
+  if(VIEW==='admin')return[['activos','Activos',a=>a.activo],['baja','Baja',a=>!a.activo],['todos','Todos',()=>true]];
+  if(VIEW==='tram')return[['abiertos','Pendientes y en proceso',s=>['Pendiente','En proceso'].includes(s.estado)],['alta_imss','Altas IMSS abiertas',s=>s.tipo==='alta_imss'&&s.estado!=='Hecha'&&s.estado!=='Rechazada'],['baja_imss','Bajas IMSS abiertas',s=>s.tipo==='baja_imss'&&!['Hecha','Rechazada'].includes(s.estado)],['dc3','DC-3 abiertas',s=>s.tipo==='dc3'&&!['Hecha','Rechazada'].includes(s.estado)],['hechas','Hechas',s=>s.estado==='Hecha'],['rech','Rechazadas',s=>s.estado==='Rechazada'],['todas','Todas',()=>true]];
+  if(VIEW==='alert'){const ws=[...new Set(AL.map(a=>a.semana_inicio))];return ws.length?ws.map((w,i)=>[i?w:'ultima','Semana del '+fmtD(w),a=>a.semana_inicio===w]):[['ultima','Sin alertas',()=>false]]}
+  return[['sua','SUA (cargar y descargar)',()=>true],['contrato','Machote del contrato',()=>true]];
+}
+function drawList(){const V=views();if(!V.find(v=>v[0]===FV[VIEW]))FV[VIEW]=V[0][0];
+  const src={obra:T,admin:A,tram:SOL,alert:AL,docs:[]}[VIEW],q=$('#q').value.trim().toLowerCase();
+  $('#fv').innerHTML=V.map(([k,l,f])=>`<option value="${k}" ${k===FV[VIEW]?'selected':''}>${l}${VIEW==='docs'?'':' ('+src.filter(f).length+')'}</option>`).join('');
+  const f=V.find(v=>v[0]===FV[VIEW])[2];let L=src.filter(f);
+  if(q)L=L.filter(x=>JSON.stringify([x.nombre,x.nss,x.curp,x.rfc,x.ult_obra,x.puesto,x.area,x.t?.nombre,x.solicitante_nombre,x.curso]).toLowerCase().includes(q));
+  const box=$('#list');
+  if(VIEW==='obra')box.innerHTML=L.slice(0,800).map(t=>`<div class="it ${CUR===t.trab_uuid?'sel':''}" data-id="${t.trab_uuid}"><div class="it-top"><span class="it-t" style="margin:0">${esc(t.nombre)}</span>${imChip(t.imss_estatus)}</div>
+    <div class="it-s"><span>${esc(t.puesto||'—')}</span>${t.ult_obra?`<span>· ${esc(t.ult_obra)}</span>`:''}${t.dias_4sem?`<span>· ${t.dias_4sem} días en 4 sem.</span>`:''}</div>
+    <div class="it-s"><span class="pct ${t.campos_llenos>=7?'ok':t.campos_llenos<=2?'bad':''}">Perfil ${t.campos_llenos}/7</span>${t.contrato_url?'<span>· ✓ contrato</span>':''}${t.sol_abiertas?`<span style="color:var(--vio);font-weight:700">· ${t.sol_abiertas} trámite(s)</span>`:''}${t.estatus==='Baja'?'<span class="bdg e-Cancelada">Baja</span>':''}</div></div>`).join('')||'<div class="lempty">Sin trabajadores en esta vista.</div>';
+  if(VIEW==='admin')box.innerHTML=L.map(a=>{const v=vacInfo(a);return`<div class="it ${CUR===a.admin_uuid?'sel':''}" data-id="${a.admin_uuid}"><div class="it-top"><span class="it-t" style="margin:0">${esc(a.nombre)}</span><span class="pill">${v.antig}</span></div>
+    <div class="it-s"><span>${esc(a.puesto||'—')}${a.area?' · '+esc(a.area):''}</span></div><div class="it-s"><span>Vacaciones: <b>${v.saldo}</b> de ${v.corresponden} días disponibles</span></div></div>`}).join('')||'<div class="lempty">Aún no hay administrativos. Toca "＋ Administrativo".</div>';
+  if(VIEW==='tram')box.innerHTML=L.map(s=>`<div class="it ${CUR===s.sol_uuid?'sel':''}" data-id="${s.sol_uuid}"><div class="it-top"><span class="it-f">${esc(TIPO_SOL[s.tipo])}</span><span class="bdg ${s.estado==='Hecha'?'e-Ganado':s.estado==='Rechazada'?'e-Cancelada':s.estado==='En proceso'?'e-En-elaboración':'e-Nueva'}">${esc(s.estado)}</span></div>
+    <div class="it-t">${esc(s.t?.nombre||'')}</div><div class="it-s"><span>Pidió ${esc(s.solicitante_nombre||'')} · ${fmtDT(s.created_at)}</span>${s.curso?`<span>· ${esc(s.curso)}</span>`:''}</div></div>`).join('')||'<div class="lempty">Sin trámites en esta vista.</div>';
+  if(VIEW==='alert'){const a=L.filter(x=>x.tipo==='laborando_sin_imss'),b=L.filter(x=>x.tipo==='imss_sin_laborar');
+    box.innerHTML=`<div class="it" data-al="laborando_sin_imss"><div class="it-t">⚠ Laborando sin IMSS activo</div><div class="it-s">${a.filter(x=>!x.atendida).length} pendientes de ${a.length}</div></div><div class="it" data-al="imss_sin_laborar"><div class="it-t">💤 En IMSS sin laborar</div><div class="it-s">${b.filter(x=>!x.atendida).length} pendientes de ${b.length}</div></div>
+     <div class="lempty" style="text-align:left;font-size:11.5px">Se generan solas cada lunes a las 8:05 a.m. con las nóminas de la semana anterior.</div>`;
+    $$('#list [data-al]').forEach(e=>e.onclick=()=>drawAlertas(e.dataset.al));return}
+  if(VIEW==='docs'){box.innerHTML=`<div class="it ${FV.docs==='sua'?'sel':''}" data-d="sua"><div class="it-t">📄 SUA</div><div class="it-s">Cargar el SUA para actualizar el IMSS y publicarlo para los residentes</div></div><div class="it ${FV.docs==='contrato'?'sel':''}" data-d="contrato"><div class="it-t">📝 Machote del contrato</div><div class="it-s">Texto del contrato que se llena con los datos del trabajador</div></div>`;
+    $$('#list [data-d]').forEach(e=>e.onclick=()=>{FV.docs=e.dataset.d;drawList();openDocs(e.dataset.d)});return}
+  $$('#list .it[data-id]').forEach(e=>e.onclick=()=>({obra:openTrab,admin:openAdmin,tram:openSol}[VIEW])(e.dataset.id));
+}
+
+// ===== Trabajador de obra =====
+async function openTrab(id){CUR=id;drawList();document.body.classList.add('mr');const R=$('#R');R.scrollTop=0;R.innerHTML='<div class="empty"><span class="spin"></span></div>';
+  const t=T.find(x=>x.trab_uuid===id);if(!t)return;
+  const [d,s,ev,ln]=await Promise.all([sb.from('rh_documento').select('*').eq('trab_uuid',id).order('created_at',{ascending:false}),sb.from('rh_solicitud').select('*').eq('trab_uuid',id).order('created_at',{ascending:false}),
+    sb.from('nom_trabajador_evento').select('*').eq('trab_uuid',id).order('created_at',{ascending:false}).limit(30),
+    sb.from('nom_linea').select('sueldo_semanal,importe,dias,bloque:bloque_uuid(project_uuid,sol:sol_uuid(semana_inicio,residente_nombre))').eq('trab_uuid',id).order('created_at',{ascending:false}).limit(12)]);
+  if(CUR!==id)return;
+  const D=d.data||[],S=s.data||[],L=(ln.data||[]).sort((a,b)=>String(b.bloque?.sol?.semana_inicio).localeCompare(String(a.bloque?.sol?.semana_inicio)));
+  const ult=L[0];const falta=CAMPOS.filter(([k])=>!t[k]).map(c=>c[1]);
+  const inp=(k,l,ph='',type='text',extra='')=>`<div class="fg"><label>${l}</label><input class="inp ${CAMPOS.some(c=>c[0]===k)&&!t[k]?'miss':''}" data-f="${k}" type="${type}" value="${esc(t[k]??'')}" placeholder="${ph}" ${extra}></div>`;
+  R.innerHTML=`<div class="wrap">
+   <div class="card"><div class="cb"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span class="hd-f">Trabajador de obra · Perfil ${t.campos_llenos}/7</span><span style="display:flex;gap:6px">${imChip(t.imss_estatus)}${t.estatus==='Baja'?'<span class="bdg e-Cancelada">Baja</span>':'<span class="bdg e-Ganado">Activo</span>'}</span></div>
+     <div class="hd-t">${esc(t.nombre)}</div>
+     <div class="hd-s">${esc(t.puesto||'Sin puesto')}${t.fecha_ingreso?' · ingresó '+fmtD(t.fecha_ingreso):''}${t.ult_obra?` · última obra <b>${esc(t.ult_obra)}</b> ${esc(t.ult_obra_nombre||'')} (semana del ${fmtD(t.ult_semana)}, residente ${esc(t.ult_residente||'')})`:' · sin nóminas en las últimas 10 semanas'}</div>
+     ${falta.length?`<div class="banner w" style="margin-top:10px"><span>Falta: <b>${falta.join(', ')}</b></span></div>`:''}</div>
+     <div class="acts"><button class="btn p" id="t-save">Guardar cambios</button><button class="btn" id="t-pdf">📄 Generar contrato PDF</button><label class="btn"><input type="file" id="t-up" hidden>📎 Subir documento</label>${t.estatus==='Baja'?'<button class="btn" id="t-react">Reactivar</button>':'<button class="btn r" id="t-baja">Dar de baja</button>'}</div></div>
+   <div class="card"><div class="ch"><h3>Datos personales</h3></div><div class="cb fgrid">
+     ${inp('nombre','Nombre completo *')}${inp('curp','CURP','18 caracteres','text','maxlength="18" style="text-transform:uppercase"')}${inp('rfc','RFC','13 caracteres','text','maxlength="13" style="text-transform:uppercase"')}
+     ${inp('nss','NSS','11 dígitos','text','inputmode="numeric" maxlength="11"')}${inp('cp','Código postal','5 dígitos','text','inputmode="numeric" maxlength="5"')}${inp('telefono','Teléfono','10 dígitos','tel','maxlength="10"')}
+     ${inp('contacto_emergencia','Contacto de emergencia','Nombre y parentesco')}${inp('tel_emergencia','Teléfono de emergencia','10 dígitos','tel','maxlength="10"')}
+     <div class="fg"><label>Puesto</label><select class="sel" data-f="puesto"><option value="">—</option>${PUESTOS.map(p=>`<option ${t.puesto===p?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
+     ${inp('fecha_ingreso','Fecha de ingreso','','date')}</div></div>
+   <div class="card"><div class="ch"><h3>IMSS y sueldo</h3></div><div class="cb fgrid">
+     <div class="fg"><label>Estatus IMSS</label><select class="sel" data-f="imss_estatus">${IMSS.map(x=>`<option ${t.imss_estatus===x?'selected':''}>${x}</option>`).join('')}</select></div>
+     ${inp('imss_alta','Fecha de alta IMSS','','date')}${inp('imss_baja','Fecha de baja IMSS','','date')}
+     ${inp('sueldo_real','Sueldo real semanal $','','text','inputmode="decimal"')}${inp('sueldo_imss','Salario diario IMSS (SBC) $','','text','inputmode="decimal"')}
+     <div class="fg"><label>Referencia</label><div class="hint" style="padding-top:8px">${ult?`Última nómina: <b>${fmtM(ult.sueldo_semanal)}</b> semanal${t.sueldo_imss?` · IMSS semanal ≈ ${fmtM(t.sueldo_imss*7)}`:''}`:'Sin nóminas recientes'}</div></div>
+     <div class="fg" style="grid-column:1/-1"><label>Notas de RH</label><textarea class="inp" data-f="notas_rh" rows="2">${esc(t.notas_rh||'')}</textarea></div></div></div>
+   <div class="card"><div class="ch"><h3>Documentos (${D.length+(t.contrato_url?1:0)})</h3></div>
+     ${t.contrato_url?`<div class="doc"><span class="ti">Contrato firmado</span><span style="flex:1">${esc(t.contrato_por||'')} · ${fmtDT(t.contrato_at)}</span><button class="btn s" data-open="${esc(t.contrato_url)}">Ver</button></div>`:''}
+     ${D.map(x=>`<div class="doc"><span class="ti">${esc(x.tipo)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(x.curso||x.nombre||'')}<br><small class="mut">${esc(x.subido_por||'')} · ${fmtDT(x.created_at)}</small></span><button class="btn s" data-open="${esc(x.path)}">Ver</button></div>`).join('')||(t.contrato_url?'':'<div class="cb mut">Sin documentos. El residente sube el contrato firmado desde su app.</div>')}</div>
+   <div class="card"><div class="ch"><h3>Trámites</h3></div>${S.map(x=>`<div class="doc" style="cursor:pointer" data-sol="${x.sol_uuid}"><span class="ti">${esc(TIPO_SOL[x.tipo])}</span><span style="flex:1">${esc(x.estado)} · ${esc(x.solicitante_nombre||'')} · ${fmtDT(x.created_at)}${x.curso?' · '+esc(x.curso):''}</span></div>`).join('')||'<div class="cb mut">Sin trámites.</div>'}</div>
+   <div class="card"><div class="ch"><h3>Últimas nóminas</h3></div><div class="tw"><table class="ftbl"><thead><tr><th>Semana</th><th>Obra</th><th>Residente</th><th class="r">Días</th><th class="r">Sueldo semanal</th><th class="r">Importe</th></tr></thead><tbody>
+     ${L.map(l=>`<tr><td>${fmtD(l.bloque?.sol?.semana_inicio)}</td><td>${esc(PROJ[l.bloque?.project_uuid]?.project_id||'')}</td><td>${esc(l.bloque?.sol?.residente_nombre||'')}</td><td class="r">${(l.dias||[]).filter(x=>+x===1).length}</td><td class="r">${fmtM(l.sueldo_semanal)}</td><td class="r">${fmtM(l.importe)}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Sin nóminas.</td></tr>'}</tbody></table></div></div>
+   <div class="card"><div class="ch"><h3>Historial</h3></div>${(ev.data||[]).map(e=>`<div class="ev"><span class="d">${fmtDT(e.created_at)}</span><span>${esc(e.de||'')} → ${esc(e.a||'')}${e.motivo?' · '+esc(e.motivo):''} <span class="mut">— ${esc(e.usuario||'')}</span></span></div>`).join('')||'<div class="cb mut">Sin movimientos.</div>'}</div>
+  </div>`;
+  $$('#R [data-open]').forEach(b=>b.onclick=()=>openDoc(b.dataset.open));
+  $$('#R [data-sol]').forEach(b=>b.onclick=()=>{setView('tram');setTimeout(()=>openSol(b.dataset.sol),200)});
+  $('#t-save').onclick=()=>saveTrab(t);
+  $('#t-pdf').onclick=()=>contratoPDF(t);
+  $('#t-up').onchange=e=>subirDoc(t,e.target.files[0]);
+  const bj=$('#t-baja');if(bj)bj.onclick=async()=>{const r=await ask({title:'Dar de baja a '+t.nombre,sub:'Ya no aparecerá para nóminas. Si tiene IMSS activo, registra también la baja del IMSS.',danger:true,ok:'Dar de baja',html:`<input class="inp" id="bj-m" placeholder="Motivo">`,onOpen:{collect:m=>m.querySelector('#bj-m').value.trim()||(toast('Escribe el motivo','err'),false)}});if(!r)return;
+    await upTrab(t,{estatus:'Baja',estatus_motivo:r,estatus_fecha:new Date().toISOString().slice(0,10)},'Baja: '+r)};
+  const ra=$('#t-react');if(ra)ra.onclick=()=>upTrab(t,{estatus:'Activo',estatus_motivo:null},'Reactivado')}
+async function upTrab(t,row,ev){row.modificado_por=ME.nombre||ME.email;row.updated_at=new Date().toISOString();
+  const {error}=await sb.from('nom_trabajador').update(row).eq('trab_uuid',t.trab_uuid);if(error){toast(/nss_unico|duplicate/i.test(error.message)?'Ese NSS ya está registrado con otro trabajador':error.message,'err');return false}
+  if(ev)await sb.from('nom_trabajador_evento').insert({trab_uuid:t.trab_uuid,de:t.estatus,a:row.estatus||t.estatus,motivo:ev,usuario:ME.nombre||ME.email});
+  toast('Guardado','ok');await loadT();openTrab(t.trab_uuid);return true}
+async function saveTrab(t){const row={};let bad=null;
+  $$('#R [data-f]').forEach(i=>{const k=i.dataset.f;let v=i.value.trim();if(['curp','rfc'].includes(k))v=v.toUpperCase();if(['nss','cp','telefono','tel_emergencia'].includes(k))v=v.replace(/\D/g,'');
+    if(['sueldo_real','sueldo_imss'].includes(k))v=v===''?null:Number(v.replace(/[$,\s]/g,''));if(v==='')v=null;
+    if(v&&VALID[k]&&!VALID[k][0](v))bad=bad||VALID[k][1];if(String(v??'')!==String(t[k]??''))row[k]=v});
+  if(!row.nombre&&row.hasOwnProperty('nombre'))return toast('El nombre es obligatorio','err');if(bad)return toast('Revisa: '+bad,'err');
+  if(!Object.keys(row).length)return toast('No hay cambios');
+  const cambios=Object.keys(row).map(k=>(CAMPOS.find(c=>c[0]===k)||[k,k.replace(/_/g,' ')])[1]).join(', ');
+  if(row.imss_estatus==='Activo'&&!t.imss_alta&&!row.imss_alta)row.imss_alta=new Date().toISOString().slice(0,10);
+  if(row.imss_estatus==='Inactivo'&&!row.imss_baja)row.imss_baja=new Date().toISOString().slice(0,10);
+  await upTrab(t,row,'RH actualizó: '+cambios)}
+async function subirDoc(t,file){if(!file)return;
+  const r=await ask({title:'Subir documento',sub:esc(file.name),ok:'Subir',html:`<div class="fg"><label>Tipo</label><select class="sel" id="sd-t">${TIPOS_DOC.map(x=>`<option>${x}</option>`).join('')}</select></div><div class="fg"><label>Curso (si es DC-3)</label><input class="inp" id="sd-c"></div>`,onOpen:{collect:m=>({tipo:m.querySelector('#sd-t').value,curso:m.querySelector('#sd-c').value.trim()||null})}});if(!r)return;
+  try{const u=await upDoc(file,'trab/'+t.trab_uuid);
+    if(r.tipo==='Contrato firmado'){await upTrab(t,{contrato_url:u.path,contrato_at:new Date().toISOString(),contrato_por:ME.nombre||ME.email},'Contrato firmado cargado por RH');return}
+    const {error}=await sb.from('rh_documento').insert({trab_uuid:t.trab_uuid,tipo:r.tipo,curso:r.curso,...u,subido_por:ME.nombre||ME.email});if(error)throw error;toast('Documento cargado','ok');await loadT();openTrab(t.trab_uuid)}catch(e){toast(e.message,'err')}}
+async function altaObra(){const r=await ask({title:'Alta de trabajador de obra',sub:'Solo el nombre es obligatorio; lo demás puedes completarlo después.',ok:'Dar de alta',html:`<div class="fg"><label>Nombre completo *</label><input class="inp" id="ao-n"></div><div class="fg"><label>Puesto</label><select class="sel" id="ao-p">${PUESTOS.map(p=>`<option>${esc(p)}</option>`).join('')}</select></div>`,
+  onOpen:{collect:m=>{const n=m.querySelector('#ao-n').value.trim().replace(/\s+/g,' ');if(n.split(' ').length<2){toast('Escribe nombre y apellidos','err');return false}return{n,p:m.querySelector('#ao-p').value}}}});if(!r)return;
+  const ex=T.find(t=>t.nombre.toLowerCase()===r.n.toLowerCase());if(ex){toast('Ya existe: '+ex.nombre,'err');return openTrab(ex.trab_uuid)}
+  const {data,error}=await sb.from('nom_trabajador').insert({nombre:r.n,puesto:r.p,estatus:'Activo',imss_estatus:'Sin alta',fecha_ingreso:new Date().toISOString().slice(0,10),creado_por:ME.email}).select().single();if(error)return toast(error.message,'err');
+  await loadT();openTrab(data.trab_uuid)}
+
+// ===== Contrato PDF =====
+async function getCfg(k){const {data}=await sb.from('rh_config').select('valor').eq('clave',k).maybeSingle();return data?.valor||''}
+function fillTpl(tpl,t,empresa){const obra=t.ult_obra?`${t.ult_obra} ${t.ult_obra_nombre||''}`:'por asignar';
+  const v={nombre:t.nombre,curp:t.curp,rfc:t.rfc,nss:t.nss,cp:t.cp,telefono:t.telefono,tel_emergencia:t.tel_emergencia,contacto_emergencia:t.contacto_emergencia||'',puesto:t.puesto,obra,empresa,
+    fecha_ingreso:fmtD(t.fecha_ingreso),fecha_hoy:new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}),sueldo_semanal:t.sueldo_real?fmtM(t.sueldo_real):'',sueldo_imss:t.sueldo_imss?fmtM(t.sueldo_imss):''};
+  return tpl.replace(/\{\{(\w+)\}\}/g,(m,k)=>esc(v[k]||'________'))}
+async function contratoPDF(t){const falta=CAMPOS.filter(([k])=>!t[k]).map(c=>c[1]);if(!t.puesto)falta.push('Puesto');if(!t.fecha_ingreso)falta.push('Fecha de ingreso');if(!t.sueldo_real)falta.push('Sueldo real');
+  if(falta.length&&!await ask({title:'Faltan datos para el contrato',sub:'Falta: <b>'+falta.join(', ')+'</b>. Esos espacios saldrán en blanco.',ok:'Generar de todos modos'}))return;
+  const [tpl,emp]=await Promise.all([getCfg('contrato_machote'),getCfg('empresa')]);
+  await loadJS('https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js');
+  const el=document.createElement('div');el.className='machote';el.style.cssText='border:0;max-width:none;padding:0';el.innerHTML=fillTpl(tpl,t,emp||'GHC SOLUCIONES');
+  await html2pdf().set({margin:[16,18,16,18],filename:`Contrato ${t.nombre}.pdf`,html2canvas:{scale:2},jsPDF:{unit:'mm',format:'letter'}}).from(el).save();toast('Contrato generado','ok')}
+
+// ===== Trámites =====
+async function openSol(id){CUR=id;drawList();document.body.classList.add('mr');const s=SOL.find(x=>x.sol_uuid===id);if(!s)return;const t=T.find(x=>x.trab_uuid===s.trab_uuid)||{};
+  const abierta=['Pendiente','En proceso'].includes(s.estado);
+  $('#R').innerHTML=`<div class="wrap"><div class="card"><div class="cb"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="hd-f">${esc(TIPO_SOL[s.tipo])}</span><span class="bdg ${s.estado==='Hecha'?'e-Ganado':s.estado==='Rechazada'?'e-Cancelada':'e-Nueva'}">${esc(s.estado)}</span></div>
+    <div class="hd-t">${esc(t.nombre||s.t?.nombre||'')}</div><div class="hd-s">Pidió <b>${esc(s.solicitante_nombre||'')}</b> el ${fmtDT(s.created_at)}${s.project_uuid&&PROJ[s.project_uuid]?' · obra '+esc(PROJ[s.project_uuid].project_id):''}${s.fecha_efectiva?' · fecha solicitada '+fmtD(s.fecha_efectiva):''}${s.curso?'<br>Curso: <b>'+esc(s.curso)+'</b>':''}${s.detalle?'<br>'+esc(s.detalle):''}
+    ${s.respuesta?'<br>Respuesta de RH: <b>'+esc(s.respuesta)+'</b>':''}${s.atendido_por?' · '+esc(s.atendido_por)+' '+fmtDT(s.atendido_at):''}</div></div>
+    <div class="acts">${abierta&&s.estado==='Pendiente'?'<button class="btn" data-a="proc">Tomar (en proceso)</button>':''}${abierta?'<button class="btn g" data-a="hecha">✓ Marcar como hecha</button><button class="btn r" data-a="rech">Rechazar</button>':''}<button class="btn" data-a="trab">Ver trabajador</button></div></div>
+    <div class="card"><div class="ch"><h3>Datos del trabajador</h3><span class="pct ${t.campos_llenos>=7?'ok':'bad'}">Perfil ${t.campos_llenos||0}/7</span></div><div class="kv">${CAMPOS.map(([k,l])=>`<div><div class="kl">${l}</div><div class="kvv" style="${t[k]?'':'color:var(--red)'}">${esc(t[k]||'Falta')}</div></div>`).join('')}<div><div class="kl">IMSS</div><div class="kvv">${esc(t.imss_estatus||'')}</div></div><div><div class="kl">Puesto</div><div class="kvv">${esc(t.puesto||'—')}</div></div></div></div></div>`;
+  $$('#R [data-a]').forEach(b=>b.onclick=()=>solAct(s,t,b.dataset.a))}
+async function solAct(s,t,a){const who=ME.nombre||ME.email;
+  if(a==='trab'){setView('obra');return openTrab(s.trab_uuid)}
+  if(a==='proc'){await sb.from('rh_solicitud').update({estado:'En proceso',atendido_por:who,updated_at:new Date().toISOString()}).eq('sol_uuid',s.sol_uuid);await loadSol();badges();return openSol(s.sol_uuid)}
+  if(a==='rech'){const r=await ask({title:'Rechazar trámite',sub:'El residente verá el motivo.',danger:true,ok:'Rechazar',html:`<input class="inp" id="rj" placeholder="Motivo (ej. falta CURP)">`,onOpen:{collect:m=>m.querySelector('#rj').value.trim()||(toast('Escribe el motivo','err'),false)}});if(!r)return;
+    await sb.from('rh_solicitud').update({estado:'Rechazada',respuesta:r,atendido_por:who,atendido_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('sol_uuid',s.sol_uuid);await loadSol();badges();drawList();return openSol(s.sol_uuid)}
+  if(a==='hecha'){let file=null;const docT={alta_imss:'Acuse alta IMSS',baja_imss:'Acuse baja IMSS',dc3:'DC3',incapacidad:'Incapacidad'}[s.tipo]||'Otro';
+    const extra=s.tipo==='alta_imss'?`<div class="grid2"><div class="fg"><label>Fecha de alta</label><input class="inp" type="date" id="h-f" value="${s.fecha_efectiva||new Date().toISOString().slice(0,10)}"></div><div class="fg"><label>Salario diario IMSS (SBC) $</label><input class="inp" id="h-s" inputmode="decimal" value="${t.sueldo_imss||''}"></div></div>`
+      :s.tipo==='baja_imss'?`<div class="fg"><label>Fecha de baja</label><input class="inp" type="date" id="h-f" value="${s.fecha_efectiva||new Date().toISOString().slice(0,10)}"></div>`
+      :s.tipo==='dc3'?`<div class="fg"><label>Curso</label><input class="inp" id="h-c" value="${esc(s.curso||'')}"></div>`:'';
+    const r=await ask({title:'Marcar como hecha · '+TIPO_SOL[s.tipo],sub:{alta_imss:'Se pone el IMSS como Activo.',baja_imss:'Se pone el IMSS como Inactivo.',incapacidad:'Se pone el IMSS en Incapacidad.',dc3:'El residente podrá descargar la constancia.'}[s.tipo]||'',ok:'Guardar',
+      html:`${extra}<div class="fg"><label>${docT} (archivo${s.tipo==='dc3'?', obligatorio':', opcional'})</label><input type="file" id="h-file" class="inp"></div><div class="fg"><label>Comentario para el residente</label><input class="inp" id="h-r"></div>`,
+      onOpen:{init:m=>m.querySelector('#h-file').onchange=e=>file=e.target.files[0],collect:m=>{if(s.tipo==='dc3'&&!file){toast('Sube la constancia DC-3','err');return false}if(s.tipo==='alta_imss'&&!(t.nss||'')){toast('El trabajador no tiene NSS; captúralo antes','err');return false}
+        return{f:m.querySelector('#h-f')?.value||null,sbc:m.querySelector('#h-s')?.value.replace(/[$,\s]/g,'')||null,curso:m.querySelector('#h-c')?.value.trim()||s.curso,r:m.querySelector('#h-r').value.trim()||null}}}});
+    if(!r)return;
+    try{let docId=null;if(file){const u=await upDoc(file,'trab/'+s.trab_uuid);const {data:d,error}=await sb.from('rh_documento').insert({trab_uuid:s.trab_uuid,tipo:docT,curso:s.tipo==='dc3'?r.curso:null,solicitud_id:s.sol_uuid,...u,subido_por:who}).select('doc_uuid').single();if(error)throw error;docId=d.doc_uuid}
+      const row={modificado_por:who,updated_at:new Date().toISOString()};
+      if(s.tipo==='alta_imss'){row.imss_estatus='Activo';row.imss_alta=r.f;row.imss_baja=null;if(r.sbc)row.sueldo_imss=Number(r.sbc)}
+      if(s.tipo==='baja_imss'){row.imss_estatus='Inactivo';row.imss_baja=r.f}
+      if(s.tipo==='incapacidad')row.imss_estatus='Incapacidad';
+      if(Object.keys(row).length>2){const {error}=await sb.from('nom_trabajador').update(row).eq('trab_uuid',s.trab_uuid);if(error)throw error;await sb.from('nom_trabajador_evento').insert({trab_uuid:s.trab_uuid,de:t.imss_estatus,a:row.imss_estatus,motivo:'IMSS: '+TIPO_SOL[s.tipo]+' (trámite atendido)',usuario:who})}
+      await sb.from('rh_solicitud').update({estado:'Hecha',respuesta:r.r,curso:r.curso,documento_id:docId,atendido_por:who,atendido_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('sol_uuid',s.sol_uuid);
+      toast('Trámite terminado','ok');await Promise.all([loadSol(),loadT()]);badges();drawList();openSol(s.sol_uuid)}catch(e){toast(e.message,'err')}}}
+
+// ===== Alertas =====
+async function drawAlertas(tipo){document.body.classList.add('mr');const V=views();const f=(V.find(v=>v[0]===FV.alert)||V[0])[2];const L=AL.filter(f);const sem=L[0]?.semana_inicio;
+  const sec=(k,titulo,desc)=>{const X=L.filter(a=>a.tipo===k);return`<div class="card" id="al-${k}"><div class="ch"><h3>${titulo} (${X.filter(a=>!a.atendida).length} pendientes)</h3></div><div class="cb hint" style="padding-bottom:4px">${desc}</div>
+    ${X.map(a=>`<div class="al ${a.atendida?'done':''}"><div class="n"><b>${esc(a.t?.nombre||'')}</b><small>${esc(a.detalle||'')}${a.atendida?' · atendida por '+esc(a.atendida_por||''):''}</small></div>${imChip(a.t?.imss_estatus||'')}<button class="btn s" data-tr="${a.trab_uuid}">Abrir</button>${a.atendida?'':`<button class="btn s" data-ok="${a.id}">✓ Atendida</button>`}</div>`).join('')||'<div class="cb mut">Sin alertas.</div>'}</div>`};
+  $('#R').innerHTML=`<div class="wrap"><div class="card"><div class="cb" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><div class="hd-t">Alertas IMSS · semana del ${fmtD(sem)}</div><div class="hd-s">Se generan solas cada lunes a las 8:05 a.m. comparando las nóminas de la semana anterior contra el estatus del IMSS.</div></div><button class="btn" id="al-re">↻ Recalcular semana pasada</button></div></div>
+    ${sec('laborando_sin_imss','⚠ Laborando sin IMSS activo','Aparecen en nóminas de esa semana con días trabajados y su IMSS no está Activo ni en Incapacidad. Pide o registra el alta, o confirma el estatus cargando el SUA.')}
+    ${sec('imss_sin_laborar','💤 En IMSS sin laborar','Su IMSS está Activo y no tienen días en nóminas de las últimas 2 semanas. Revisa si procede la baja.')}</div>`;
+  if(tipo)setTimeout(()=>$('#al-'+tipo)?.scrollIntoView({behavior:'smooth'}),100);
+  $$('#R [data-tr]').forEach(b=>b.onclick=()=>{setView('obra');openTrab(b.dataset.tr)});
+  $$('#R [data-ok]').forEach(b=>b.onclick=async()=>{await sb.from('rh_alerta').update({atendida:true,atendida_por:ME.nombre||ME.email,atendida_at:new Date().toISOString()}).eq('id',b.dataset.ok);await loadAl();badges();drawList();drawAlertas(tipo)});
+  $('#al-re').onclick=async()=>{const {data,error}=await sb.rpc('rh_generar_alertas',{p_semana:null});if(error)return toast(error.message,'err');toast(`Nuevas: ${data.laborando_sin_imss} laborando sin IMSS · ${data.imss_sin_laborar} en IMSS sin laborar`,'ok');await loadAl();badges();drawList();drawAlertas()}}
+
+// ===== SUA y machote =====
+async function openDocs(k){document.body.classList.add('mr');if(k==='contrato')return openMachote();
+  const {data:H}=await sb.from('rh_documento').select('*').eq('tipo','SUA').order('created_at',{ascending:false}).limit(30);
+  $('#R').innerHTML=`<div class="wrap"><div class="card"><div class="ch"><h3>Cargar SUA</h3></div><div class="cb" style="display:flex;flex-direction:column;gap:10px">
+    <div class="hint">Sube el archivo del SUA. Queda disponible para que los residentes lo descarguen.<br><b>Si es Excel o CSV</b> (exportación de trabajadores del SUA/IDSE con columna de NSS), además se actualiza la base: quien aparezca queda con <b>IMSS Activo</b> y su salario diario (SBC). <b>Si es PDF</b>, solo se guarda para descarga.</div>
+    <div class="grid2"><div class="fg"><label>Periodo</label><input class="inp" id="su-p" placeholder="Ej. Diciembre 2026 / Bimestre 6"></div><div class="fg"><label>Archivo</label><input type="file" class="inp" id="su-f" accept=".pdf,.xlsx,.xls,.csv,.txt"></div></div>
+    <div id="su-prev"></div><div><button class="btn p" id="su-go" disabled>Cargar</button></div></div></div>
+    <div class="card"><div class="ch"><h3>SUA cargados</h3></div>${(H||[]).map(x=>`<div class="doc"><span class="ti">SUA</span><span style="flex:1">${esc(x.periodo||'')} · ${esc(x.nombre||'')}<br><small class="mut">${esc(x.subido_por||'')} · ${fmtDT(x.created_at)}</small></span><button class="btn s" data-open="${esc(x.path)}">Descargar</button></div>`).join('')||'<div class="cb mut">Aún no se ha cargado ningún SUA.</div>'}</div></div>`;
+  $$('#R [data-open]').forEach(b=>b.onclick=()=>openDoc(b.dataset.open));
+  let file=null,plan=null;
+  $('#su-f').onchange=async e=>{file=e.target.files[0];plan=null;$('#su-go').disabled=!file;$('#su-prev').innerHTML='';if(!file)return;
+    if(/\.(xlsx|xls|csv|txt)$/i.test(file.name)){try{plan=await planSUA(file);$('#su-prev').innerHTML=plan.html;}catch(x){$('#su-prev').innerHTML=`<div class="banner w">No pude leer el archivo: ${esc(x.message)}. Se guardará solo para descarga.</div>`}}};
+  $('#su-go').onclick=async()=>{const per=$('#su-p').value.trim();if(!per)return toast('Escribe el periodo','err');const b=$('#su-go');b.disabled=true;b.innerHTML='<span class="spin"></span> Cargando…';
+    try{const u=await upDoc(file,'sua');await sb.from('rh_documento').insert({tipo:'SUA',periodo:per,...u,subido_por:ME.nombre||ME.email});
+      let msg='SUA cargado';if(plan&&plan.matches.length){const inact=$('#su-inact')?.checked;const who=ME.nombre||ME.email;let n=0;
+        for(const m of plan.matches){const row={imss_estatus:'Activo',modificado_por:who,updated_at:new Date().toISOString()};if(m.sbc)row.sueldo_imss=m.sbc;if(!m.t.imss_alta)row.imss_alta=new Date().toISOString().slice(0,10);
+          const {error}=await sb.from('nom_trabajador').update(row).eq('trab_uuid',m.t.trab_uuid);if(!error){n++;if(m.t.imss_estatus!=='Activo')await sb.from('nom_trabajador_evento').insert({trab_uuid:m.t.trab_uuid,de:m.t.imss_estatus,a:'Activo',motivo:'IMSS confirmado por SUA '+per,usuario:who})}}
+        if(inact&&plan.fuera.length){const ids=plan.fuera.map(t=>t.trab_uuid);await sb.from('nom_trabajador').update({imss_estatus:'Inactivo',imss_baja:new Date().toISOString().slice(0,10),modificado_por:who}).in('trab_uuid',ids)}
+        msg+=` · ${n} con IMSS activo${inact&&plan.fuera.length?' · '+plan.fuera.length+' pasaron a Inactivo':''}`}
+      toast(msg,'ok');await loadT();openDocs('sua')}catch(x){toast(x.message,'err');b.disabled=false;b.textContent='Cargar'}}}
+async function planSUA(file){await loadJS('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const rows=[];wb.SheetNames.forEach(n=>rows.push(...XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false})));
+  let hi=-1,ci=-1,si=-1;for(let i=0;i<Math.min(rows.length,40)&&ci<0;i++){(rows[i]||[]).forEach((c,j)=>{const s=String(c||'').toLowerCase();if(ci<0&&/(^|\W)(nss|n\.?s\.?s\.?|afiliaci|seguro social)/.test(s)){ci=j;hi=i}if(/sbc|sdi|salario diario|salario base|integrado/.test(s))si=j})}
+  const nssOf=v=>String(v||'').replace(/\D/g,'');
+  if(ci<0){for(let i=0;i<Math.min(rows.length,60);i++){const j=(rows[i]||[]).findIndex(c=>nssOf(c).length===11);if(j>=0){ci=j;hi=i-1;break}}}
+  if(ci<0)throw new Error('no encontré una columna de NSS (11 dígitos)');
+  const byNss={};T.forEach(t=>{if(t.nss)byNss[t.nss]=t});const seen=new Set(),matches=[],nuevos=[];
+  rows.slice(hi+1).forEach(r=>{const n=nssOf(r[ci]);if(n.length!==11||seen.has(n))return;seen.add(n);const t=byNss[n];const sbc=si>=0?Number(String(r[si]||'').replace(/[$,\s]/g,''))||null:null;if(t)matches.push({t,sbc});else nuevos.push({n,row:r})});
+  const fuera=T.filter(t=>t.imss_estatus==='Activo'&&t.nss&&!seen.has(t.nss));
+  return{matches,nuevos,fuera,html:`<div class="banner"><span>Encontré <b>${seen.size}</b> NSS en el archivo: <b>${matches.length}</b> coinciden con trabajadores (quedarán con IMSS Activo${si>=0?' y su SBC':''}); <b>${nuevos.length}</b> no están en la base${nuevos.length?' (revísalos: puede faltar su NSS en el perfil)':''}.</span></div>
+    ${fuera.length?`<label class="tog" style="font-weight:500"><input type="checkbox" id="su-inact" style="accent-color:var(--acc)"> Pasar a <b>Inactivo</b> a los ${fuera.length} que hoy tienen IMSS Activo y no aparecen en este SUA</label>`:''}
+    ${nuevos.length?`<details><summary class="hint" style="cursor:pointer">Ver NSS que no están en la base (${nuevos.length})</summary><div class="hint mono">${nuevos.slice(0,200).map(x=>x.n+' · '+esc((x.row||[]).filter(c=>/[a-z]{3}/i.test(String(c))).slice(0,1).join(''))).join('<br>')}</div></details>`:''}`}}
+async function openMachote(){const [tpl,emp]=await Promise.all([getCfg('contrato_machote'),getCfg('empresa')]);const ej=T.find(t=>t.campos_llenos>=5)||T[0]||{nombre:'Juan Pérez López'};
+  $('#R').innerHTML=`<div class="wrap"><div class="card"><div class="ch"><h3>Machote del contrato</h3><button class="btn p s" id="mc-save">Guardar</button></div><div class="cb" style="display:flex;flex-direction:column;gap:10px">
+    <div class="hint">Es el texto (HTML) que se llena con los datos del trabajador. Campos disponibles: ${['nombre','curp','rfc','nss','cp','telefono','tel_emergencia','contacto_emergencia','puesto','obra','empresa','fecha_ingreso','fecha_hoy','sueldo_semanal','sueldo_imss'].map(k=>`<code>{{${k}}}</code>`).join(' ')}. Cuando tengas el contrato oficial, mándamelo y lo dejo aquí con el mismo formato.</div>
+    <div class="fg"><label>Nombre de la empresa (patrón)</label><input class="inp" id="mc-e" value="${esc(emp)}"></div>
+    <textarea class="inp" id="mc-t" rows="16" style="font-family:var(--mono);font-size:11.5px">${esc(tpl)}</textarea></div></div>
+    <div class="card"><div class="ch"><h3>Vista previa con ${esc(ej.nombre)}</h3></div><div class="cb" style="background:var(--s2)"><div class="machote" id="mc-p"></div></div></div></div>`;
+  const pv=()=>$('#mc-p').innerHTML=fillTpl($('#mc-t').value,ej,$('#mc-e').value);pv();$('#mc-t').oninput=deb(pv,300);$('#mc-e').oninput=deb(pv,300);
+  $('#mc-save').onclick=async()=>{const who=ME.nombre||ME.email;const {error}=await sb.from('rh_config').upsert([{clave:'contrato_machote',valor:$('#mc-t').value,updated_por:who,updated_at:new Date().toISOString()},{clave:'empresa',valor:$('#mc-e').value.trim(),updated_por:who,updated_at:new Date().toISOString()}]);if(error)return toast(error.message,'err');toast('Machote guardado','ok')}}
+
+// ===== Administrativos =====
+function vacInfo(a){const ing=new Date(a.fecha_ingreso+'T12:00:00'),hoy=new Date();let y=hoy.getFullYear()-ing.getFullYear();const an=new Date(ing);an.setFullYear(ing.getFullYear()+y);if(an>hoy){y--;an.setFullYear(an.getFullYear()-1)}
+  const meses=Math.floor(((hoy-an)/864e5)/30.44);const dias=y<1?0:(y<=5?10+2*y:20+2*Math.floor((y-1)/5));const fin=new Date(an);fin.setFullYear(fin.getFullYear()+1);
+  const tom=(a.vac||[]).filter(v=>y>=1&&new Date(v.fecha_ini+'T12:00:00')>=an).reduce((t,v)=>t+Number(v.dias),0);
+  const prox=y<1?new Date(new Date(ing).setFullYear(ing.getFullYear()+1)):fin;
+  return{anios:y,antig:y>=1?`${y} año${y>1?'s':''}${meses?` ${meses} m`:''}`:`${Math.max(0,Math.floor((hoy-ing)/864e5/30.44))} meses`,corresponden:dias,tomados:tom,saldo:Math.max(0,dias-tom),periodoIni:y>=1?an:null,periodoFin:y>=1?fin:null,prox,diasProx:y<1?12:(y+1<=5?10+2*(y+1):20+2*Math.floor(y/5))}}
+async function openAdmin(id){CUR=id;drawList();document.body.classList.add('mr');const a=A.find(x=>x.admin_uuid===id);if(!a)return;const v=vacInfo(a);
+  const {data:VV}=await sb.from('rh_vacacion').select('*').eq('admin_uuid',id).order('fecha_ini',{ascending:false});
+  const diario=a.sueldo_mensual?a.sueldo_mensual/30:null;
+  $('#R').innerHTML=`<div class="wrap"><div class="card"><div class="cb"><div style="display:flex;justify-content:space-between;gap:8px"><span class="hd-f">Administrativo</span>${a.activo?'<span class="bdg e-Ganado">Activo</span>':'<span class="bdg e-Cancelada">Baja '+fmtD(a.fecha_baja)+'</span>'}</div>
+    <div class="hd-t">${esc(a.nombre)}</div><div class="hd-s">${esc(a.puesto||'')}${a.area?' · '+esc(a.area):''} · ingresó el ${fmtD(a.fecha_ingreso)} · antigüedad <b>${v.antig}</b></div></div>
+    <div class="acts"><button class="btn p" id="ad-ed">Editar</button><button class="btn g" id="ad-vac">＋ Registrar vacaciones</button></div></div>
+    <div class="card"><div class="ch"><h3>Sueldo</h3></div><div class="kv"><div><div class="kl">Sueldo actual mensual</div><div class="kvv"><b>${fmtM(a.sueldo_mensual)}</b>${diario?`<br><small class="mut">${fmtM(diario)} diario</small>`:''}</div></div><div><div class="kl">Salario diario IMSS (SBC)</div><div class="kvv"><b>${fmtM(a.sueldo_imss)}</b>${a.sueldo_imss?`<br><small class="mut">${fmtM(a.sueldo_imss*30)} mensual</small>`:''}</div></div><div><div class="kl">Diferencia mensual</div><div class="kvv">${a.sueldo_mensual&&a.sueldo_imss?fmtM(a.sueldo_mensual-a.sueldo_imss*30):'—'}</div></div></div></div>
+    <div class="card"><div class="ch"><h3>Vacaciones (Ley Federal del Trabajo)</h3></div>
+     <div class="vac"><div><b>${v.corresponden}</b><span>Días del periodo actual${v.periodoIni?`<br>${fmtD(v.periodoIni)} – ${fmtD(v.periodoFin)}`:'<br>aún no cumple 1 año'}</span></div><div><b>${v.tomados}</b><span>Días tomados en el periodo</span></div><div><b style="color:var(--grn)">${v.saldo}</b><span>Días disponibles</span></div><div><b>${v.diasProx}</b><span>Días al cumplir el siguiente año<br>${fmtD(v.prox)}</span></div></div>
+     <div class="cb hint">Prima vacacional (25%) de los días disponibles: <b>${diario?fmtM(diario*v.saldo*0.25):'—'}</b>. Los días no tomados prescriben 1 año después de terminado el periodo (art. 516 LFT).</div>
+     <div class="tw"><table class="ftbl"><thead><tr><th>Del</th><th>Al</th><th class="r">Días</th><th>Nota</th><th>Registró</th><th></th></tr></thead><tbody>${(VV||[]).map(x=>`<tr><td>${fmtD(x.fecha_ini)}</td><td>${fmtD(x.fecha_fin)}</td><td class="r">${x.dias}</td><td>${esc(x.nota||'')}</td><td>${esc(x.registrado_por||'')}</td><td><button class="btn s r" data-del="${x.id}">✕</button></td></tr>`).join('')||'<tr><td colspan="6" class="mut">Sin vacaciones registradas.</td></tr>'}</tbody></table></div></div></div>`;
+  $('#ad-ed').onclick=()=>editAdmin(a);
+  $('#ad-vac').onclick=async()=>{const r=await ask({title:'Registrar vacaciones',sub:`Disponibles: <b>${v.saldo}</b> días`,ok:'Registrar',html:`<div class="grid2"><div class="fg"><label>Del</label><input class="inp" type="date" id="v-i"></div><div class="fg"><label>Al</label><input class="inp" type="date" id="v-f"></div></div><div class="grid2"><div class="fg"><label>Días hábiles</label><input class="inp" id="v-d" inputmode="decimal"><span class="hint">Se calcula de lunes a viernes; ajústalo si trabaja sábados.</span></div><div class="fg"><label>Nota</label><input class="inp" id="v-n"></div></div>`,
+    onOpen:{init:m=>{const c=()=>{const i=m.querySelector('#v-i').value,f=m.querySelector('#v-f').value;if(!i||!f)return;let d=new Date(i+'T12:00'),e=new Date(f+'T12:00'),n=0;while(d<=e){if(d.getDay()%6)n++;d.setDate(d.getDate()+1)}m.querySelector('#v-d').value=n};m.querySelector('#v-i').onchange=c;m.querySelector('#v-f').onchange=c},
+      collect:m=>{const i=m.querySelector('#v-i').value,d=Number(m.querySelector('#v-d').value);if(!i||!(d>0)){toast('Pon fechas y días','err');return false}return{fecha_ini:i,fecha_fin:m.querySelector('#v-f').value||i,dias:d,nota:m.querySelector('#v-n').value.trim()||null}}}});if(!r)return;
+    if(r.dias>v.saldo&&!await ask({title:'Excede los días disponibles',sub:`Tiene ${v.saldo} disponibles y vas a registrar ${r.dias}.`,ok:'Registrar de todos modos'}))return;
+    const {error}=await sb.from('rh_vacacion').insert({admin_uuid:id,...r,registrado_por:ME.nombre||ME.email});if(error)return toast(error.message,'err');await loadA();openAdmin(id)};
+  $$('#R [data-del]').forEach(b=>b.onclick=async()=>{if(!await ask({title:'¿Quitar este registro de vacaciones?',danger:true,ok:'Quitar'}))return;await sb.from('rh_vacacion').delete().eq('id',b.dataset.del);await loadA();openAdmin(id)})}
+async function editAdmin(a){const x=a||{activo:true};
+  const r=await ask({title:a?'Editar administrativo':'Nuevo administrativo',ok:'Guardar',html:`<div class="fg"><label>Nombre completo *</label><input class="inp" id="e-n" value="${esc(x.nombre||'')}"></div>
+    <div class="grid2"><div class="fg"><label>Puesto</label><input class="inp" id="e-p" value="${esc(x.puesto||'')}"></div><div class="fg"><label>Área</label><input class="inp" id="e-a" value="${esc(x.area||'')}"></div></div>
+    <div class="grid2"><div class="fg"><label>Fecha de ingreso *</label><input class="inp" type="date" id="e-i" value="${esc(x.fecha_ingreso||'')}"></div><div class="fg"><label>Correo</label><input class="inp" id="e-m" value="${esc(x.email||'')}"></div></div>
+    <div class="grid2"><div class="fg"><label>Sueldo actual mensual $</label><input class="inp" id="e-s" inputmode="decimal" value="${x.sueldo_mensual??''}"></div><div class="fg"><label>Salario diario IMSS (SBC) $</label><input class="inp" id="e-si" inputmode="decimal" value="${x.sueldo_imss??''}"></div></div>
+    ${a?`<div class="grid2"><label class="tog"><input type="checkbox" id="e-act" ${x.activo?'checked':''} style="accent-color:var(--acc)"> Activo</label><div class="fg"><label>Fecha de baja</label><input class="inp" type="date" id="e-b" value="${esc(x.fecha_baja||'')}"></div></div>`:''}`,
+    onOpen:{collect:m=>{const g=i=>m.querySelector(i)?.value.trim();const n=g('#e-n'),i=g('#e-i');if(!n||!i){toast('Nombre y fecha de ingreso son obligatorios','err');return false}
+      const num=v=>v?Number(v.replace(/[$,\s]/g,'')):null;return{nombre:n,puesto:g('#e-p')||null,area:g('#e-a')||null,fecha_ingreso:i,email:g('#e-m')||null,sueldo_mensual:num(g('#e-s')),sueldo_imss:num(g('#e-si')),
+        ...(a?{activo:m.querySelector('#e-act').checked,fecha_baja:g('#e-b')||null}:{}),updated_at:new Date().toISOString()}}}});if(!r)return;
+  const q=a?sb.from('rh_admin').update(r).eq('admin_uuid',a.admin_uuid).select().single():sb.from('rh_admin').insert(r).select().single();const {data,error}=await q;if(error)return toast(error.message,'err');
+  await loadA();drawList();openAdmin(data.admin_uuid)}
+</script>
+<script>/* navegación móvil lista ↔ detalle */
+(function(){const mq=matchMedia('(max-width:760px)');
+  function init(){const R=document.getElementById('R');if(!R)return setTimeout(init,300);
+    const b=document.createElement('button');b.className='mback';b.type='button';b.innerHTML='‹ Lista';b.onclick=()=>{document.body.classList.remove('mr');R.scrollTop=0};document.body.appendChild(b);
+    if(!mq.matches)document.body.classList.remove('mr');}
+  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',init):init();})();</script>
+</body>
+</html>
