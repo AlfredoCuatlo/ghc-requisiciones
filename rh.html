@@ -243,7 +243,7 @@ const loadJS=src=>new Promise((r,j)=>{if(document.querySelector(`script[src="${s
 async function loadT(){const {data,error}=await sb.from('v_rh_trabajador').select('*').order('nombre').limit(5000);if(error)toast(error.message,'err');T=data||[]}
 async function loadA(){const {data}=await sb.from('rh_admin').select('*,vac:rh_vacacion(dias,fecha_ini)').order('nombre');A=data||[]}
 async function loadSol(){const {data}=await sb.from('rh_solicitud').select('*,t:trab_uuid(nombre,nss,imss_estatus)').order('created_at',{ascending:false}).limit(1000);SOL=data||[]}
-async function loadAl(){const {data}=await sb.from('rh_alerta').select('*,t:trab_uuid(nombre,nss,imss_estatus,puesto),p:project_uuid(project_id,project_name)').order('semana_inicio',{ascending:false}).limit(3000);AL=data||[]}
+async function loadAl(){try{await sb.rpc('rh_alertas_autocerrar')}catch(e){}const {data}=await sb.from('rh_alerta').select('*,t:trab_uuid(nombre,nss,imss_estatus,puesto),p:project_uuid(project_id,project_name)').order('semana_inicio',{ascending:false}).limit(3000);AL=data||[]}
 async function loadSir(){const {data}=await sb.from('rh_obra_siroc').select('*');SIR={};(data||[]).forEach(x=>SIR[x.project_uuid]=x)}
 function obras(){const M={};T.forEach(t=>{if(!t.ult_project_uuid||t.estatus==='Baja')return;const o=M[t.ult_project_uuid]=M[t.ult_project_uuid]||{pid:t.ult_project_uuid,n:0,lab:0,W:[]};o.n++;if(t.dias_4sem>0)o.lab++;o.W.push(t)});
   Object.keys(SIR).forEach(k=>{M[k]=M[k]||{pid:k,n:0,lab:0,W:[]}});return Object.values(M).map(o=>({...o,p:PROJ[o.pid]||{},s:SIR[o.pid]})).sort((a,b)=>b.lab-a.lab||String(a.p.project_id).localeCompare(String(b.p.project_id)))}
@@ -259,6 +259,7 @@ const AT=[['imss_sin_laborar','🔴 En IMSS sin nómina · para dar de baja','Su
 const ADM_C=[['fecha_ingreso','Fecha de ingreso'],['curp','CURP'],['rfc','RFC'],['nss','NSS'],['cp','Código postal'],['telefono','Teléfono'],['tel_emergencia','Teléfono de emergencia'],['sueldo_mensual','Sueldo']];
 let IMSS_DESDE='2026-12-21';
 const semSinNom=t=>{const lw=new Date(hoyMX()+'T12:00:00');lw.setDate(lw.getDate()-((lw.getDay()+6)%7)-7);const d=new Date(IMSS_DESDE+'T12:00:00');if(lw<d)return 0;const base=new Date(Math.max(t.ult_semana?new Date(t.ult_semana+'T12:00:00'):0,d-6048e5));return Math.max(0,Math.min(4,Math.round((lw-base)/6048e5)))};
+const curpNac=c=>{if(!c||!/^[A-Z]{4}\d{6}[HM]/.test(c))return null;const y=+c.slice(4,6),cy=new Date().getFullYear()%100;return `${y>cy?1900+y:2000+y}-${c.slice(6,8)}-${c.slice(8,10)}`};
 const admLlenos=a=>ADM_C.filter(([k])=>a[k]).length;
 function badges(){const sB=$('[data-v="tram"]'),aB=$('[data-v="alert"]');const ns=SOL.filter(s=>s.estado==='Pendiente').length;const ls=AL.length?AL[0].semana_inicio:null;const na=AL.filter(a=>a.semana_inicio===ls&&!a.atendida).length;
   sB.innerHTML='Trámites'+(ns?`<b>${ns}</b>`:'');aB.innerHTML='Alertas'+(na?`<b>${na}</b>`:'');try{parent.postMessage({ghcBadge:'rh',n:ns},'*')}catch(e){}}
@@ -386,7 +387,7 @@ async function altaObra(){const r=await ask({title:'Alta de trabajador de obra',
 async function getCfg(k){const {data}=await sb.from('rh_config').select('valor').eq('clave',k).maybeSingle();return data?.valor||''}
 function fillTpl(tpl,t,empresa,c){const pj=c?.project_uuid&&PROJ[c.project_uuid];const obra=pj?`${pj.project_id} ${pj.project_name||''}`:t.ult_obra?`${t.ult_obra} ${t.ult_obra_nombre||''}`:'por asignar';
   const pr=pj||PROJ[t.ult_project_uuid]||{},fl=d=>d?new Date(d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}):'';const U=x=>x?String(x).toUpperCase():'';
-  const ini=c?.fecha_inicio||t.fecha_ingreso,fin=c?.fecha_fin||(ini?new Date(new Date(ini+'T12:00:00').getTime()+29*864e5).toISOString().slice(0,10):null),sem=c?.sueldo_semanal||t.sueldo_real;
+  const ini=c?.fecha_inicio||t.fecha_ingreso,fin=c?.fecha_fin||(ini?new Date(new Date(ini+'T12:00:00').getTime()+29*864e5).toISOString().slice(0,10):null),sem=c?.sueldo_semanal||t.sueldo_real||t.sueldo_ult;
   const v={nombre:t.nombre,curp:t.curp,rfc:t.rfc,nss:t.nss,cp:t.cp,telefono:t.telefono,tel_emergencia:t.tel_emergencia,contacto_emergencia:t.contacto_emergencia||'',puesto:c?.puesto||t.puesto,obra,empresa,
     fecha_ingreso:t.fecha_ingreso?fmtD(t.fecha_ingreso):'',fecha_inicio:fl(ini),fecha_termino:fl(fin),nombre_mayus:U(t.nombre),puesto_mayus:U(c?.puesto||t.puesto),nacionalidad:'Mexicana',sexo:t.curp&&t.curp.length===18?(t.curp[10]==='H'?'Masculino':t.curp[10]==='M'?'Femenino':''):'',
     lugar_trabajo:U([pr.project_address,pr.project_city_state].filter(Boolean).join(', ')).replace(/\.+$/,''),obra_ciudad:U(pr.project_city_state).replace(/\.+$/,''),siroc:(SIR[c?.project_uuid||t.ult_project_uuid]||{}).numero||'',sueldo_diario:sem?Number(sem/7).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}):'',numero_contrato:c?String(c.numero):'',dias_contrato:'30',
@@ -399,7 +400,7 @@ async function contratoPDF(P){const [tpl,emp]=await Promise.all([getCfg('contrat
   const fn=P.length===1?`Contrato ${P[0][1]?'#'+P[0][1].numero+' ':''}${P[0][0].nombre}.pdf`:`Contratos ${P.length} - ${hoyMX()}.pdf`;
   await html2pdf().set({margin:[16,18,16,18],filename:fn,html2canvas:{scale:P.length>8?1.5:2},pagebreak:{mode:['css','legacy'],avoid:['p','tr']},jsPDF:{unit:'mm',format:'letter'}}).from(el).save();
   toast(P.length>1?P.length+' contratos en un PDF':'Contrato generado','ok')}
-async function emitirPDF(t,renovar){const falta=CAMPOS.filter(([k])=>!t[k]).map(c=>c[1]);if(!t.puesto)falta.push('Puesto');if(!t.sueldo_real)falta.push('Sueldo real');
+async function emitirPDF(t,renovar){const falta=CAMPOS.filter(([k])=>!t[k]).map(c=>c[1]);if(!t.puesto)falta.push('Puesto');if(!t.sueldo_real&&!t.sueldo_ult)falta.push('Sueldo');
   if(falta.length&&!await ask({title:'Faltan datos para el contrato',sub:'Falta: <b>'+falta.join(', ')+'</b>. Esos espacios saldrán en blanco.',ok:'Generar de todos modos'}))return;
   const {data:c,error}=await sb.rpc('rh_contrato_emitir',{p_trab:t.trab_uuid,p_renovar:!!renovar,p_usuario:ME.nombre||ME.email});if(error)return toast(error.message,'err');
   await contratoPDF([[t,c]]);await loadT();if(CUR===t.trab_uuid)openTrab(t.trab_uuid)}
@@ -578,21 +579,36 @@ async function openDocs(k){document.body.classList.add('mr');if(k==='contrato')r
   $('#su-go').onclick=async()=>{const per=$('#su-p').value.trim();if(!per)return toast('Escribe el periodo','err');const b=$('#su-go');b.disabled=true;b.innerHTML='<span class="spin"></span> Cargando…';
     try{const u=await upDoc(file,'sua'),up=await upDoc(pdf,'sua');const {error:de}=await sb.from('rh_documento').insert([{tipo:'SUA',periodo:per,...u,subido_por:ME.nombre||ME.email},{tipo:'SUA',periodo:per,...up,subido_por:ME.nombre||ME.email}]);if(de)throw de;
       let msg='SUA cargado';if(plan&&plan.matches.length){const inact=$('#su-inact')?.checked;const who=ME.nombre||ME.email;let n=0;
-        for(const m of plan.matches){const row={imss_estatus:'Activo',modificado_por:who,updated_at:new Date().toISOString()};if(m.sbc)row.sueldo_imss=m.sbc;if(!m.t.imss_alta)row.imss_alta=new Date().toISOString().slice(0,10);
+        for(const m of plan.matches){const row={imss_estatus:'Activo',...m.fill,modificado_por:who,updated_at:new Date().toISOString()};if(m.sbc)row.sueldo_imss=m.sbc;if(!m.t.imss_alta)row.imss_alta=m.alta||new Date().toISOString().slice(0,10);
           const {error}=await sb.from('nom_trabajador').update(row).eq('trab_uuid',m.t.trab_uuid);if(!error){n++;if(m.t.imss_estatus!=='Activo')await sb.from('nom_trabajador_evento').insert({trab_uuid:m.t.trab_uuid,de:m.t.imss_estatus,a:'Activo',motivo:'IMSS confirmado por SUA '+per,usuario:who})}}
+        for(const m of plan.adm||[]){const row={imss_estatus:'Activo',...m.fill,updated_at:new Date().toISOString()};if(m.sbc)row.sueldo_imss=m.sbc;await sb.from('rh_admin').update(row).eq('admin_uuid',m.t.admin_uuid)}
+        const ids=plan.matches.map(m=>m.t.trab_uuid);if(ids.length)await sb.from('rh_solicitud').update({estado:'Hecha',respuesta:'Confirmado por SUA '+per,atendido_por:who,atendido_at:new Date().toISOString()}).eq('tipo','alta_imss').in('estado',['Pendiente','En proceso']).in('trab_uuid',ids);
         if(inact&&plan.fuera.length){const ids=plan.fuera.map(t=>t.trab_uuid);await sb.from('nom_trabajador').update({imss_estatus:'Inactivo',imss_baja:new Date().toISOString().slice(0,10),modificado_por:who}).in('trab_uuid',ids)}
-        msg+=` · ${n} con IMSS activo${inact&&plan.fuera.length?' · '+plan.fuera.length+' pasaron a Inactivo':''}`}
+        msg+=` · ${n} con IMSS activo${plan.adm?.length?' · '+plan.adm.length+' administrativos':''}${inact&&plan.fuera.length?' · '+plan.fuera.length+' pasaron a Inactivo':''}`}
       toast(msg,'ok');await loadT();openDocs('sua')}catch(x){toast(x.message,'err');b.disabled=false;b.textContent='Cargar'}}}
 async function planSUA(file){await loadJS('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
-  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const rows=[];wb.SheetNames.forEach(n=>rows.push(...XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false})));
-  let hi=-1,ci=-1,si=-1;for(let i=0;i<Math.min(rows.length,40)&&ci<0;i++){(rows[i]||[]).forEach((c,j)=>{const s=String(c||'').toLowerCase();if(ci<0&&/(^|\W)(nss|n\.?s\.?s\.?|afiliaci|seguro social)/.test(s)){ci=j;hi=i}if(/sbc|sdi|salario diario|salario base|integrado/.test(s))si=j})}
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',raw:true,cellDates:true});const rows=[];wb.SheetNames.forEach(n=>rows.push(...XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,dateNF:'dd/mm/yyyy'})));
+  let hi=-1,ci=-1,si=-1,ai=-1;for(let i=0;i<Math.min(rows.length,40)&&ci<0;i++){(rows[i]||[]).forEach((c,j)=>{const s=String(c||'').toLowerCase();if(ci<0&&/(^|\W)(nss|n\.?s\.?s\.?|afiliaci|seguro social)/.test(s)){ci=j;hi=i}if(/sbc|sdi|salario diario|salario base|integrado/.test(s))si=j;if(/alta|ingreso|movimiento/.test(s)&&/fec|alta/.test(s))ai=j})}
   const nssOf=v=>String(v||'').replace(/\D/g,'');
   if(ci<0){for(let i=0;i<Math.min(rows.length,60);i++){const j=(rows[i]||[]).findIndex(c=>nssOf(c).length===11);if(j>=0){ci=j;hi=i-1;break}}}
   if(ci<0)throw new Error('no encontré una columna de NSS (11 dígitos)');
-  const byNss={};T.forEach(t=>{if(t.nss)byNss[t.nss]=t});const seen=new Set(),matches=[],nuevos=[];
-  rows.slice(hi+1).forEach(r=>{const n=nssOf(r[ci]);if(n.length!==11||seen.has(n))return;seen.add(n);const t=byNss[n];const sbc=si>=0?Number(String(r[si]||'').replace(/[$,\s]/g,''))||null:null;if(t)matches.push({t,sbc});else nuevos.push({n,row:r})});
+  if(!A.length){const {data}=await sb.from('rh_admin').select('*');A=data||[]}
+  const N=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim();
+  const RCURP=/^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$/,RRFC=/^[A-ZÑ&]{4}\d{6}[A-Z0-9]{3}$/;
+  const fecha=v=>{const x=String(v||'').trim();let m=x.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}m=x.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:null};
+  const ix=(L,key)=>{const M={},dup=new Set();L.forEach(x=>{const k=key(x);if(!k)return;if(M[k])dup.add(k);M[k]=x});dup.forEach(k=>delete M[k]);return M};
+  const tN=ix(T,t=>t.nss),tC=ix(T,t=>t.curp),tNm=ix(T.filter(t=>!t.nss),t=>N(t.nombre)),aN=ix(A,a=>a.nss),aC=ix(A,a=>a.curp),aNm=ix(A.filter(a=>!a.nss),a=>N(a.nombre));
+  const seen=new Set(),matches=[],adm=[],nuevos=[];let fills=0;
+  rows.slice(hi+1).forEach(r=>{const n=nssOf(r[ci]);if(n.length!==11||seen.has(n))return;seen.add(n);
+    const cells=(r||[]).map(c=>String(c||'').trim().toUpperCase());const curp=cells.find(c=>RCURP.test(c))||null,rfc=cells.find(c=>RRFC.test(c))||null;
+    const nom=N(cells.filter(c=>/^[A-ZÁÉÍÓÚÑ ]{5,}$/.test(c)&&c.split(' ').length>=2).sort((x,y)=>y.length-x.length)[0]);
+    const alta=ai>=0?fecha(r[ai]):null,sbc=si>=0?Number(String(r[si]||'').replace(/[$,\s]/g,''))||null:null;
+    const t=tN[n]||(curp&&tC[curp])||(nom&&tNm[nom]);const a=!t&&(aN[n]||(curp&&aC[curp])||(nom&&aNm[nom]));const who=t||a;
+    if(!who)return nuevos.push({n,row:r});
+    const fill={};if(!who.nss)fill.nss=n;if(curp&&!who.curp)fill.curp=curp;if(rfc&&!who.rfc)fill.rfc=rfc;if(alta&&!who.fecha_ingreso)fill.fecha_ingreso=alta;if(Object.keys(fill).length)fills++;
+    (t?matches:adm).push({t:who,sbc,fill,alta})});
   const fuera=T.filter(t=>t.imss_estatus==='Activo'&&t.nss&&!seen.has(t.nss));
-  return{matches,nuevos,fuera,html:`<div class="banner"><span>Encontré <b>${seen.size}</b> NSS en el archivo: <b>${matches.length}</b> coinciden con trabajadores (quedarán con IMSS Activo${si>=0?' y su SBC':''}); <b>${nuevos.length}</b> no están en la base${nuevos.length?' (revísalos: puede faltar su NSS en el perfil)':''}.</span></div>
+  return{matches,adm,nuevos,fuera,html:`<div class="banner"><span>Encontré <b>${seen.size}</b> NSS en el archivo: <b>${matches.length}</b> trabajadores de obra${adm.length?' y <b>'+adm.length+'</b> administrativos':''} quedarán con IMSS Activo${si>=0?' y su SBC':''}.${fills?` A <b>${fills}</b> se les completan datos que faltaban (NSS, CURP, RFC o fecha de alta).`:''} <b>${nuevos.length}</b> no están en la base${nuevos.length?' (revísalos)':''}.</span></div>
     ${fuera.length?`<label class="tog" style="font-weight:500"><input type="checkbox" id="su-inact" style="accent-color:var(--acc)"> Pasar a <b>Inactivo</b> a los ${fuera.length} que hoy tienen IMSS Activo y no aparecen en este SUA</label>`:''}
     ${nuevos.length?`<details><summary class="hint" style="cursor:pointer">Ver NSS que no están en la base (${nuevos.length})</summary><div class="hint mono">${nuevos.slice(0,200).map(x=>x.n+' · '+esc((x.row||[]).filter(c=>/[a-z]{3}/i.test(String(c))).slice(0,1).join(''))).join('<br>')}</div></details>`:''}`}}
 async function openMachote(){const [tpl,emp]=await Promise.all([getCfg('contrato_machote'),getCfg('empresa')]);const ej=T.find(t=>t.campos_llenos>=5&&t.ult_project_uuid)||T.find(t=>t.campos_llenos>=5)||T[0]||{nombre:'Juan Pérez López'};const ejc=ej.con_uuid?{numero:ej.con_numero,fecha_inicio:ej.con_inicio,fecha_fin:ej.con_fin,project_uuid:ej.ult_project_uuid}:null;
@@ -643,7 +659,7 @@ async function editAdmin(a){const x=a||{activo:true};
     onOpen:{collect:m=>{const g=i=>m.querySelector(i)?.value.trim();const n=g('#e-n'),i=g('#e-i');if(!n){toast('El nombre es obligatorio','err');return false}
       const P={curp:g('#e-curp').toUpperCase()||null,rfc:g('#e-rfc').toUpperCase()||null,nss:g('#e-nss').replace(/\D/g,'')||null,cp:g('#e-cp').replace(/\D/g,'')||null,telefono:g('#e-tel').replace(/\D/g,'')||null,tel_emergencia:g('#e-te').replace(/\D/g,'')||null};
       for(const k in P){if(P[k]&&VALID[k]&&!VALID[k][0](P[k])){toast('Revisa: '+VALID[k][1],'err');return false}}
-      const num=v=>v?Number(v.replace(/[$,\s]/g,'')):null;return{nombre:n,...P,contacto_emergencia:g('#e-ce')||null,fecha_nacimiento:g('#e-fn')||null,imss_estatus:m.querySelector('#e-im').value,notas:g('#e-no')||null,puesto:g('#e-p')||null,area:g('#e-a')||null,fecha_ingreso:i||null,email:g('#e-m')||null,sueldo_mensual:num(g('#e-s')),sueldo_imss:num(g('#e-si')),
+      const num=v=>v?Number(v.replace(/[$,\s]/g,'')):null;return{nombre:n,...P,contacto_emergencia:g('#e-ce')||null,fecha_nacimiento:g('#e-fn')||curpNac(P.curp),imss_estatus:m.querySelector('#e-im').value,notas:g('#e-no')||null,puesto:g('#e-p')||null,area:g('#e-a')||null,fecha_ingreso:i||null,email:g('#e-m')||null,sueldo_mensual:num(g('#e-s')),sueldo_imss:num(g('#e-si')),
         ...(a?{activo:m.querySelector('#e-act').checked,fecha_baja:g('#e-b')||null}:{}),updated_at:new Date().toISOString()}}}});if(!r)return;
   const q=a?sb.from('rh_admin').update(r).eq('admin_uuid',a.admin_uuid).select().single():sb.from('rh_admin').insert(r).select().single();const {data,error}=await q;if(error)return toast(error.message,'err');
   await loadA();drawList();openAdmin(data.admin_uuid)}
