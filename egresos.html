@@ -408,6 +408,27 @@ function connError(e, retryFn) {
 }
 function setSrc(state, txt) { $("#src-dot").className = "dot " + state; $("#src-txt").textContent = txt; }
 
+/* ---------- Partidas de la OC (se piden al desplegar) ---------- */
+const ITEMS = new Map(), ITEMS_PEND = new Set();
+function itemsHtml(o) {
+  if (!ITEMS.has(o.oc)) { loadItems(o.oc); return `<div class="muted" style="margin-top:8px">Cargando partidas…</div>`; }
+  const L = ITEMS.get(o.oc);
+  if (L === null) return `<div class="muted" style="margin-top:8px">No se pudieron leer las partidas.</div>`;
+  if (!L.length) return `<div class="muted" style="margin-top:8px">La OC no tiene partidas capturadas.</div>`;
+  const tot = L.reduce((s, i) => s + (+i.importe || (+i.cantidad || 0) * (+i.precio_unitario || 0)), 0);
+  return `<table style="margin-top:8px;max-width:900px"><thead><tr><th>Partida</th><th class="n">Cant.</th><th>Unidad</th><th class="n">P. unitario</th><th class="n">Importe</th></tr></thead><tbody>${L.map(i => {
+    const imp = +i.importe || (+i.cantidad || 0) * (+i.precio_unitario || 0);
+    return `<tr><td>${esc(i.descripcion || i.concepto || "—")}${+i.descuento_pct ? ` <span class="muted">(${esc(String(i.descuento_pct))}% desc.)</span>` : ""}</td><td class="n">${esc(String(i.cantidad ?? ""))}</td><td>${esc(i.unidad || "")}</td><td class="n">${money(+i.precio_unitario || 0)}</td><td class="n">${money(imp)}</td></tr>`;
+  }).join("")}${L.length > 1 ? `<tr><td colspan="4" style="text-align:right;font-weight:700">Suma de partidas</td><td class="n" style="font-weight:700">${money(tot)}</td></tr>` : ""}</tbody></table>`;
+}
+async function loadItems(oc) {
+  if (ITEMS_PEND.has(oc)) return; ITEMS_PEND.add(oc);
+  try { const r = await rpc("egresos_items", { p_oc: oc }); ITEMS.set(oc, Array.isArray(r.data) ? r.data : []); }
+  catch (e) { ITEMS.set(oc, null); }
+  ITEMS_PEND.delete(oc);
+  try { renderOcTable(baseFiltered()); } catch (e) {}
+}
+
 /* ---------- Catalog ---------- */
 async function loadCatalog(refresh) {
   setSrc("wait", "Leyendo proyectos…");
@@ -820,7 +841,7 @@ function renderOcTable(set) {
       <div><span>Tipo de pago</span>${esc(o.tpago || "—")}${o.cred ? " · crédito: " + esc(o.cred) : ""}</div><div><span>Fecha de entrega</span>${fdate(o.fent)}</div>
       <div><span>Solicitó</span>${esc(o.solic || "—")}</div><div><span>Residente</span>${esc(o.res || "—")}</div>
       <div><span>Factura en sistema</span>${o.fact ? "Sí" : "No"}</div><div><span>RFP</span><span class="mono" style="display:inline;color:inherit;font-size:12px">${esc(o.rfp)}</span>${o.f < .9999 ? " · " + pct(o.f, 0) + " de la OC" : ""}</div>
-    </div><div style="margin-top:6px">${esc(o.desc)}</div>${pays}</td></tr>`;
+    </div><div style="margin-top:6px">${esc(o.desc)}</div>${itemsHtml(o)}${pays}</td></tr>`;
   }).join("");
   $("#oc-table").innerHTML = `<thead><tr>${cols.map(([k,l,n]) => `<th class="${n === "n" ? "n " : ""}${n === true ? "" : "sort"}" ${n === true ? "" : `data-k="${k}"`}>${l}${arrow(k)}</th>`).join("")}</tr></thead><tbody>${body || `<tr><td colspan="${ncol}" class="empty">Ninguna OC coincide con los filtros.</td></tr>`}</tbody>`;
   $("#oc-table").querySelectorAll("th.sort").forEach(th => th.onclick = () => { const k = th.dataset.k; OC_SORT = { k, dir: OC_SORT.k === k ? -OC_SORT.dir : (["total","pagado","saldo","date"].includes(k) ? -1 : 1) }; renderOcTable(baseFiltered()); });
