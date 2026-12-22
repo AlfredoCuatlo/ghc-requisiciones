@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Registro de Pagos · GHC</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
-<link rel="icon" type="image/png" href="ghc-icon.png"><link rel="apple-touch-icon" href="ghc-icon.png">
+<link rel="icon" type="image/png" href="ghc-app-icon.png?v=2"><link rel="apple-touch-icon" href="ghc-app-180.png?v=2">
 <script>try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-compras-auth')||localStorage.getItem('ghc-req-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}
 if(window.top===window)location.replace('index.html#pagos');else document.documentElement.classList.add('emb');</script>
 <style>html.emb .blogo{display:none!important}html.emb .brand>div{border-left:none!important;padding-left:0!important}html.emb .appnav{display:none!important}html.emb #mseg [data-m=fot]{display:none!important}</style>
@@ -413,6 +413,90 @@ html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
   .R{padding:16px!important}
   .mgrid,.c3,.c4{grid-template-columns:1fr 1fr!important}
 }
+
+/* v6.5 Pagos sobrio: misma línea visual que RH/Compras; color solo donde informa */
+:root{--grn:#1A5C38;--grn-bg:#E8F5EE;--amb:#7A4F00;--amb-bg:#FEF3DC;--red:#991B1B;--red-bg:#FEE2E2;--blu:var(--acc);--blu-bg:var(--acc-lt);--cash-bg:var(--s2)}
+body{font-family:var(--sans)}
+/* lista */
+.oitem{padding:10px 13px!important}
+.oitem.sel{background:var(--acc-lt)!important;box-shadow:inset 3px 0 0 var(--acc)}
+.oitem.oitem-hoy,.oitem.oitem-atras{background:transparent;border-left:0}
+.or1{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-width:0}
+.or1b{margin-top:2px}
+.oprov{font-size:13px;font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.omnt{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--txt);flex-shrink:0}
+.oproj{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.onum{font-family:var(--mono);font-size:10.5px;color:var(--mut);font-weight:500}
+.ometa{font-size:10.5px;color:var(--mut2);margin-top:3px}
+.f-hoy{color:var(--acc)}.f-atr{color:var(--red)}
+.st{font-size:10.5px;font-weight:600;color:var(--mut);white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;gap:5px}
+.st::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--bdr2)}
+.st-bu{color:var(--acc)}.st-bu::before{background:var(--acc)}
+.st-bp{color:var(--amb)}.st-bp::before{background:#D89B2B}
+.st-bk::before{background:var(--grn)}
+.st-bc{text-decoration:line-through}
+.mbar{height:2px;margin-top:6px;background:var(--s3,#E5E3DB)}.mfill{background:var(--acc)!important}
+.oitem.can .onum,.oitem.can .oprov{color:var(--mut)}
+/* insignias: neutras */
+.bdg,.stlrg{background:var(--s2)!important;color:var(--mut)!important;border:0;font-weight:700}
+.bu,.stlrg.bu{background:var(--acc-lt)!important;color:var(--acc)!important}
+.bp,.stlrg.bp{background:var(--amb-bg)!important;color:var(--amb)!important}
+.ptbdg,.obdg,.dbdg{background:transparent!important;color:var(--mut)!important;padding:0!important;font-weight:600}
+.obdgs{display:none!important}
+/* encabezado y pestañas como el resto de la app */
+.topnav{background:var(--s2)!important;border:0!important;border-radius:10px!important;padding:3px!important;gap:3px!important}
+.topnav .tn{padding:7px 8px!important;font-size:11.5px!important;letter-spacing:0!important;border-radius:8px!important;color:var(--mut)!important;background:transparent!important}
+.topnav .tn.on{background:var(--surface)!important;color:var(--acc)!important;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card{border-radius:var(--rl)!important;box-shadow:none!important}
+.chd,.chd.cash{background:var(--surface)!important}
+.bcan{background:transparent!important;border:1px solid var(--bdr)!important;color:var(--mut)!important;font-weight:600!important}
+.bcan:hover{color:var(--red)!important;border-color:var(--red)!important}
+/* montos en tinta; solo el saldo destaca */
+.at,.ag,.ar,.aval{color:var(--txt)!important}
+.ar{font-weight:800}
+.ait div[style*="--grn"],.ait div[style*="6d28d9"]{color:var(--mut)!important}
+.afill{background:var(--acc)!important}
+/* detalle: rejilla fluida y sin celdas vacías */
+.mgrid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))!important}
+.mit{border-right:0!important;border-bottom:1px solid var(--bdr)!important}
+.mit.full{grid-column:1/-1}.mit.half{grid-column:span 2}
+.mit.vacio{display:none!important}
+.pdocs{display:flex;gap:8px;flex-wrap:wrap;padding:10px 22px;border-top:1px solid var(--bdr)}
+.pdocs a{font-size:12px;font-weight:700;color:var(--acc);text-decoration:none;border:1px solid var(--bdr);border-radius:8px;padding:6px 10px;background:#fff}
+/* registrar pago */
+.phd{background:var(--s2)!important;color:var(--txt)!important}
+.phd h2,.phd *{color:var(--txt)!important}
+.oopt{padding:9px 12px!important;border-width:1px!important}
+.oopt.sel{border-color:var(--acc)!important;background:var(--acc-lt)!important;box-shadow:none!important}
+.otype{color:var(--mut)!important}
+.oemp{color:var(--mut)!important}
+/* tablero */
+.dash-card .dash-val,.dash-card.hot .dash-val,.dash-card.ok .dash-val,.dash-card.warn .dash-val{color:var(--txt)!important}
+.dash-card{box-shadow:none!important}
+.anom-section{border-radius:var(--rl)!important}
+.anom-hd,.anom-hd.amb{background:var(--surface)!important;border-bottom:1px solid var(--bdr)!important;color:var(--txt)!important;box-shadow:inset 3px 0 0 var(--red)}
+.anom-hd.amb{box-shadow:inset 3px 0 0 #D89B2B}
+.anom-row div[style*="--red"]{color:var(--txt)!important}
+.top-amt{color:var(--txt)!important}
+.chart-svg .bar{fill:var(--acc)}
+/* calendario */
+.cal-oc,.cal-oc.fut,.cal-oc.hoy{background:var(--s2)!important;color:var(--txt)!important;border-left:2px solid var(--acc)}
+.cal-oc.atras{background:var(--s2)!important;color:var(--red)!important;border-left:2px solid var(--red)}
+/* caja chica */
+.cc-card{box-shadow:none!important}
+.cc-card.zero{padding:10px 12px!important}
+.cc-card.zero .cc-stat,.cc-card.zero .cc-meta{display:none}
+.cc-card.zero .cc-saldo{font-size:14px!important;color:var(--mut)!important}
+.cc-saldo.pos{color:var(--txt)!important}
+.cc-btn{background:#fff!important;color:var(--txt)!important;border:1px solid var(--bdr)!important}
+.cc-btn.primary{background:var(--acc)!important;color:#fff!important;border-color:var(--acc)!important}
+.cc-card div[style*="red-bg"]{background:transparent!important;padding:0!important}
+.notif-bar{background:var(--acc)!important}
+.hmnt{color:var(--txt)!important;font-size:14px!important}
+.hmed{background:transparent!important;padding:0!important}
+.hbtn,.hbtn.danger{background:transparent!important;border:0!important;color:var(--mut)!important;font-weight:600!important;padding:2px 0!important}
+.hbtn.danger:hover{color:var(--red)!important;background:transparent!important}
+.toast.ok{background:var(--txt)!important}
 </style>
 </head>
 <body>
@@ -720,7 +804,7 @@ async function refreshOCs(silent) {
             'tipo_compra,detalle_compra,descripcion_general,tipo_pago,ventaja_proveedor,' +
             'subtotal,descuento,iva_monto,total,total_a_pagar,monto_pago_pct,status,oc_date,fecha_entrega,fecha_pago,notas,' +
             'solicitud_por,supervisor,residente_responsable,correo_residente,correo_supervisor,correo_solicitud,correo_proveedor,' +
-            'items_json,plan_pagos_json';
+            'items_json,plan_pagos_json,factura_pdf_url,cotizacion_origen_url';
   let allOC = [];
   let _ofs = 0;
   const _step = 1000;
@@ -971,52 +1055,23 @@ function renderList() {
     const bc  = badgeCls(o.status);
     const canCls = o.status === 'Cancelado' ? ' can' : '';
 
-    // fecha_pago badge
     const cf = clasificarFecha(o.fecha_pago, o);
-    let fechaBdg = '', fechaLineCls = '';
-    if (o.status !== 'Cancelado' && o.status !== 'Pagado') {
-      if (cf === 'hoy') {
-        fechaBdg = `<span class="dbdg dhoy">HOY</span>`;
-        fechaLineCls = ' oitem-hoy';
-      } else if (cf === 'atras') {
-        fechaBdg = `<span class="dbdg datras">ATRASADA</span>`;
-        fechaLineCls = ' oitem-atras';
-      } else if (cf === 'futuro' && o.fecha_pago) {
-        fechaBdg = `<span class="dbdg dfut">${fmtD(o.fecha_pago)}</span>`;
-      }
-    }
-
-    // tipo_pago badge
+    const abierta = o.status !== 'Cancelado' && o.status !== 'Pagado';
+    let fecha = '', fechaLineCls = '';
+    if (abierta && cf === 'hoy') { fecha = '<b class="f-hoy">Hoy</b>'; fechaLineCls = ' oitem-hoy'; }
+    else if (abierta && cf === 'atras') { fecha = `<b class="f-atr">Atrasada · ${fmtD(o.fecha_pago)}</b>`; fechaLineCls = ' oitem-atras'; }
+    else if (abierta && o.fecha_pago) fecha = fmtD(o.fecha_pago);
     const ct = clasificarTipoPago(o.tipo_pago);
-    let tpBdg = '';
-    if (ct === 'cajachica') tpBdg = `<span class="ptbdg ptcc">Caja chica</span>`;
-    else if (ct === 'efectivo') tpBdg = `<span class="ptbdg ptef">Efectivo</span>`;
-    else if (ct === 'transferencia') tpBdg = `<span class="ptbdg pttrans">Transf.</span>`;
-    else if (ct === 'tarjeta') tpBdg = `<span class="ptbdg ptcard">Tarjeta</span>`;
-    else if (o.tipo_pago) tpBdg = `<span class="ptbdg ptotro">${o.tipo_pago}</span>`;
-
-    // Parcialidades indicator
+    const tp = ({cajachica:'Caja chica',efectivo:'Efectivo',transferencia:'Transferencia',tarjeta:'Tarjeta'})[ct] || o.tipo_pago || '';
     const hasPlan = Array.isArray(o.plan_pagos_json) && o.plan_pagos_json.length > 1;
-    const planBdg = hasPlan ? `<span class="bdg" style="background:#ede9fe;color:#4c1d95;font-size:9px">PARCIALIDADES</span>` : '';
-
+    const esSol = (o.notas||'').startsWith('Solicitud de pago');
+    const meta = [tp, fecha, hasPlan ? o.plan_pagos_json.length+' parcialidades' : '', esSol ? 'Solicitud de pago' : ''].filter(Boolean).join(' · ');
+    const stTxt = o.status === 'Parcialmente pagada' ? 'Parcial' : o.status;
     return `<div class="oitem${canCls}${fechaLineCls} ${sel}" onclick="pick('${o.oc_uuid}')">
-      <div class="or1">
-        <div style="min-width:0">
-          <div class="onum">${o.oc_number}</div>
-          <div class="oprov">${o.proveedor_nombre_corto||'—'}</div>
-          <div class="oproj">${o.project_name||'—'}</div>
-          <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap">${tpBdg}${planBdg}</div>
-        </div>
-        <div style="text-align:right;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:3px">
-          <div class="omnt">${fmt(tot)}</div>
-          <span class="bdg ${bc}">${o.status}</span>
-          ${fechaBdg}
-        </div>
-      </div>
-      <div class="or2">
-        <div class="mbar"><div class="mfill" style="background:${o.status==='Cancelado'?'var(--mut)':'var(--grn)'};width:${pct}%"></div></div>
-        <div class="mpct">${Math.round(pct)}%</div>
-      </div>
+      <div class="or1"><div class="oprov">${o.proveedor_nombre_corto||'—'}</div><div class="omnt">${fmt(tot)}</div></div>
+      <div class="or1 or1b"><div class="oproj"><span class="onum">${o.oc_number}</span> · ${o.project_name||'—'}</div><span class="st st-${bc}">${stTxt}</span></div>
+      ${meta ? `<div class="ometa">${meta}</div>` : ''}
+      ${pct > 0 && pct < 100 && o.status !== 'Cancelado' ? `<div class="mbar"><div class="mfill" style="width:${pct}%"></div></div>` : ''}
     </div>`;
   }).join('') + _hb;
 }
@@ -1253,6 +1308,7 @@ function renderDetail() {
     Esta OC no admite más pagos — estatus: <strong>${o.status}</strong>
   </div>`}
   `;
+  pgLimpiarDetalle(o);
 
   // live monto preview
   const mi = document.getElementById('pmonto');
@@ -1263,6 +1319,14 @@ function renderDetail() {
     const h = document.getElementById('mhint');
     if (h) h.className = v > pend+0.01 ? 'hint warn' : 'hint';
   });
+}
+
+function pgLimpiarDetalle(o){
+  const vb=document.getElementById('vista-body');if(!vb)return;
+  vb.querySelectorAll('.mit').forEach(m=>{const v=(m.querySelector('.mval')?.textContent||'').trim();if(!v||v==='—'||v==='-')m.classList.add('vacio')});
+  const docs=[[o.factura_pdf_url,(o.notas||'').startsWith('Solicitud de pago')?'📎 Recibo / línea de captura':'📎 Factura'],[o.cotizacion_origen_url,'📎 Cotización']].filter(x=>x[0]);
+  const g=vb.querySelector('.mgrid');
+  if(docs.length&&g)g.insertAdjacentHTML('afterend',`<div class="pdocs">${docs.map(([u,l])=>`<a href="${esc2(u)}" target="_blank" rel="noopener">${l}</a>`).join('')}</div>`);
 }
 
 // ── BUILD ORIGEN OPTIONS ──
@@ -1647,7 +1711,7 @@ function renderDashboard(){
     if (fp >= tStr && fp <= endMonth.toISOString().split('T')[0]) porMes += saldo;
     const fpDate = new Date(fp+'T00:00:00');
     if (fpDate >= hoy && (fpDate - hoy)/(1000*60*60*24) <= 7) porSem += saldo;
-    if (fpDate < hoy) { cntAtras++; montoAtras += saldo; }
+    if (clasificarFecha(o.fecha_pago,o)==='atras') { cntAtras++; montoAtras += saldo; }
   });
 
   // Pagado último 30 días
@@ -1706,7 +1770,7 @@ function renderDashboard(){
       <div class="chart-hd"><div class="ctitle">Pagos últimos 14 días</div><div style="font-size:10px;color:var(--mut);font-family:var(--mono)">máx: ${fmt(maxV)}</div></div>
       <div class="chart-body"><svg class="chart-svg" viewBox="0 0 ${chartW} ${chartH}" preserveAspectRatio="none">
         <line class="ax" x1="${padL}" y1="${padT+innerH}" x2="${chartW-padR}" y2="${padT+innerH}"/>
-        <text class="lbl" x="${padL-4}" y="${padT+8}" text-anchor="end">${fmt(maxV).replace('.00','')}</text>
+        <text class="lbl" x="${padL-4}" y="${padT+8}" text-anchor="end">${maxV>=1e6?'$'+(maxV/1e6).toFixed(1)+'M':maxV>=1e3?'$'+Math.round(maxV/1e3)+'k':fmt(maxV)}</text>
         <text class="lbl" x="${padL-4}" y="${padT+innerH+4}" text-anchor="end">0</text>
         ${bars}
       </svg></div>

@@ -477,7 +477,7 @@ textarea.i{min-height:60px;resize:vertical}
  .crow{grid-template-columns:1fr 100px 100px 34px}
 }
 
-.tabs5{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:var(--s3);border-radius:14px;padding:3px;margin:0 0 10px}
+.tabs5{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;background:var(--s3);border-radius:14px;padding:3px;margin:0 0 10px}
 .tabs5 a{display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:var(--mut);font-weight:700;font-size:10px;padding:5px 2px 4px;border-radius:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tabs5 a span{font-size:17px;line-height:1.1}
 .tabs5 a.on{background:#fff;color:var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.1)}
@@ -525,7 +525,7 @@ details.itd[open]>summary{border-bottom:1px solid var(--bdr);background:var(--s2
 .lhead div{margin-top:12px;font-size:12px;font-weight:700;color:var(--acc);letter-spacing:.02em}
 .mark.logo{background:#fff url(ghc-mark.png) center/78% auto no-repeat;border:1px solid var(--bdr);color:transparent}
 </style>
-<link rel="icon" type="image/png" href="ghc-icon.png"><link rel="apple-touch-icon" href="ghc-icon.png">
+<link rel="icon" type="image/png" href="ghc-app-icon.png?v=2"><link rel="apple-touch-icon" href="ghc-app-180.png?v=2">
 <style id="ios-fix">/* v5.5 iPhone */
 html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
 @media (max-width:820px){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{font-size:16px!important}}
@@ -797,6 +797,9 @@ function route(){
   if(h.startsWith('sub/'))return viewSub(h.slice(4));
   if(h==='des')return viewDesList();
   if(h.startsWith('des/'))return viewDes(h.slice(4));
+  if(h==='pagos')return viewPagList();
+  if(h==='pagos/nuevo')return viewPagNew();
+  if(h.startsWith('pagos/'))return viewPag(h.slice(6));
   if(h==='fotos')return viewFotos();
   return viewHome();
 }
@@ -1679,9 +1682,10 @@ window.addEventListener('online',()=>{netState();
 netState();
 document.addEventListener('DOMContentLoaded',boot);
 </script>
-<script src="res-nomina.js?v=52"></script>
+<script src="res-nomina.js?v=53"></script>
 <script src="res-sub.js?v=52"></script>
 <script src="res-rh.js?v=5"></script>
+<script src="res-pagos.js?v=1"></script>
 <script src="res-social.js?v=43"></script>
 </body>
 </html>

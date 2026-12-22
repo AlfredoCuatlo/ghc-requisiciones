@@ -315,7 +315,7 @@ tr.edrow td{background:#FFFBEB}tr.edrow td:first-child{box-shadow:inset 3px 0 0 
 .lhd-top{flex-wrap:nowrap!important}.brand{min-width:0;flex:1}.brand>div{min-width:0}.brand h1,.brand p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blogo{height:15px!important;flex-shrink:0}
 .nm-in{border:1px solid transparent;background:transparent;font:inherit;font-weight:600;font-size:12.5px;padding:3px 6px;margin:-3px -6px;border-radius:6px;width:100%;max-width:240px;color:var(--txt)}.nm-in:hover{border-color:var(--bdr);background:#fff}.nm-in:focus{outline:none;border-color:var(--acc);background:#fff}
 </style>
-<link rel="icon" type="image/png" href="ghc-icon.png"><link rel="apple-touch-icon" href="ghc-icon.png">
+<link rel="icon" type="image/png" href="ghc-app-icon.png?v=2"><link rel="apple-touch-icon" href="ghc-app-180.png?v=2">
 
 <style>
 html,body{height:100%!important;overflow:hidden!important}.adm-scroll{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -415,7 +415,7 @@ const S={me:null};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m,k){const t=document.createElement('div');t.className='toast'+(k?' '+k:'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),k==='err'?5000:2800)}
-const MODS=[['requisiciones','📦 Requisiciones'],['compras','🛒 Compras'],['oc','🧾 OCs'],['pagos','💳 Pagos'],['rfp','📑 RFP'],['rfp_aprobar','✅ Aprobar RFP'],['presupuestos','📝 Pedir presupuesto'],['presupuestos_area','📐 Área presup.'],['rh','👥 RH'],['egresos','📊 Egresos'],['obras','📸 Obras']];
+const MODS=[['requisiciones','📦 Requisiciones'],['compras','🛒 Compras'],['oc','🧾 OCs'],['pagos','💳 Pagos'],['pagos_solicitar','💸 Solicitar pagos'],['rfp','📑 RFP'],['rfp_aprobar','✅ Aprobar RFP'],['presupuestos','📝 Pedir presupuesto'],['presupuestos_area','📐 Área presup.'],['rh','👥 RH'],['egresos','📊 Egresos'],['obras','📸 Obras']];
 const ALL=['requisiciones','compras','oc','pagos','rfp','rfp_aprobar','presupuestos','presupuestos_area','rh','egresos','obras','admin'];
 let DEF={residente:['requisiciones','obras'],compras:['compras','oc','obras'],admin:ALL};let PF=[];
 function ask({title,sub='',input=false,placeholder='',ok='Aceptar',danger=false}){return new Promise(res=>{
@@ -481,10 +481,11 @@ function draw(){
    <td class="c-who"><div class="who"><div class="av" ${u.foto_url?`style="background-image:url('${esc(u.foto_url)}')"`:''}>${u.foto_url?'':esc(ini(u.nombre||u.email))}</div><div style="min-width:0;flex:1"><input class="nm-in" data-nm="${esc(u.email)}" value="${esc(u.nombre||'')}" placeholder="Escribe el nombre" title="Toca para editar el nombre"><small>${esc(u.email)}</small>
      <div class="who2"><select data-rol="${esc(u.email)}">${PF.map(p=>`<option value="${p.clave}" ${u.rol===p.clave?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select>${ACC.has(u.email)?'<span class="acc-ok">✓ Cuenta</span>':'<span class="acc-no">Sin cuenta</span>'}</div></div></div></td>
    <td class="m"><label class="sw" title="Activo"><input type="checkbox" data-act="${esc(u.email)}" ${u.activo?'checked':''}><span></span></label></td>
-   ${MODS.map(([k,l])=>`<td class="m${k==='egresos'?' egr':''}"><label class="sw" title="${esc(l)}${k==='obras'?' · todos tienen Obras':adm?' · los administradores tienen todo':''}"><input type="checkbox" data-mod="${k}" data-u="${esc(u.email)}" ${m.has(k)||k==='obras'?'checked':''} ${adm||k==='obras'?'disabled':''}><span></span></label></td>`).join('')}
+   ${MODS.map(([k,l])=>`<td class="m${k==='egresos'?' egr':''}"><label class="sw" title="${esc(l)}${k==='obras'?' · todos tienen Obras':adm?' · los administradores tienen todo':''}"><input type="checkbox" data-mod="${k}" data-u="${esc(u.email)}" ${k==='pagos_solicitar'?((u.modulos||[]).includes(k)?'checked':''):(m.has(k)||k==='obras'?'checked':'')} ${(adm&&k!=='pagos_solicitar')||k==='obras'?'disabled':''}><span></span></label></td>`).join('')}
    <td class="c-pw"><button class="abtn" data-pw="${esc(u.email)}" title="Contraseña">🔑<span class="pwl"> Contraseña</span></button></td></tr>`}).join('')||'<tr><td colspan="20" class="lempty">Sin usuarios con este filtro.</td></tr>';
   const upd=async(email,patch,msg)=>{const {error}=await sb.from('usuario_app').update(patch).eq('email',email);if(error)return toast(error.message,'err');Object.assign(US.find(x=>x.email===email),patch);toast(msg,'ok');draw()};
   $('#ub').querySelectorAll('[data-mod]').forEach(c=>c.onchange=async()=>{const u=US.find(x=>x.email===c.dataset.u);
+    if(c.dataset.mod==='pagos_solicitar'&&c.checked&&!await ask({title:`¿Permitir a ${u.nombre||u.email} solicitar pagos?`,sub:'Podrá pedir pagos de servicios, impuestos y proveedores de gastos indirectos desde Requisiciones; cada solicitud crea una OC por pagar.',ok:'Sí, permitir'})){c.checked=false;return}
     if(c.dataset.mod==='egresos'&&c.checked&&!await ask({title:`¿Autorizar a ${u.nombre||u.email} en Control de egresos?`,sub:'Podrá ver costos, márgenes, saldos y pagos de todas las obras y RFPs.',ok:'Sí, autorizar'})){c.checked=false;return}if(c.dataset.mod==='rfp_aprobar'&&c.checked&&!await ask({title:`¿Autorizar a ${u.nombre||u.email} a aprobar RFPs?`,sub:'Podrá aprobar RFPs y ligarlas o crear proyectos.',ok:'Sí, autorizar'})){c.checked=false;return}const m=new Set(u.modulos||[]);m.add('obras');c.checked?m.add(c.dataset.mod):m.delete(c.dataset.mod);if(c.dataset.mod==='rfp_aprobar'&&c.checked)m.add('rfp');if(c.dataset.mod==='rfp'&&!c.checked)m.delete('rfp_aprobar');
     upd(u.email,{modulos:[...m],acceso_pagos:m.has('pagos')},`${MODS.find(x=>x[0]===c.dataset.mod)[1]} ${c.checked?'activado':'desactivado'} para ${u.nombre||u.email}`)});
   $('#ub').querySelectorAll('[data-rol]').forEach(sl=>sl.onchange=async()=>{const u=US.find(x=>x.email===sl.dataset.rol);const r=sl.value;
@@ -497,7 +498,7 @@ function draw(){
   $('#ub').querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>setPassword(b.dataset.pw));
   $('#ub').querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{c.checked?PICK.add(c.dataset.pick):PICK.delete(c.dataset.pick);bulkBar()});
   bulkBar()}
-const SHORT={requisiciones:['📦','Requisi&shy;ciones'],compras:['🛒','Compras'],oc:['🧾','OCs'],pagos:['💳','Pagos'],rfp:['📑','RFP'],rfp_aprobar:['✅','Aprobar RFP'],presupuestos:['📝','Pedir presup.'],presupuestos_area:['📐','Área presup.'],rh:['👥','RH'],egresos:['📊','Egresos'],obras:['📸','Obras']};
+const SHORT={requisiciones:['📦','Requisi&shy;ciones'],compras:['🛒','Compras'],oc:['🧾','OCs'],pagos:['💳','Pagos'],pagos_solicitar:['💸','Solicitar pagos'],rfp:['📑','RFP'],rfp_aprobar:['✅','Aprobar RFP'],presupuestos:['📝','Pedir presup.'],presupuestos_area:['📐','Área presup.'],rh:['👥','RH'],egresos:['📊','Egresos'],obras:['📸','Obras']};
 const thM=k=>{const x=SHORT[k]||['',k];return`<th class="m mh${k==='egresos'?' egr':''}" title="${esc((MODS.find(m=>m[0]===k)||[,k])[1])}"><i>${x[0]}</i><span>${x[1]}</span></th>`};
 function drawHeads(){
   $('#us-hd').innerHTML='<th class="c-pick"></th><th class="c-who">Persona · perfil</th><th class="m mh"><i>✔</i><span>Activo</span></th>'+MODS.map(([k])=>thM(k)).join('')+'<th class="c-pw"></th>';
