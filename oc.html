@@ -280,6 +280,13 @@ html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
   .mgrid,.c3,.c4{grid-template-columns:1fr 1fr!important}
 }
 </style>
+<style id="print-fix">/* v6.13 impresión: anula el modo celular (una hoja carta mide <760px) */
+@media print{
+  html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}
+  .shell,.mback,.mdash,.toast,.modal-ov{display:none!important}
+  #oc-print{display:block!important;position:static!important;left:auto!important;transform:none!important}
+}
+</style>
 </head>
 <body>
 <div id="gate"><div class="gbox"><h2>Cargando…</h2></div></div>
