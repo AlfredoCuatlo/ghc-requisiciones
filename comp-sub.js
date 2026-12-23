@@ -43,8 +43,33 @@ function renderModList(){
 }
 function promptModal(title,sub,ph,ok,danger){return new Promise(res=>{modal(`<div class="modal-title">${esc(title)}</div>${sub?`<div class="modal-sub">${esc(sub)}</div>`:''}<textarea id="pm-t" rows="3" style="width:100%;padding:8px;border:1.5px solid var(--bdr);border-radius:8px;font-family:inherit" placeholder="${esc(ph||'')}"></textarea>
   <div class="modal-footer"><button class="bcancel" id="pm-x">Cancelar</button><button class="bsub" id="pm-ok" style="${danger?'background:var(--red)':''}">${esc(ok||'Aceptar')}</button></div>`,mm=>{mm.querySelector('#pm-t').focus();mm.querySelector('#pm-x').onclick=()=>{mm.remove();res(null)};mm.querySelector('#pm-ok').onclick=()=>{const v=mm.querySelector('#pm-t').value.trim();mm.remove();res(v)}})})}
-function tipoPagoModal(title,sub,ok){return new Promise(res=>{modal(`<div class="modal-title">${esc(title)}</div><div class="modal-sub">${sub}</div><div class="fg"><label>Tipo de pago</label><select id="tp">${TIPOS_PAGO.map(t=>`<option>${t}</option>`).join('')}</select></div>
-  <div class="modal-footer"><button class="bcancel" id="tx">Cancelar</button><button class="bsub" id="tok">${esc(ok)}</button></div>`,mm=>{mm.querySelector('#tx').onclick=()=>{mm.remove();res(null)};mm.querySelector('#tok').onclick=()=>{const v=mm.querySelector('#tp').value;mm.remove();res(v)}})})}
+function tipoPagoModal(title,sub,ok,opt){opt=opt||{};return new Promise(async res=>{
+  let pv={};if(opt.prov){try{const {data}=await sb.from('proveedor').select('bank_id,cuenta,cuenta_clabe,banco:bank_id(bank_name)').eq('supplier_id',opt.prov).maybeSingle();pv=data||{}}catch(e){}}
+  const bn=pv.banco?.bank_name||'',hoy=new Date().toISOString().slice(0,10);
+  modal(`<div class="modal-title">${esc(title)}</div><div class="modal-sub">${sub}</div>
+  <div class="fg"><label>Tipo de pago *</label><select id="tp">${TIPOS_PAGO.map(t=>`<option>${t}</option>`).join('')}</select></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="fg"><label>Fecha de pago *</label><input type="date" id="pg-fp" min="${hoy}"></div><div class="fg"><label>Fecha de entrega *</label><input type="date" id="pg-fe"></div></div>
+  ${opt.prov?`<div class="fg"><label>Banco *</label><input id="pg-bn" value="${esc(bn)}" placeholder="Banco del proveedor"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="fg"><label>CLABE</label><input id="pg-cl" inputmode="numeric" maxlength="18" value="${esc(pv.cuenta_clabe||'')}" placeholder="18 dígitos"></div><div class="fg"><label>Cuenta</label><input id="pg-cu" value="${esc(pv.cuenta||'')}"></div></div>
+  <div class="mut" style="font-size:10.5px;margin-top:-4px">Se precargan del catálogo de proveedores. Para transferencia o cheque se necesita banco y CLABE o cuenta.</div>`:''}
+  ${opt.nota?`<div class="mut" style="font-size:10.5px;margin-top:6px">${opt.nota}</div>`:''}
+  <div class="modal-footer"><button class="bcancel" id="tx">Cancelar</button><button class="bsub" id="tok">${esc(ok)}</button></div>`,mm=>{
+    const q=k=>mm.querySelector(k);q('#tx').onclick=()=>{mm.remove();res(null)};
+    q('#tok').onclick=()=>{const tp=q('#tp').value,fp=q('#pg-fp').value,fe=q('#pg-fe').value;
+      if(!fp){toast('Pon la fecha de pago','err');return q('#pg-fp').focus()}
+      if(!fe){toast('Pon la fecha de entrega','err');return q('#pg-fe').focus()}
+      const r={tp,fecha_pago:fp,fecha_entrega:fe};
+      if(opt.prov){const bk=q('#pg-bn').value.trim(),cl=q('#pg-cl').value.replace(/\s/g,''),cu=q('#pg-cu').value.trim();
+        if(/transfer|cheque/i.test(tp)){if(!bk){toast('Falta el banco','err');return q('#pg-bn').focus()}if(!cl&&!cu){toast('Falta la CLABE o la cuenta','err');return q('#pg-cl').focus()}}
+        if(cl&&!/^\d{18}$/.test(cl)){toast('La CLABE debe tener 18 dígitos','err');return q('#pg-cl').focus()}
+        Object.assign(r,{banco:bk||null,clabe_interbancaria:cl||null,cuenta:cu||null})}
+      if(opt.check){const m=opt.check(r);if(m){toast(m,'err');return}}
+      mm.remove();res(r)}})})}
+// Completa en la(s) OC(s) recién creadas los datos de pago y fechas
+async function ocAplicarPago(nums,r){nums=(nums||[]).filter(Boolean);if(!nums.length||!r)return;
+  const row={fecha_pago:r.fecha_pago,fecha_entrega:r.fecha_entrega,tipo_pago:r.tp};
+  ['banco','clabe_interbancaria','cuenta'].forEach(k=>{if(r[k])row[k]=r[k]});
+  const {error}=await sb.from('oc').update(row).in('oc_number',nums);if(error)toast('OC creada, pero no se guardaron las fechas de pago: '+error.message,'err')}
 const thumbsC=list=>list.length?adjThumbs(list):'';
 MS.unread={sub:{},des:{}};
 async function loadModUnread(){const {data}=await sb.from('mod_mensaje').select('modulo,ref_uuid').eq('de_compras',false).is('leido_at',null).limit(2000);MS.unread={sub:{},des:{}};(data||[]).forEach(x=>MS.unread[x.modulo][x.ref_uuid]=(MS.unread[x.modulo][x.ref_uuid]||0)+1);paintModBadges()}
@@ -129,9 +154,9 @@ async function openSub(id,silent){
   const contratar=async(sid,nombre,iva)=>{
     if(C.some(k=>k.precio_unitario==null||k.precio_unitario===''||!(+k.cantidad>0)))return toast('Pon cantidad y precio unitario en todos los conceptos','err');
     const tot=totC(),tc=tot*(1+iva/100);
-    const tp=await tipoPagoModal('Contratar a '+nombre,`Se genera <b>una OC por todo el contrato</b>: ${fMoney(tot)} + IVA ${iva}% = <b>${fMoney(tc)}</b>. El residente reporta avance con estimaciones y se paga contra esta OC.`,'Contratar y generar OC');if(!tp)return;
+    const tp=await tipoPagoModal('Contratar a '+nombre,`Se genera <b>una OC por todo el contrato</b>: ${fMoney(tot)} + IVA ${iva}% = <b>${fMoney(tc)}</b>. El residente reporta avance con estimaciones y se paga contra esta OC.`,'Contratar y generar OC',{prov:sid});if(!tp)return;
     const {error:e1}=await sb.from('sub_solicitud').update({supplier_id:sid,proveedor_nombre:nombre,iva_pct:iva,asignado_a:x.asignado_a||myName()}).eq('sub_uuid',id);if(e1)return toast(e1.message,'err');
-    const {data,error}=await sb.rpc('sub_contratar',{p_sub:id,p_usuario:myName(),p_tipo_pago:tp});if(error)return toast(error.message,'err');
+    const {data,error}=await sb.rpc('sub_contratar',{p_sub:id,p_usuario:myName(),p_tipo_pago:tp.tp});if(error)return toast(error.message,'err');await ocAplicarPago([data?.oc_number],tp);
     toast('Contratado · OC '+data.oc_number+' por '+fMoney(data.total),'ok');loadMods();openSub(id,true)};
   if(b('#s-contr'))b('#s-contr').onclick=()=>{const sid=pi.dataset.sid;if(!sid)return toast('Elige al subcontratista de la lista de proveedores (o dalo de alta)','err');contratar(sid,pi.value,Number(b('#s-iva').value))};
   if(b('#s-ocC'))b('#s-ocC').onclick=()=>{if(!x.supplier_id)return toast('El subcontrato no tiene proveedor','err');contratar(x.supplier_id,x.proveedor_nombre,Number(x.iva_pct||16))};
@@ -154,8 +179,8 @@ async function openSub(id,silent){
     if(a==='ok')ue({estatus:'Aprobada',aprobada_por:myName(),aprobada_at:new Date().toISOString()},'Estimación '+z.codigo+' aprobada');
     if(a==='unok')ue({estatus:'Enviada',aprobada_por:null,aprobada_at:null},'Se quitó la aprobación de '+z.codigo);
     if(a==='back'){const m=await promptModal('Regresar estimación '+z.codigo,'El residente verá la nota y podrá corregir.','¿Qué debe corregir?','Regresar');if(m)ue({estatus:'Regresada',revision_nota:m},'Estimación '+z.codigo+' regresada: '+m)}
-    if(a==='oc'){const tp=await tipoPagoModal('Generar OC de '+z.codigo,`${esc(x.proveedor_nombre||'')} · ${fMoney(z.subtotal)} + IVA ${x.iva_pct}% = <b>${fMoney(z.subtotal*(1+x.iva_pct/100))}</b>`,'Generar OC');if(!tp)return;
-      const {data,error}=await sb.rpc('sub_generar_oc',{p_est:z.est_uuid,p_usuario:myName(),p_tipo_pago:tp});if(error)return toast(error.message,'err');toast('OC '+data.oc_number+' generada','ok');loadMods();openSub(id,true)}
+    if(a==='oc'){const tp=await tipoPagoModal('Generar OC de '+z.codigo,`${esc(x.proveedor_nombre||'')} · ${fMoney(z.subtotal)} + IVA ${x.iva_pct}% = <b>${fMoney(z.subtotal*(1+x.iva_pct/100))}</b>`,'Generar OC',{prov:x.supplier_id});if(!tp)return;
+      const {data,error}=await sb.rpc('sub_generar_oc',{p_est:z.est_uuid,p_usuario:myName(),p_tipo_pago:tp.tp});if(error)return toast(error.message,'err');await ocAplicarPago([data?.oc_number],tp);toast('OC '+data.oc_number+' generada','ok');loadMods();openSub(id,true)}
   })});
   if(S.chDet){sb.removeChannel(S.chDet);S.chDet=null}
   const rl=debounce(()=>{if(MS.sel===id&&!$('.modal-ov')&&!document.activeElement?.closest('#R input'))openSub(id,true)},600);
@@ -229,8 +254,8 @@ async function openDes(id,silent){
   if(b('#d-ok'))b('#d-ok').onclick=async()=>{if(G.some(z=>!z.d.clabe)&&!await ask({title:'Hay destajistas sin CLABE',sub:'Puedes aprobar, pero Compras tendrá que conseguir la cuenta antes de pagar. ¿Continuar?',ok:'Aprobar'}))return;upd({estatus:'Aprobada',aprobada_por:myName(),aprobada_at:new Date().toISOString()},'Aprobada por '+fMoney(x.total))};
   if(b('#d-back'))b('#d-back').onclick=async()=>{const m=await promptModal('Regresar al residente','Verá la nota y podrá corregir.','¿Qué debe corregir?','Regresar');if(m)upd({estatus:'Regresada',revision_nota:m},'Regresada: '+m)};
   if(b('#d-unok'))b('#d-unok').onclick=()=>upd({estatus:'Enviada',aprobada_por:null,aprobada_at:null},'Se quitó la aprobación');
-  if(b('#d-oc'))b('#d-oc').onclick=async()=>{const tp=await tipoPagoModal('Generar '+G.filter(z=>!z.oc_uuid).length+' OC(s)',`Una orden de compra por destajista · total <b>${fMoney(x.total)}</b>`,'Generar OCs');if(!tp)return;
-    const {data,error}=await sb.rpc('des_generar_ocs',{p_sol:id,p_usuario:myName(),p_tipo_pago:tp});if(error)return toast(error.message,'err');toast((data||[]).length+' OC(s) generadas: '+(data||[]).map(o=>o.oc_number).join(', '),'ok');loadMods();openDes(id,true)};
+  if(b('#d-oc'))b('#d-oc').onclick=async()=>{const tp=await tipoPagoModal('Generar '+G.filter(z=>!z.oc_uuid).length+' OC(s)',`Una orden de compra por destajista · total <b>${fMoney(x.total)}</b>`,'Generar OCs',{nota:'La CLABE de cada destajista se toma de su registro.',check:r=>/transfer|cheque/i.test(r.tp)&&G.some(z=>!z.oc_uuid&&!z.d?.clabe)?'Hay destajistas sin CLABE: captúrala antes de generar las OCs por transferencia':null});if(!tp)return;
+    const {data,error}=await sb.rpc('des_generar_ocs',{p_sol:id,p_usuario:myName(),p_tipo_pago:tp.tp});if(error)return toast(error.message,'err');await ocAplicarPago((data||[]).map(o=>o.oc_number),tp);toast((data||[]).length+' OC(s) generadas: '+(data||[]).map(o=>o.oc_number).join(', '),'ok');loadMods();openDes(id,true)};
   if(b('#d-print'))b('#d-print').onclick=()=>printOrdenPago(x,G);
   $('#R').querySelectorAll('tr[data-l] [data-k]').forEach(i=>i.addEventListener('change',async()=>{const tr=i.closest('tr');const gid=tr.closest('[data-g]').dataset.g;const z=G.find(q=>q.grupo_uuid===gid);const l=z.lineas.find(q=>q.linea_uuid===tr.dataset.l);
     const v=Number(i.value.replace(/[$,\s]/g,''))||0;const old=l[i.dataset.k];const {error}=await sb.from('des_linea').update({[i.dataset.k]:v}).eq('linea_uuid',l.linea_uuid);if(error)return toast(error.message,'err');

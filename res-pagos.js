@@ -95,7 +95,7 @@ async function viewPagNew(){
   const prov=()=>S.pagProv.find(p=>p.nombre_corto.toLowerCase()===$('#pg-ben').value.trim().toLowerCase());
   const sync=()=>{const cats=PAG_TIPOS[tipo];$('#pg-cat').innerHTML=cats.map(c=>`<option ${c===d.categoria?'selected':''}>${c}</option>`).join('');
     $('#pg-ref-l').textContent=tipo==='Impuesto'?'Línea de captura':tipo==='Servicio'?'Número de servicio o referencia':'Referencia o número de factura';
-    const pv=prov();$('#pg-bank').style.display=pv||tipo==='Impuesto'?'none':'';
+    const pv=prov();$('#pg-bank').style.display=(pv&&pv.cuenta_clabe)||tipo==='Impuesto'?'none':'';
     $('#pg-provhint').innerHTML=pv?`✓ Proveedor del catálogo${pv.cuenta_clabe?' · CLABE '+esc(pv.cuenta_clabe):' · sin CLABE registrada'}`:''};
   $('#pg-tipo').onclick=e=>{const b=e.target.closest('button');if(!b)return;tipo=b.dataset.t;document.querySelectorAll('#pg-tipo button').forEach(x=>x.classList.toggle('on',x===b));d.categoria=null;sync()};
   $('#pg-ben').oninput=sync;sync();
@@ -105,11 +105,15 @@ async function viewPagNew(){
     if(!v('#pg-ben'))return toast('Escribe a quién se le paga','err');if(!v('#pg-con'))return toast('Escribe el concepto','err');
     if(!(monto>0))return toast('Escribe el monto','err');if(!v('#pg-fec'))return toast('Pon la fecha límite','err');
     const clabe=v('#pg-clabe').replace(/\D/g,'');if(clabe&&clabe.length!==18)return toast('La CLABE debe tener 18 dígitos','err');
+    {const pv0=prov(),fo=v('#pg-for'),tieneCl=!!(pv0&&pv0.cuenta_clabe)||!!clabe;
+     if(tipo==='Impuesto'&&!v('#pg-ref'))return toast('Pon la línea de captura','err');
+     if(tipo==='Servicio'&&!v('#pg-ref')&&!tieneCl)return toast('Pon el número de servicio/referencia o la CLABE','err');
+     if(tipo==='Proveedor'&&/transfer|cheque/i.test(fo)){if(!tieneCl)return toast('Falta la CLABE del proveedor','err');if(!(pv0&&pv0.cuenta_clabe)&&!v('#pg-banco'))return toast('Falta el banco','err')}}
     const b=$('#pg-ok');b.disabled=true;b.innerHTML='<div class="spin"></div> Enviando…';
     try{let url=null,nom=null;if(file){const path=`pagos/${Date.now()}_${safeName(file.name||'recibo')}`;const {error:ue}=await sb.storage.from('requisiciones').upload(path,file.blob,{contentType:file.mime,upsert:false});if(ue)throw new Error('No se pudo subir el archivo: '+ue.message);
         url=sb.storage.from('requisiciones').getPublicUrl(path).data.publicUrl;nom=file.name||'recibo'}
       const pv=prov();const {data,error}=await sb.rpc('pago_solicitar',{p:{tipo,categoria:v('#pg-cat'),empresa:v('#pg-emp'),beneficiario:v('#pg-ben'),supplier_id:pv?.supplier_id||null,concepto:v('#pg-con'),monto,fecha_limite:v('#pg-fec'),
-        periodo:v('#pg-per'),forma_pago:v('#pg-for'),referencia:v('#pg-ref'),clabe:pv?'':clabe,banco:pv?'':v('#pg-banco'),rfc:pv?'':v('#pg-rfc').toUpperCase(),project_uuid:v('#pg-proj')||null,archivo_url:url,archivo_nombre:nom,notas:v('#pg-not')}});
+        periodo:v('#pg-per'),forma_pago:v('#pg-for'),referencia:v('#pg-ref'),clabe:(pv&&pv.cuenta_clabe)?'':clabe,banco:(pv&&pv.cuenta_clabe)?'':v('#pg-banco'),rfc:pv?'':v('#pg-rfc').toUpperCase(),project_uuid:v('#pg-proj')||null,archivo_url:url,archivo_nombre:nom,notas:v('#pg-not')}});
       if(error)throw error;toast(`Solicitud ${data.folio} enviada a Pagos (OC ${data.oc_number})`,'ok');location.hash='pagos'}
     catch(x){toast(x.message,'err');b.disabled=false;b.textContent='Enviar solicitud'}};
 }

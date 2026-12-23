@@ -85,11 +85,12 @@ async function openNom(id,keep){
   const bk=$('#n-back');if(bk)bk.onclick=async()=>{const m=await ask({title:'Regresar la nómina al residente',sub:'Podrá corregirla y volver a enviarla. Verá tu nota.',input:true,placeholder:'¿Qué debe corregir?',ok:'Regresar',danger:true});if(!m)return;upd({estatus:'Borrador',revision_nota:m},'Regresada al residente')};
   const un=$('#n-unap');if(un)un.onclick=()=>upd({estatus:'En revisión'},'Aprobación quitada');
   const oc=$('#n-oc');if(oc)oc.onclick=()=>modal(`<div class="modal-title">Generar orden de compra</div><div class="modal-sub">OC de <b>GHC</b> al proveedor <b>Nóminas</b> por <b>${fMoney(B.total)}</b>, cargada a la RFP ${esc(B.rfp_number)}, con folio de requisición ${esc(B.codigo)}. Cuando la OC se pague, la nómina quedará como Pagada.</div>
-     <div class="fg"><label>Tipo de pago</label><select id="tp"><option>Efectivo</option><option>Transferencia</option><option>Otro</option></select></div>
+     <div class="fg"><label>Tipo de pago *</label><select id="tp"><option>Efectivo</option><option>Transferencia</option><option>Otro</option></select></div>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="fg"><label>Fecha de pago *</label><input type="date" id="pg-fp"></div><div class="fg"><label>Fecha de entrega *</label><input type="date" id="pg-fe"></div></div>
      <div class="modal-footer"><button class="bcancel" id="tx">Cancelar</button><button class="bsub" id="tok">Generar OC</button></div>`,m=>{
       m.querySelector('#tx').onclick=()=>m.remove();
-      m.querySelector('#tok').onclick=async()=>{const t=m.querySelector('#tok');t.disabled=true;const {data,error}=await sb.rpc('nom_generar_oc',{p_bloque:id,p_usuario:myName(),p_tipo_pago:m.querySelector('#tp').value});
-        if(error){t.disabled=false;return toast(error.message,'err')}m.remove();toast('OC '+data.oc_number+' creada','ok');loadNom()}});
+      m.querySelector('#tok').onclick=async()=>{const t=m.querySelector('#tok');const fp=m.querySelector('#pg-fp').value,fe=m.querySelector('#pg-fe').value;if(!fp)return toast('Pon la fecha de pago','err');if(!fe)return toast('Pon la fecha de entrega','err');t.disabled=true;const tpv=m.querySelector('#tp').value;const {data,error}=await sb.rpc('nom_generar_oc',{p_bloque:id,p_usuario:myName(),p_tipo_pago:tpv});
+        if(error){t.disabled=false;return toast(error.message,'err')}await ocAplicarPago([data?.oc_number],{tp:tpv,fecha_pago:fp,fecha_entrega:fe});m.remove();toast('OC '+data.oc_number+' creada','ok');loadNom()}});
 }
 function adjustLine(B,x){
   modal(`<div class="modal-title">Ajustar a ${esc(x.nombre)}</div><div class="modal-sub">El cambio queda registrado en la bitácora con tu nombre. El residente lo verá.</div>

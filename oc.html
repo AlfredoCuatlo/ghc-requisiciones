@@ -1219,9 +1219,9 @@ function showForm(){
       <div class="fsec">
         <div class="stitle">Condiciones de pago</div>
         <div class="frow c4" style="margin-bottom:10px">
-          <div class="fg"><label>Fecha entrega</label><input type="date" id="f-fentrega"></div>
+          <div class="fg"><label>Fecha entrega *</label><input type="date" id="f-fentrega"></div>
           <div class="fg">
-            <label>Fecha de pago</label>
+            <label>Fecha de pago *</label>
             <input type="date" id="f-fecha-pago">
             <div class="hint">Hoy por defecto; cambia si es a fin de mes u otra fecha</div>
           </div>
@@ -1447,6 +1447,8 @@ function onProvChange(){
   document.getElementById('f-banco').value=banco?.bank_name||'';
   document.getElementById('f-cuenta').value=d.cuenta||'';
   document.getElementById('f-clabe').value=d.clabe||'';
+  // Si el proveedor no trae datos bancarios, se pueden capturar aquí
+  ['f-banco','f-cuenta','f-clabe'].forEach(id=>{const el=document.getElementById(id);const vacio=!el.value;el.readOnly=!vacio;el.placeholder=vacio?'Capturar':'';el.style.background=vacio?'#fff':''});
 }
 
 // ── CAMBIO TIPO DE COMPRA ──
@@ -2490,6 +2492,14 @@ function mostrarPreview(){
   if(!ventaja){toast('err','Selecciona la ventaja del proveedor');return;}
   if(!solicita){toast('err','Indica quién solicita');return;}
   if(!tipoPago){toast('err','Selecciona el tipo de pago');return;}
+  if(!document.getElementById('f-fentrega').value){toast('err','Pon la fecha de entrega');document.getElementById('f-fentrega').focus();return;}
+  if(!document.getElementById('f-fecha-pago').value){toast('err','Pon la fecha de pago');document.getElementById('f-fecha-pago').focus();return;}
+  if(/transfer|cheque/i.test(tipoPago)){
+    const bk=(document.getElementById('f-banco').value||'').trim(),cl=(document.getElementById('f-clabe').value||'').replace(/\s/g,''),cu=(document.getElementById('f-cuenta').value||'').replace(/\s/g,'');
+    if(!bk){toast('err','Falta el banco del proveedor');document.getElementById('f-banco').focus();return;}
+    if(!cl&&!cu){toast('err','Falta la CLABE o la cuenta del proveedor');document.getElementById('f-clabe').focus();return;}
+    if(cl&&!/^\d{18}$/.test(cl)){toast('err','La CLABE debe tener 18 dígitos');document.getElementById('f-clabe').focus();return;}
+  }
   if(!formItems.some(it=>it.descripcion&&(parseFloat(it.importe)||0)!==0)){toast('err','Agrega al menos un ítem con importe');return;}
   if(modalidad==='parcial'){
     const tot=planPagos.reduce((s,p)=>s+(parseFloat(p.pct)||0),0);
@@ -2543,8 +2553,8 @@ function mostrarPreview(){
     rfp_uuid:rfpSel.value,rfp_number:rfpOpt.dataset.num,rfp_name:rfpOpt.dataset.tit||'',
     supplier_id:provSel.value,proveedor_nombre_corto:provOpt.dataset.nc,
     razon_social:provOpt.dataset.rs,rfc:provOpt.dataset.rfc,
-    banco:banco?.bank_name||'',cuenta:provOpt.dataset.cuenta,
-    clabe_interbancaria:provOpt.dataset.clabe,no_tarjeta:provOpt.dataset.tarjeta||'',
+    banco:(document.getElementById('f-banco').value||'').trim()||banco?.bank_name||'',cuenta:(document.getElementById('f-cuenta').value||'').trim()||provOpt.dataset.cuenta,
+    clabe_interbancaria:(document.getElementById('f-clabe').value||'').replace(/\s/g,'')||provOpt.dataset.clabe,no_tarjeta:provOpt.dataset.tarjeta||'',
     credito:provOpt.dataset.credito==='true'?'Sí':'No aplica',
     tipo_compra:gastoTipos.find(t=>t.clave===tipo)?.nombre||tipo,
     detalle_compra:detalle,descripcion_general:desc,
