@@ -3741,11 +3741,12 @@ function imprimirOC(buildOnly){
   `;
 
   if(!buildOnly){
-    const t0=document.title, tp=window.parent!==window?window.parent.document.title:null;
-    document.title=fileName; try{if(tp!==null)window.parent.document.title=fileName}catch(e){}
-    const back=()=>{document.title=t0;try{if(tp!==null)window.parent.document.title=tp}catch(e){}window.removeEventListener('afterprint',back)};
+    const t0=document.title; let tp=null;
+    try{ if(window.parent!==window){ tp=window.parent.document.title; window.parent.document.title=fileName; } }catch(e){ tp=null; }
+    try{ document.title=fileName; }catch(e){}
+    const back=()=>{ try{document.title=t0}catch(e){} try{ if(tp!==null)window.parent.document.title=tp }catch(e){} window.removeEventListener('afterprint',back) };
     window.addEventListener('afterprint',back); setTimeout(back,60000);
-    window.print();
+    try{ window.print(); }catch(e){ console.error(e); toast('err','No se pudo abrir la impresión: '+e.message); }
   }
 }
 
