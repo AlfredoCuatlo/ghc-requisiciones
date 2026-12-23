@@ -287,6 +287,38 @@ html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
   #oc-print{display:block!important;position:static!important;left:auto!important;transform:none!important}
 }
 </style>
+<style id="mob-v613">/* v6.13 OCs en celular: partidas como tarjetas, sin desbordes */
+@media (max-width:760px){
+  .mit{border-right:0!important;min-width:0}
+  .mval,.mlbl,.dcard,.oc-field .val{overflow-wrap:anywhere;word-break:break-word;min-width:0}
+  .dcard{max-width:100%}
+  .items-table{display:block;min-width:0!important;width:100%}
+  .items-table thead{display:none}
+  .items-table tbody,.items-table tfoot{display:block}
+  .items-table tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;padding:10px 14px;border-bottom:1px solid var(--bdr)}
+  .items-table tbody td{border:0!important;padding:0!important;text-align:left!important;background:none!important;font-size:12px;min-width:0;overflow-wrap:anywhere}
+  .items-table tbody td:first-child{grid-column:1/-1;font-weight:600;line-height:1.35;margin-bottom:2px}
+  .items-table tbody td[data-l]::before{content:attr(data-l);display:block;font:700 9px var(--sans);text-transform:uppercase;letter-spacing:.03em;color:var(--mut)}
+  .items-table tbody td.imp{font-weight:700;color:var(--txt)}
+  .items-table tfoot tr{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 14px;border-bottom:1px solid var(--bdr);background:var(--s2)}
+  .items-table tfoot td{border:0!important;padding:0!important;background:none!important;text-align:left!important}
+  .items-table tfoot td.r{text-align:right!important;white-space:nowrap}
+  #d-uuid-input{min-width:0}
+}
+</style>
+<style id="mob-v613b">.item-row .ic{display:contents}
+@media (max-width:760px){
+  .items-head{display:none!important}
+  .items-head,.item-row{min-width:0!important}
+  .item-row{position:relative;grid-template-columns:1fr 1fr 1fr!important;gap:6px 8px!important;padding:10px 10px 12px!important}
+  .item-row>input:first-child{grid-column:1/-1;width:calc(100% - 34px)!important;justify-self:start}
+  .item-row>.btn-del-item{position:absolute;top:14px;right:8px}
+  .item-row .ic{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .item-row .ic::before{content:attr(data-l);font:700 9px var(--sans);text-transform:uppercase;letter-spacing:.03em;color:var(--mut)}
+  .item-row .ic input{width:100%;min-width:0}
+  #f-factura-uuid{min-width:0;width:100%}
+}
+</style>
 </head>
 <body>
 <div id="gate"><div class="gbox"><h2>Cargando…</h2></div></div>
@@ -942,7 +974,7 @@ function renderDetail(){
             </div>
             <div id="d-factura-files-preview" style="display:none;gap:5px;flex-direction:column;margin-bottom:6px"></div>
             <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
-              <input type="text" id="d-uuid-input" placeholder="UUID se autocompleta al subir el XML…" value="${o.factura_proveedor_uuid||''}" style="flex:1;font-family:var(--mono);font-size:10px;padding:5px 8px;border:1px solid var(--bdr);border-radius:4px;background:#fff">
+              <input type="text" id="d-uuid-input" placeholder="UUID" value="${o.factura_proveedor_uuid||''}" style="flex:1;min-width:0;font-family:var(--mono);font-size:10px;padding:5px 8px;border:1px solid var(--bdr);border-radius:4px;background:#fff">
               <button id="d-factura-save-btn" onclick="guardarFactura()" style="padding:5px 12px;background:var(--grn);color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:600;cursor:pointer">Guardar</button>
             </div>
             <div style="font-size:9px;color:var(--mut);margin-top:4px">Acepta PDF y XML (CFDI). El UUID se extrae automáticamente del XML.</div>
@@ -989,7 +1021,7 @@ function renderDetail(){
             importe = pl*cant; // legacy: el importe guardado era con dscto. Mostrar el de lista.
           }
           const dpDisp=dpEff>0?(Math.round(dpEff*100)/100)+'%':'—';
-          return `<tr><td>${it.descripcion||'—'}</td><td>${it.unidad||'—'}</td><td class="r">${cant}</td><td class="r">${fmtM(pl)}</td>${hayDscto?`<td class="r" style="${dpEff>0?'background:#FEF9E0;color:#7A5C00;font-weight:700':'color:var(--mut2)'}">${dpDisp}</td><td class="r" style="${dpEff>0?'background:var(--acc-lt);color:var(--acc);font-weight:600':''}">${fmtM(puEff)}</td>`:''}<td class="r">${fmtM(importe)}</td></tr>`;
+          return `<tr><td>${it.descripcion||'—'}</td><td data-l="Unidad">${it.unidad||'—'}</td><td class="r" data-l="Cant.">${cant}</td><td class="r" data-l="P. lista">${fmtM(pl)}</td>${hayDscto?`<td class="r" data-l="Dscto" style="${dpEff>0?'background:#FEF9E0;color:#7A5C00;font-weight:700':'color:var(--mut2)'}">${dpDisp}</td><td class="r" data-l="P. c/dscto" style="${dpEff>0?'background:var(--acc-lt);color:var(--acc);font-weight:600':''}">${fmtM(puEff)}</td>`:''}<td class="r imp" data-l="Importe">${fmtM(importe)}</td></tr>`;
         }).join('')}</tbody>
         <tfoot>
           <tr><td colspan="${hayDscto?6:3}" style="text-align:right">Subtotal lista</td><td class="r">${fmtM(subL)}</td></tr>
@@ -1169,7 +1201,7 @@ function showForm(){
         <div class="fg" style="margin-bottom:9px">
           <label>Dirección de entrega</label>
           <div style="display:flex;gap:6px;align-items:center">
-            <input type="text" id="f-direccion-entrega" placeholder="Dirección donde se entregará el material o servicio" style="flex:1">
+            <input type="text" id="f-direccion-entrega" placeholder="Dirección de entrega" style="flex:1">
             <button type="button" onclick="usarDireccionProyecto()"
               style="background:var(--s2);border:1.5px solid var(--bdr);color:var(--mut);padding:7px 10px;border-radius:var(--r);font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:var(--sans);flex-shrink:0">
               📍 Usar del proyecto
@@ -1281,7 +1313,7 @@ function showForm(){
           <div id="f-factura-files-preview" style="display:none;gap:6px;flex-direction:column;margin-bottom:8px"></div>
           <div class="fg" style="margin-bottom:0">
             <label>UUID de la factura (CFDI)</label>
-            <input type="text" id="f-factura-uuid" placeholder="Se autocompleta al subir el XML, o ingrésalo manualmente" style="font-family:var(--mono);font-size:11px">
+            <input type="text" id="f-factura-uuid" placeholder="UUID (se llena con el XML)" style="font-family:var(--mono);font-size:11px">
             <div class="hint">Acepta PDF y XML. El UUID se extrae automáticamente del XML. Todo es opcional — puedes dejarlo en blanco por ahora.</div>
           </div>
         </div>
@@ -1634,16 +1666,16 @@ function renderItems(){
     return `
   <div class="item-row">
     <input type="text" value="${desc}" placeholder="Descripción…" onchange="formItems[${i}].descripcion=this.value">
-    <input type="text" value="${uni}" placeholder="pza, m²…" onchange="formItems[${i}].unidad=this.value">
-    <input type="text" value="${cant||''}" placeholder="0" style="text-align:right;font-family:var(--mono)"
+    <label class="ic" data-l="Unidad"><input type="text" value="${uni}" placeholder="pza, m²…" onchange="formItems[${i}].unidad=this.value"></label>
+    <label class="ic" data-l="Cant."><input type="text" value="${cant||''}" placeholder="0" style="text-align:right;font-family:var(--mono)"
       onfocus="this.value=parseFloat(this.value)||''"
-      onblur="formItems[${i}].cantidad=parseFloat(this.value)||0;recalcItem(${i})">
-    <input type="text" class="price-list" value="${pl?fmtM(pl):''}" placeholder="$0.00" title="Precio lista (sin descuento)"
+      onblur="formItems[${i}].cantidad=parseFloat(this.value)||0;recalcItem(${i})"></label>
+    <label class="ic" data-l="P. lista"><input type="text" class="price-list" value="${pl?fmtM(pl):''}" placeholder="$0.00" title="Precio lista (sin descuento)"
       onfocus="this.value=parseFloat(this.value)||''"
-      onblur="formItems[${i}].precio_lista=parseMoney(this.value);recalcItem(${i})">
-    <input type="text" class="discount-pct" readonly value="${dpDisp}" placeholder="—" title="Descuento global propagado (edítalo en el campo Descuento junto al IVA)">
-    <input type="text" class="price-final" readonly value="${pu?fmtM(pu):''}" title="Precio unitario con descuento global aplicado">
-    <input type="text" readonly value="${fmtM(importe)}" style="font-family:var(--mono)" title="Importe sin descuento (cant × P. Lista). El descuento global se resta al final.">
+      onblur="formItems[${i}].precio_lista=parseMoney(this.value);recalcItem(${i})"></label>
+    <label class="ic" data-l="Dscto %"><input type="text" class="discount-pct" readonly value="${dpDisp}" placeholder="—" title="Descuento global propagado (edítalo en el campo Descuento junto al IVA)"></label>
+    <label class="ic" data-l="P. c/dscto"><input type="text" class="price-final" readonly value="${pu?fmtM(pu):''}" title="Precio unitario con descuento global aplicado"></label>
+    <label class="ic" data-l="Importe"><input type="text" readonly value="${fmtM(importe)}" style="font-family:var(--mono)" title="Importe sin descuento (cant × P. Lista). El descuento global se resta al final."></label>
     <button class="btn-del-item" onclick="delItem(${i})">✕</button>
   </div>`;
   }).join('');
@@ -3178,7 +3210,7 @@ async function _generarPDFdeOC(){
   // Configurar opciones de html2pdf
   const projPart = (cur.project_id||'SIN-PY').replace(/[^A-Za-z0-9\-]/g,'_');
   const rfpPart = (cur.rfp_number||'SIN-RFP').replace(/[^A-Za-z0-9\-]/g,'_');
-  const filename = (cur.oc_number||'BORRADOR') + '_' + projPart + '_' + rfpPart + '.pdf';
+  const filename = ocNombreArchivo(cur) + '.pdf';
   const opts = {
     margin: [8, 10, 8, 10],
     filename,
@@ -3489,12 +3521,17 @@ function applyEmpresaColors(empresa){
 
 // ── PDF / IMPRESIÓN ──
 // buildOnly=true → solo construye el HTML en #oc-print, NO llama window.print()
+// Nombre como en SharePoint (Generador de OC generales): OC-G-00070--PY-25-0021--EDC-OB2509-001
+function ocNombreArchivo(o){
+  const c=v=>String(v||'').trim().replace(/[^A-Za-z0-9\-]/g,'_');
+  return [c(o.oc_number)||'BORRADOR',c(o.project_id)||'SIN-PY',c(o.rfp_number)||'SIN-RFP'].join('--');
+}
 function imprimirOC(buildOnly){
   const o=cur;if(!o)return;
   const items=o.items_json||[];
   const projPart=(o.project_id||'SIN-PY').replace(/[^A-Za-z0-9\-]/g,'_');
   const rfpPart=(o.rfp_number||'SIN-RFP').replace(/[^A-Za-z0-9\-]/g,'_');
-  const fileName=`${o.oc_number||'BORRADOR'}_${projPart}_${rfpPart}.pdf`;
+  const fileName=ocNombreArchivo(o);
 
   // Color por empresa
   const colorMap={GHC:'#1B4F72',DCP:'#7A5C00',CEJA:'#B84500',Inmesol:'#991B1B'};
@@ -3703,8 +3740,13 @@ function imprimirOC(buildOnly){
   </div>
   `;
 
-  document.title=fileName;
-  if(!buildOnly)window.print();
+  if(!buildOnly){
+    const t0=document.title, tp=window.parent!==window?window.parent.document.title:null;
+    document.title=fileName; try{if(tp!==null)window.parent.document.title=fileName}catch(e){}
+    const back=()=>{document.title=t0;try{if(tp!==null)window.parent.document.title=tp}catch(e){}window.removeEventListener('afterprint',back)};
+    window.addEventListener('afterprint',back); setTimeout(back,60000);
+    window.print();
+  }
 }
 
 // ── UTILITY FUNCTIONS ──
