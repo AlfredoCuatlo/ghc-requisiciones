@@ -81,7 +81,7 @@ const SB_URL='https://fssbqencxpmmjmxgnmpe.supabase.co';const SB_KEY='eyJhbGciOi
 const sb=supabase.createClient(SB_URL,SB_KEY,{db:{schema:'ops'},auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-auth',detectSessionInUrl:true}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APP_V='616'; /* súbelo en cada publicación para que el navegador no use copias viejas */
+const APP_V='617'; /* súbelo en cada publicación para que el navegador no use copias viejas */
 const MODS=[
   {k:'requisiciones',i:'📦',l:'Requisiciones',src:'requisiciones.html'},
   {k:'compras',i:'🛒',l:'Compras',src:'compras.html'},
@@ -93,6 +93,7 @@ const MODS=[
   {k:'rh',i:'👥',l:'RH',src:'rh.html'},
   {k:'obras',i:'📸',l:'Obras',src:'fotos.html'},
   {k:'egresos',i:'📊',l:'Egresos',src:'egresos.html'},
+  {k:'perfil',i:'🙋',l:'Mi perfil',src:'perfil.html'},
   {k:'admin',i:'⚙',l:'Administración',src:'admin.html'}];
 const ALL=MODS.map(m=>m.k);
 let ME=null,MY=[],CUR=null,RECOVERY=false;const FR={};
@@ -139,7 +140,7 @@ async function start(){
   const {data:u,error}=await sb.from('usuario_app').select('*').ilike('email',session.user.email).maybeSingle();
   if(error)return gate(`<h2>Sin conexión</h2><p>${esc(error.message)}</p><button class="gbtn" type="button" onclick="location.reload()">Reintentar</button>`);
   if(!u||u.activo===false)return gate(`<h2>Sin acceso</h2><p>Tu usuario (${esc(session.user.email)}) no está activo. Pide acceso a un administrador.</p><button class="gbtn" type="button" id="g-o">Entrar con otra cuenta</button>`),$('#g-o').onclick=logout;
-  ME=u;const m=new Set(u.rol==='admin'?ALL:(u.modulos||[]));m.add('obras');if(u.rol==='admin'){m.add('admin');m.add('egresos')}else{m.delete('admin')}if((u.modulos||[]).includes('pagos_solicitar'))m.add('requisiciones');
+  ME=u;const m=new Set(u.rol==='admin'?ALL:(u.modulos||[]));m.add('obras');if(u.rol==='admin'){m.add('admin');m.add('egresos');m.add('perfil')}else{m.delete('admin');m.delete('perfil')}if((u.modulos||[]).includes('pagos_solicitar'))m.add('requisiciones');
   MY=MODS.filter(x=>m.has(x.k));
   $('#v-gate').classList.add('hidden');$('#v-app').classList.remove('hidden');
   $('#me-nm').textContent=u.nombre||u.email;$('#pp-n').textContent=u.nombre||'';$('#pp-e').textContent=u.email;

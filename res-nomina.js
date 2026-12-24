@@ -100,6 +100,9 @@ async function nomLoad(id){
 }
 const nomEditable=()=>!!NOM.sol&&NOM.sol.estatus==='Borrador';
 const blkEditable=b=>nomEditable()&&b.estatus==='Borrador';
+function nomSubRes(lines,b){const t={nom:0,he:0,via:0,aj:0};lines.forEach(l=>{const c=calcLine(l,b),v=Number(l.viatico||0),a=Number(l.ajuste||0);t.he+=c.heMonto;t.via+=v;t.aj+=a;t.nom+=c.imp-c.heMonto-v-a});
+  const vr=Number(b.viatico_residente||0),tot=t.nom+t.he+t.via+t.aj+vr;const r=(l,v,k)=>`<div class="row between" style="${k?'border-top:1px solid var(--bdr);margin-top:4px;padding-top:5px;font-weight:700':''}"><span>${l}</span><span class="mono">${fMoney(v)}</span></div>`;
+  return`<div class="nsub" style="padding:8px 12px 10px;font-size:12px;background:var(--s2,#F6F7F9);border-top:1px solid var(--bdr)">${r('Nómina (días)',t.nom)}${r('Horas extra',t.he)}${r('Viáticos de trabajadores',t.via)}${t.aj?r('Ajustes',t.aj):''}${vr?r('Mi viático',vr):''}${r('Subtotal del bloque',tot,1)}</div>`}
 function calcLine(l,b){
   const fest=(NOM.sol.festivos||[]).map(f=>Math.round((new Date(f+'T12:00:00')-new Date(NOM.sol.semana_inicio+'T12:00:00'))/864e5));
   const diario=b.dias_jornada?Number(l.sueldo_semanal||0)/b.dias_jornada:0;let norm=0,desc=0,dom=0,fw=0;
@@ -186,7 +189,7 @@ function blockHtml(b,bi,ed,dates,today){
        :`<td class="c nt ${nt?'on':''} ${on?'':'off'}" data-n="${i}">${nt?'🌙':(on?'·':'')}</td>`}).join('')}<td class="dk mono">${fMoney(c.imp)}</td></tr>`}).join('')}
     </tbody></table>${ed?`<div class="tip">${mode==='dias'?'Toca una casilla para marcar el día · toca la <b>letra del día</b> para marcarlo a toda la cuadrilla · toca el <b>nombre</b> para sueldo, motivo y viático':mode==='he'?'Toca una casilla para poner las horas de ese día · toca la <b>letra del día</b> para ponerlas a toda la cuadrilla':`Toca un día trabajado para marcarlo como <b>turno de noche</b> (se paga +${Number(b.nocturno_pct??25)}% del día; cámbialo en ⚙ hasta 50%) · la <b>letra del día</b> lo marca a toda la cuadrilla`}</div>`:''}`:'<div class="empty" style="padding:16px">Sin trabajadores todavía.</div>'}
    ${ed?`<div class="nblk-act"><button class="btn sec nb-addl" style="flex:1;min-height:44px">＋ Agregar trabajadores</button>${lines.length>1&&mode!=='noc'?`<button class="abtn nb-bulk">${mode==='dias'?'Marcar a todos…':'Mismas horas a todos…'}</button>`:''}</div>`:''}
-   <div class="nblk-ft"><span>${lines.length} trabajador(es)${+b.viatico_residente?' · mi viático '+fMoney(b.viatico_residente):''}</span><b class="mono">${fMoney(sub)}</b></div></div>`;
+   <div class="nblk-ft"><span>${lines.length} trabajador(es)${+b.viatico_residente?' · mi viático '+fMoney(b.viatico_residente):''}</span><b class="mono">${fMoney(sub)}</b></div>${lines.length?nomSubRes(lines,b):''}</div>`;
 }
 function bindBlock(el){
   const b=NOM.blocks.find(x=>x.bloque_uuid===el.dataset.b);const ed=blkEditable(b);

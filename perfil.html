@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Mi perfil · GHC</title>
+<link rel="icon" type="image/png" href="ghc-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="ghc-app-180.png?v=3">
+<script>try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-compras-auth')||localStorage.getItem('ghc-req-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}
+if(window.top===window)location.replace('index.html#perfil');else document.documentElement.classList.add('emb');</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+<style>
+:root{--bg:#F5F4F0;--s:#fff;--s2:#F0EFE9;--ink:#18170E;--mut:#6A6760;--bdr:#D8D5CC;--bdr2:#E5E3DB;--acc:#1B4F72;--acc2:#EAF2F8;--grn:#1A5C38;--grn2:#E8F5EE;--amb:#7A4F00;--amb2:#FEF3DC;--red:#991B1B;--red2:#FEE2E2;--mono:"Fira Code",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Sora",system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px max(14px,env(safe-area-inset-left)) 60px max(14px,env(safe-area-inset-right))}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0}
+.mut{color:var(--mut)}.mono{font-family:var(--mono);font-size:12.5px}.small{font-size:12px}
+.hd{display:flex;align-items:center;gap:12px}.av{width:44px;height:44px;border-radius:50%;background:var(--acc2);color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:700;background-size:cover;background-position:center;flex:none}
+.seg{display:flex;background:var(--s2);border-radius:11px;padding:3px;gap:3px;overflow-x:auto}.seg button{flex:1;border:0;background:none;padding:9px 10px;border-radius:9px;font:inherit;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer;white-space:nowrap;position:relative}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.bdg{display:inline-block;min-width:18px;padding:1px 6px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;margin-left:4px}
+.card{background:var(--s);border:1px solid var(--bdr2);border-radius:12px;overflow:hidden}.card .bd{padding:14px}.card .ct{padding:12px 14px;border-bottom:1px solid var(--bdr2);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lbl{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:12px 0 4px}.lbl:first-child{margin-top:0}
+.i{width:100%;padding:10px 11px;border:1.5px solid var(--bdr);border-radius:9px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}.i:focus{outline:2px solid var(--acc);outline-offset:-1px}
+textarea.i{resize:vertical}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer}.btn.block{width:100%}.btn.sec{background:#fff;color:var(--ink);border:1.5px solid var(--bdr)}.btn.red{background:#fff;color:var(--red);border:1.5px solid var(--red)}.btn.grn{background:var(--grn)}.btn:disabled{opacity:.55}
+.pickbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;border:1.5px dashed var(--bdr);border-radius:10px;background:#fff;font:inherit;cursor:pointer}
+.row{display:flex;gap:10px;align-items:center}.between{justify-content:space-between}
+.it{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-bottom:1px solid var(--bdr2)}.it:last-child{border-bottom:0}.it .ic{font-size:20px;line-height:1}
+.st{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:9px;white-space:nowrap}.st-Solicitada{background:var(--amb2);color:var(--amb)}.st-Aprobada{background:var(--grn2);color:var(--grn)}.st-Rechazada,.st-Cancelada{background:var(--red2);color:var(--red)}
+.empty{padding:22px;text-align:center;color:var(--mut);font-size:13px}
+.thumb{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--bdr2);border-radius:9px;margin-top:8px;font-size:12px}.thumb img{width:44px;height:44px;object-fit:cover;border-radius:6px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#18170E;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:99;max-width:90vw}.toast.err{background:var(--red)}
+.sheet-ov{position:fixed;inset:0;background:rgba(15,23,42,.42);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:88vh;border-radius:16px 16px 0 0;padding:14px 14px 18px;display:flex;flex-direction:column}
+@media(min-width:700px){.sheet-ov{align-items:center}.sheet{border-radius:16px}}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;padding:8px;border:1.5px solid var(--bdr);background:#fff;border-radius:9px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.tabs button.on{border-color:var(--acc);background:var(--acc2);color:var(--acc)}
+.pick{display:flex;gap:8px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--bdr2);cursor:pointer}.pick:hover{background:#FAFAF8}
+.star{border:0;background:none;font-size:18px;cursor:pointer;color:#B8B5AC}.star.on{color:#D4A017}
+.spin{width:18px;height:18px;border:2.5px solid var(--bdr);border-top-color:var(--acc);border-radius:50%;display:inline-block;animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}.kv dt{color:var(--mut)}.kv dd{margin:0}
+.lock{padding:30px 18px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="empty"><span class="spin"></span></div></div>
+<script>
+const SB_URL='https://fssbqencxpmmjmxgnmpe.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzc2JxZW5jeHBtbWpteGdubXBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ2NzM5NzUsImV4cCI6MjA3MDI0OTk3NX0.fsWpdmHPaKYn8P767fo5rqPHkBsQbDjplXs2xbGg9MY';
+</script>
+<script>
+const sb=supabase.createClient(SB_URL,SB_KEY,{db:{schema:'ops'},auth:{persistSession:true,autoRefreshToken:true,storageKey:'ghc-auth'}});
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fMoney=n=>'$'+(+n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fDate=d=>{if(!d)return'—';const [y,m,dd]=String(d).slice(0,10).split('-');return `${+dd} ${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m-1]} ${y}`};
+const hoyISO=()=>new Date(Date.now()-6*36e5).toISOString().slice(0,10);
+function toast(t,k){const d=document.createElement('div');d.className='toast '+(k||'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+const S={me:null,admin:null,tab:'mis',fav:new Set(),follow:new Set(),projects:null,rfps:{},draft:{vac:{},cc:{}},pend:{vac:0,cc:0}};
+const ME_NAME=()=>S.me?.nombre||S.me?.email||'';
+
+// ── Arranque ──
+(async()=>{
+  const {data:{session}}=await sb.auth.getSession();
+  const email=session?.user?.email?.toLowerCase();
+  if(!email){$('#app').innerHTML='<div class="card lock"><h2>Inicia sesión</h2><p class="mut">Abre Mi perfil desde la app de GHC.</p></div>';return}
+  const {data:u}=await sb.from('usuario_app').select('email,nombre,rol,resident_id,foto_url,activo').eq('email',email).maybeSingle();
+  if(!u||u.activo===false){$('#app').innerHTML='<div class="card lock"><h2>Sin acceso</h2></div>';return}
+  S.me=u;
+  if(u.rol!=='admin'){$('#app').innerHTML='<div class="card lock"><h2>Mi perfil</h2><p class="mut">Este módulo por ahora solo está disponible para administradores.</p></div>';return}
+  const [a,f,o]=await Promise.all([sb.from('rh_admin').select('admin_uuid,nombre,puesto,area,fecha_ingreso').ilike('email',email).maybeSingle(),sb.from('residente_favorito').select('tipo,ref').eq('email',email),sb.from('residente_obra').select('project_uuid').eq('email',email)]);
+  S.admin=a.data||null;S.fav=new Set((f.data||[]).map(x=>x.tipo+':'+x.ref));S.follow=new Set((o.data||[]).map(x=>x.project_uuid));
+  const t=(location.hash||'').replace('#','');if(['mis','vac','cc','apr'].includes(t))S.tab=t;
+  await countPend();draw();
+})();
+async function countPend(){const [v,c]=await Promise.all([sb.from('rh_vacacion').select('id',{count:'exact',head:true}).eq('estatus','Solicitada'),sb.from('caja_chica_solicitud').select('sol_uuid',{count:'exact',head:true}).eq('estatus','Solicitada')]);S.pend={vac:v.count||0,cc:c.count||0}}
+function draw(){
+  const u=S.me,n=S.pend.vac+S.pend.cc;
+  $('#app').innerHTML=`<div class="hd"><div class="av" style="${u.foto_url?`background-image:url('${esc(u.foto_url)}')`:''}">${u.foto_url?'':esc((u.nombre||u.email)[0].toUpperCase())}</div><div><h1>Mi perfil</h1><div class="mut small">${esc(u.nombre||u.email)}${S.admin?.puesto?' · '+esc(S.admin.puesto):''}</div></div></div>
+  <div class="seg">${[['mis','Mías'],['vac','🏖 Vacaciones'],['cc','💵 Caja chica'],['apr','✓ Aprobar'+(n?`<span class="bdg">${n}</span>`:'')]].map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>
+  <div id="body"></div>`;
+  document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;history.replaceState(null,'','#'+S.tab);draw()});
+  ({mis:viewMis,vac:viewVac,cc:viewCC,apr:viewApr})[S.tab]();
+}
+
+// ── Mis solicitudes ──
+async function viewMis(){
+  const B=$('#body');B.innerHTML='<div class="card"><div class="empty"><span class="spin"></span></div></div>';
+  const [v,c]=await Promise.all([S.admin?sb.from('rh_vacacion').select('*').eq('admin_uuid',S.admin.admin_uuid).order('created_at',{ascending:false}).limit(50):{data:[]},sb.from('v_caja_chica_solicitud').select('*').eq('email',S.me.email).order('created_at',{ascending:false}).limit(50)]);
+  const L=[...(v.data||[]).map(x=>({k:'vac',t:x.created_at,x})),...(c.data||[]).map(x=>({k:'cc',t:x.created_at,x}))].sort((a,b)=>String(b.t).localeCompare(String(a.t)));
+  B.innerHTML=`<div class="card">${L.length?L.map(({k,x})=>k==='vac'?`<div class="it"><div class="ic">🏖</div><div style="flex:1;min-width:0"><div class="row between"><b>Vacaciones · ${x.dias} día(s)</b><span class="st st-${x.estatus}">${x.estatus}</span></div><div class="small mut">${fDate(x.fecha_ini)} al ${fDate(x.fecha_fin)}${x.nota?' · '+esc(x.nota):''}</div>${x.motivo_rechazo?`<div class="small" style="color:var(--red)">${esc(x.motivo_rechazo)}</div>`:''}${x.estatus==='Solicitada'?`<button class="btn sec" style="margin-top:6px;padding:6px 10px;font-size:12px" data-cv="${x.id}">Cancelar solicitud</button>`:''}</div></div>`
+    :`<div class="it"><div class="ic">💵</div><div style="flex:1;min-width:0"><div class="row between"><b>Caja chica · ${fMoney(x.monto)}</b><span class="st st-${x.estatus}">${x.estatus}</span></div><div class="small mut">${esc(x.folio)} · ${esc(x.concepto||'')} · ${esc(x.rfp_number||'')} ${esc(x.project_name||'')}</div>${x.oc_number?`<div class="small">OC ${esc(x.oc_number)} · ${esc(x.oc_status||'')}</div>`:''}${x.motivo_rechazo?`<div class="small" style="color:var(--red)">${esc(x.motivo_rechazo)}</div>`:''}<div class="row" style="margin-top:6px;gap:6px">${x.comprobante_url?`<a class="small" href="${esc(x.comprobante_url)}" target="_blank">Ver comprobante</a>`:(x.estatus!=='Cancelada'&&x.estatus!=='Rechazada'?`<button class="btn sec" style="padding:6px 10px;font-size:12px" data-up="${x.sol_uuid}" data-f="${esc(x.folio)}">📷 Subir comprobante</button>`:'')}${x.estatus==='Solicitada'?`<button class="btn sec" style="padding:6px 10px;font-size:12px" data-cc="${x.sol_uuid}">Cancelar</button>`:''}</div></div></div>`).join(''):'<div class="empty">Aún no tienes solicitudes. Pide vacaciones o caja chica en las pestañas de arriba.</div>'}</div>`;
+  B.querySelectorAll('[data-cv]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Cancelar esta solicitud de vacaciones?'))return;const {error}=await sb.from('rh_vacacion').update({estatus:'Cancelada',resuelto_por:ME_NAME(),resuelto_at:new Date().toISOString()}).eq('id',b.dataset.cv).eq('estatus','Solicitada');if(error)return toast(error.message,'err');toast('Solicitud cancelada');await countPend();draw()});
+  B.querySelectorAll('[data-cc]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Cancelar esta solicitud de caja chica?'))return;const {error}=await sb.from('caja_chica_solicitud').update({estatus:'Cancelada',resuelto_por:ME_NAME(),resuelto_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('sol_uuid',b.dataset.cc).eq('estatus','Solicitada');if(error)return toast(error.message,'err');toast('Solicitud cancelada');await countPend();draw()});
+  B.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>pickFile(async f=>{try{const u=await subir(f,b.dataset.f);const {error}=await sb.from('caja_chica_solicitud').update({comprobante_url:u.url,comprobante_nombre:f.name,updated_at:new Date().toISOString()}).eq('sol_uuid',b.dataset.up);if(error)throw error;toast('Comprobante guardado');draw()}catch(e){toast(e.message,'err')}}));
+}
+
+// ── Vacaciones ──
+function diasHabiles(a,b){if(!a||!b||b<a)return 0;let n=0;const d=new Date(a+'T12:00:00'),e=new Date(b+'T12:00:00');while(d<=e){if(d.getDay()!==0)n++;d.setDate(d.getDate()+1)}return n}
+function viewVac(){
+  const D=S.draft.vac;
+  $('#body').innerHTML=`<div class="card"><div class="ct"><h2>Pedir vacaciones</h2></div><div class="bd">
+   ${S.admin?'':'<p class="small" style="color:var(--red)">No encontramos tu perfil en RH. Pide a RH que te dé de alta para poder pedir vacaciones.</p>'}
+   <div class="grid2"><div><span class="lbl">Del *</span><input class="i" type="date" id="v-i" value="${D.i||''}" min="${hoyISO()}"></div><div><span class="lbl">Al *</span><input class="i" type="date" id="v-f" value="${D.f||''}" min="${D.i||hoyISO()}"></div></div>
+   <span class="lbl">Días a descontar</span><input class="i mono" id="v-d" inputmode="decimal" value="${D.d??''}" placeholder="Se calcula (lunes a sábado)">
+   <span class="lbl">Nota (opcional)</span><textarea class="i" id="v-n" rows="2" placeholder="Ej. viaje familiar, regreso el lunes">${esc(D.n||'')}</textarea>
+   <button class="btn block" id="v-ok" style="margin-top:14px" ${S.admin?'':'disabled'}>Enviar solicitud</button>
+   <p class="small mut" style="margin:8px 0 0">Un administrador la aprueba o la rechaza. Al aprobarla se descuenta de tus días en RH.</p></div></div>`;
+  const rec=()=>{D.i=$('#v-i').value;D.f=$('#v-f').value;$('#v-f').min=D.i||hoyISO();if(D.i&&D.f){D.d=diasHabiles(D.i,D.f);$('#v-d').value=D.d}};
+  $('#v-i').onchange=rec;$('#v-f').onchange=rec;$('#v-d').oninput=e=>D.d=e.target.value;$('#v-n').oninput=e=>D.n=e.target.value;
+  $('#v-ok').onclick=async()=>{if(!D.i||!D.f)return toast('Pon las fechas','err');if(D.f<D.i)return toast('La fecha final es antes de la inicial','err');const dias=parseFloat(D.d)||diasHabiles(D.i,D.f);if(!(dias>0))return toast('Revisa los días','err');
+    const b=$('#v-ok');b.disabled=true;const {error}=await sb.from('rh_vacacion').insert({admin_uuid:S.admin.admin_uuid,fecha_ini:D.i,fecha_fin:D.f,dias,nota:D.n||null,estatus:'Solicitada',solicitado_por:ME_NAME(),registrado_por:ME_NAME()});
+    if(error){b.disabled=false;return toast(error.message,'err')}S.draft.vac={};toast('Solicitud enviada');await countPend();S.tab='mis';draw()};
+}
+
+// ── Caja chica ──
+function viewCC(){
+  const D=S.draft.cc;
+  $('#body').innerHTML=`<div class="card"><div class="ct"><h2>Pedir caja chica</h2></div><div class="bd">
+   <span class="lbl">Monto *</span><input class="i mono" id="c-m" inputmode="decimal" value="${D.m||''}" placeholder="$0.00">
+   <span class="lbl">¿Para qué es?</span><input class="i" id="c-c" value="${esc(D.c||'')}" placeholder="Ej. papelería, gasolina, mensajería">
+   <span class="lbl">Se carga al RFP *</span><button class="pickbtn" id="c-r">${D.r?`🏗 <span><b>${esc(D.p.project_name)}</b><br><span class="small mono mut">${esc(D.r.rfp_number)} · ${esc(D.r.titulo||'')}</span></span>`:'<span class="mut">Elegir obra y RFP…</span>'}<span style="margin-left:auto" class="mut">›</span></button>
+   <span class="lbl">Comprobante (opcional)</span>${D.file?`<div class="thumb">${D.file.type.startsWith('image/')?`<img src="${URL.createObjectURL(D.file)}">`:'📄'}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(D.file.name)}</span><button class="star" id="c-fx">✕</button></div>`:`<div class="row"><button class="btn sec" id="c-cam" style="flex:1">📷 Tomar foto</button><button class="btn sec" id="c-fil" style="flex:1">📎 Archivo</button></div><p class="small mut" style="margin:6px 0 0">Puedes subirlo después desde “Mis solicitudes”.</p>`}
+   <span class="lbl">Notas</span><textarea class="i" id="c-n" rows="2">${esc(D.n||'')}</textarea>
+   <button class="btn block" id="c-ok" style="margin-top:14px">Enviar solicitud</button></div></div>`;
+  $('#c-m').oninput=e=>D.m=e.target.value;$('#c-c').oninput=e=>D.c=e.target.value;$('#c-n').oninput=e=>D.n=e.target.value;
+  $('#c-r').onclick=()=>pickObraRfp((p,r)=>{D.p=p;D.r=r;viewCC()});
+  if($('#c-cam'))$('#c-cam').onclick=()=>pickFile(f=>{D.file=f;viewCC()},true);if($('#c-fil'))$('#c-fil').onclick=()=>pickFile(f=>{D.file=f;viewCC()},false);if($('#c-fx'))$('#c-fx').onclick=()=>{D.file=null;viewCC()};
+  $('#c-ok').onclick=async()=>{const m=Math.round((parseFloat(String(D.m||'').replace(/[^0-9.]/g,''))||0)*100)/100;if(!(m>0))return toast('Escribe el monto','err');if(!D.r)return toast('Elige el RFP al que se carga el gasto','err');
+    const b=$('#c-ok');b.disabled=true;b.innerHTML='<span class="spin" style="border-top-color:#fff"></span> Enviando…';
+    try{let url=null,nom=null;if(D.file){const u=await subir(D.file,'CC');url=u.url;nom=D.file.name}
+      const {data,error}=await sb.rpc('caja_chica_solicitar',{p:{monto:m,concepto:D.c||'',project_uuid:D.p.project_uuid,rfp_uuid:D.r.rfp_uuid,comprobante_url:url,comprobante_nombre:nom,notas:D.n||'',email:S.me.email}});if(error)throw error;
+      S.draft.cc={};toast('Solicitud '+data.folio+' enviada');await countPend();S.tab='mis';draw()}
+    catch(e){b.disabled=false;b.textContent='Enviar solicitud';toast(e.message,'err')}};
+}
+
+// ── Por aprobar (admins) ──
+async function viewApr(){
+  const B=$('#body');B.innerHTML='<div class="card"><div class="empty"><span class="spin"></span></div></div>';
+  const [v,c]=await Promise.all([sb.from('rh_vacacion').select('*,a:admin_uuid(nombre,puesto)').eq('estatus','Solicitada').order('fecha_ini'),sb.from('v_caja_chica_solicitud').select('*').eq('estatus','Solicitada').order('created_at')]);
+  const V=v.data||[],C=c.data||[];
+  B.innerHTML=`<div class="card"><div class="ct"><h2>Vacaciones (${V.length})</h2></div>${V.length?V.map(x=>`<div class="it"><div class="ic">🏖</div><div style="flex:1;min-width:0"><b>${esc(x.a?.nombre||x.solicitado_por||'')}</b> <span class="small mut">${esc(x.a?.puesto||'')}</span><div class="small">${fDate(x.fecha_ini)} al ${fDate(x.fecha_fin)} · <b>${x.dias} día(s)</b>${x.nota?' · '+esc(x.nota):''}</div><div class="row" style="margin-top:7px;gap:6px"><button class="btn grn" style="padding:7px 12px;font-size:12px" data-va="${x.id}">✓ Aprobar</button><button class="btn red" style="padding:7px 12px;font-size:12px" data-vr="${x.id}">Rechazar</button></div></div></div>`).join(''):'<div class="empty">Nada pendiente.</div>'}</div>
+  <div class="card"><div class="ct"><h2>Caja chica (${C.length})</h2></div>${C.length?C.map(x=>`<div class="it"><div class="ic">💵</div><div style="flex:1;min-width:0"><div class="row between"><b>${esc(x.nombre||x.email)}</b><b class="mono">${fMoney(x.monto)}</b></div><div class="small">${esc(x.folio)} · ${esc(x.concepto||'Sin concepto')}</div><div class="small mut">${esc(x.rfp_number||'')} · ${esc(x.project_name||'')}${x.comprobante_url?` · <a href="${esc(x.comprobante_url)}" target="_blank">comprobante</a>`:' · sin comprobante'}</div>${x.notas?`<div class="small mut">${esc(x.notas)}</div>`:''}<div class="row" style="margin-top:7px;gap:6px"><button class="btn grn" style="padding:7px 12px;font-size:12px" data-ca="${x.sol_uuid}">✓ Aprobar y generar OC</button><button class="btn red" style="padding:7px 12px;font-size:12px" data-cr="${x.sol_uuid}">Rechazar</button></div></div></div>`).join(''):'<div class="empty">Nada pendiente.</div>'}</div>`;
+  const now=()=>new Date().toISOString();
+  B.querySelectorAll('[data-va]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('rh_vacacion').update({estatus:'Aprobada',resuelto_por:ME_NAME(),resuelto_at:now()}).eq('id',b.dataset.va).eq('estatus','Solicitada');if(error)return toast(error.message,'err');toast('Vacaciones aprobadas');await countPend();draw()});
+  B.querySelectorAll('[data-vr]').forEach(b=>b.onclick=async()=>{const m=prompt('¿Por qué se rechaza?');if(m===null)return;const {error}=await sb.from('rh_vacacion').update({estatus:'Rechazada',motivo_rechazo:m||null,resuelto_por:ME_NAME(),resuelto_at:now()}).eq('id',b.dataset.vr).eq('estatus','Solicitada');if(error)return toast(error.message,'err');toast('Solicitud rechazada');await countPend();draw()});
+  B.querySelectorAll('[data-cr]').forEach(b=>b.onclick=async()=>{const m=prompt('¿Por qué se rechaza?');if(m===null)return;const {error}=await sb.rpc('caja_chica_resolver',{p_sol:b.dataset.cr,p_aprobar:false,p_usuario:ME_NAME(),p_motivo:m||null,p_fecha_pago:null,p_tipo_pago:null});if(error)return toast(error.message,'err');toast('Solicitud rechazada');await countPend();draw()});
+  B.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>aprobarCC(b.dataset.ca));
+}
+function aprobarCC(id){
+  sheet(`<h2>Aprobar caja chica</h2><p class="small mut" style="margin:4px 0 6px">Se genera una OC “Por pagar” cargada al RFP de la solicitud.</p>
+   <div class="grid2"><div><span class="lbl">Fecha de pago *</span><input class="i" type="date" id="a-f" value="${hoyISO()}"></div><div><span class="lbl">Forma de pago *</span><select class="i" id="a-t"><option>Efectivo</option><option>Transferencia</option></select></div></div>
+   <div class="row" style="margin-top:14px;gap:8px"><button class="btn sec" id="a-x" style="flex:1">Cancelar</button><button class="btn grn" id="a-ok" style="flex:1">Aprobar</button></div>`,o=>{
+    o.querySelector('#a-x').onclick=closeSheet;
+    o.querySelector('#a-ok').onclick=async()=>{const f=o.querySelector('#a-f').value;if(!f)return toast('Pon la fecha de pago','err');const b=o.querySelector('#a-ok');b.disabled=true;
+      const {data,error}=await sb.rpc('caja_chica_resolver',{p_sol:id,p_aprobar:true,p_usuario:ME_NAME(),p_motivo:null,p_fecha_pago:f,p_tipo_pago:o.querySelector('#a-t').value});
+      if(error){b.disabled=false;return toast(error.message,'err')}closeSheet();toast('Aprobada · OC '+data.oc_number);await countPend();draw()}});
+}
+
+// ── Utilidades: hoja, archivos, selector de obra/RFP (Mis obras · ⭐ · Todas) ──
+function sheet(html,bind){closeSheet();const ov=document.createElement('div');ov.className='sheet-ov';ov.id='sheet';ov.innerHTML=`<div class="sheet">${html}</div>`;ov.onclick=e=>{if(e.target===ov)closeSheet()};document.body.appendChild(ov);bind&&bind(ov)}
+function closeSheet(){const s=$('#sheet');if(s)s.remove()}
+async function compactar(f){if(!/^image\/(jpeg|png|webp)$/i.test(f.type)||f.size<1.2e6)return f;try{const bmp=await createImageBitmap(f,{imageOrientation:'from-image'});const k=Math.min(1,2000/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return b?new File([b],(f.name||'foto').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f}catch(e){return f}}
+function pickFile(done,cam){const i=document.createElement('input');i.type='file';i.accept=cam?'image/*':'image/*,application/pdf';if(cam)i.capture='environment';i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;const g=await compactar(f);if(g.size>10*1024*1024)return toast('Archivo mayor a 10 MB','err');done(g)};i.click()}
+async function subir(f,folio){const ext=(f.name.split('.').pop()||'jpg').toLowerCase();const path=`caja_chica/${S.me.email.split('@')[0]}/${(folio||'CC')}-${Date.now()}.${ext}`;const up=await sb.storage.from('requisiciones').upload(path,f,{contentType:f.type,upsert:false});if(up.error)throw up.error;return{url:sb.storage.from('requisiciones').getPublicUrl(path).data.publicUrl,path}}
+async function getProjects(){if(S.projects)return S.projects;const {data,error}=await sb.from('project').select('project_uuid,project_id,project_name,project_city_state,status,resident_id,supervisor_id,client:client_id(client_name)').neq('status','Terminado').order('project_name');if(error)throw error;S.projects=data||[];return S.projects}
+async function getRfps(pid){if(S.rfps[pid])return S.rfps[pid];const {data}=await sb.from('rfp').select('rfp_uuid,rfp_number,titulo,project_uuid').eq('project_uuid',pid).eq('status','Aprobada').order('rfp_number',{ascending:false});return S.rfps[pid]=data||[]}
+const isMine=p=>(S.me.resident_id&&(p.resident_id===S.me.resident_id||p.supervisor_id===S.me.resident_id))||S.follow.has(p.project_uuid);
+async function toggleFav(tipo,ref){const k=tipo+':'+ref;if(S.fav.has(k)){S.fav.delete(k);await sb.from('residente_favorito').delete().eq('email',S.me.email).eq('tipo',tipo).eq('ref',ref)}else{S.fav.add(k);await sb.from('residente_favorito').insert({email:S.me.email,tipo,ref})}}
+let OBRA_TAB='todas';try{OBRA_TAB=localStorage.getItem('ghc-perfil-obratab')||'todas'}catch(e){}
+async function pickObraRfp(done){
+  sheet(`<h2>¿A qué obra y RFP se carga?</h2><div class="tabs" id="po-t"></div><input class="i" id="po-q" placeholder="Obra, clave o cliente" style="margin-bottom:6px"><div id="po-l" style="overflow:auto;flex:1;min-height:200px"><div class="empty"><span class="spin"></span></div></div>`,async o=>{
+    const P=await getProjects();const L=o.querySelector('#po-l');let tab=OBRA_TAB;
+    const mine=()=>P.filter(isMine),favs=()=>P.filter(p=>S.fav.has('obra:'+p.project_uuid));
+    const tabs=()=>{o.querySelector('#po-t').innerHTML=`<button data-t="mis" class="${tab==='mis'?'on':''}">Míos (${mine().length})</button><button data-t="fav" class="${tab==='fav'?'on':''}">⭐ Favoritos (${favs().length})</button><button data-t="todas" class="${tab==='todas'?'on':''}">Todos</button>`;
+      o.querySelectorAll('#po-t button').forEach(b=>b.onclick=()=>{tab=OBRA_TAB=b.dataset.t;try{localStorage.setItem('ghc-perfil-obratab',tab)}catch(e){}tabs();list()})};
+    const list=()=>{const q=o.querySelector('#po-q').value.trim().toLowerCase();const fv=p=>S.fav.has('obra:'+p.project_uuid);const src=tab==='mis'?mine():tab==='fav'?favs():P;
+      const rows=src.filter(p=>!q||[p.project_id,p.project_name,p.client?.client_name,p.project_city_state].join(' ').toLowerCase().includes(q)).sort((a,b)=>fv(b)-fv(a)).slice(0,150);
+      L.innerHTML=rows.length?rows.map(p=>`<div class="pick" data-id="${p.project_uuid}"><div style="flex:1;min-width:0"><div class="small mono mut">${esc(p.project_id||'')}</div><div style="font-weight:600;font-size:13px">${esc(p.project_name)}</div><div class="small mut">${esc(p.client?.client_name||'')}</div></div><button class="star ${fv(p)?'on':''}" data-st="${p.project_uuid}">${fv(p)?'★':'☆'}</button></div>`).join('')
+        :`<div class="empty">${tab==='fav'?'Marca obras con ☆ para tenerlas aquí.':tab==='mis'?'No tienes obras asignadas. Búscala en “Todos”.':'Sin resultados'}</div>`;
+      L.querySelectorAll('[data-st]').forEach(b=>b.onclick=async e=>{e.stopPropagation();await toggleFav('obra',b.dataset.st);tabs();list()});
+      L.querySelectorAll('.pick').forEach(el=>el.onclick=async()=>{const p=P.find(x=>x.project_uuid===el.dataset.id);L.innerHTML='<div class="empty"><span class="spin"></span></div>';
+        const rs=(await getRfps(p.project_uuid)).slice().sort((a,b)=>S.fav.has('rfp:'+b.rfp_uuid)-S.fav.has('rfp:'+a.rfp_uuid));
+        if(rs.length===1){closeSheet();return done(p,rs[0])}
+        o.querySelector('#po-t').innerHTML='';o.querySelector('#po-q').style.display='none';
+        const drawR=()=>{L.innerHTML=(rs.length?`<p class="small" style="margin:0 0 6px"><b>${esc(p.project_name)}</b> · ¿a qué RFP?</p>`+rs.map((r,k)=>`<div class="pick" data-r="${k}"><div style="flex:1;min-width:0"><div class="small mono mut">${esc(r.rfp_number)}</div><div class="small">${esc(r.titulo||'')}</div></div><button class="star ${S.fav.has('rfp:'+r.rfp_uuid)?'on':''}" data-sr="${r.rfp_uuid}">${S.fav.has('rfp:'+r.rfp_uuid)?'★':'☆'}</button></div>`).join(''):'<div class="empty">Esa obra no tiene RFP aprobadas.</div>')+'<button class="btn sec block" id="po-back" style="margin-top:8px">← Otra obra</button>';
+          L.querySelectorAll('[data-sr]').forEach(b=>b.onclick=async e=>{e.stopPropagation();await toggleFav('rfp',b.dataset.sr);drawR()});
+          L.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{closeSheet();done(p,rs[+x.dataset.r])});
+          o.querySelector('#po-back').onclick=()=>{o.querySelector('#po-q').style.display='';tabs();list()}};drawR()})};
+    let tm;o.querySelector('#po-q').oninput=()=>{clearTimeout(tm);tm=setTimeout(list,150)};tabs();list();
+  });
+}
+</script>
+</body>
+</html>

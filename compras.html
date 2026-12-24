@@ -8,7 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
 <script>try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-compras-auth')||localStorage.getItem('ghc-req-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}
 if(window.top===window)location.replace('index.html#compras');else document.documentElement.classList.add('emb');</script>
-<style>html.emb .blogo{display:none!important}html.emb .brand>div{border-left:none!important;padding-left:0!important}html.emb .appnav{display:none!important}html.emb #mseg [data-m=fot]{display:none!important}</style>
+<style>html.emb .blogo{display:none!important}html.emb .brand>div{border-left:none!important;padding-left:0!important}html.emb .appnav{display:none!important}html.emb #mseg [data-m=fot]{display:none!important}.ritem.term{opacity:.62}.ritem.term .rtrack{display:none}.term-tag{font-size:10px;color:var(--mut);font-weight:600;margin-bottom:3px}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 /* === VARIABLES BASE (GHC azul) — mismas que Órdenes de Compra === */
@@ -422,19 +423,23 @@ function loadScript(src){return new Promise((res,rej)=>{if(document.querySelecto
 
 const S={me:null,list:[],filter:'sin_tomar',selId:null,detail:null,chList:null,chDet:null,sel:new Set(),view:'list',known:new Set(),unread:0};
 const myName=()=>S.me?.nombre||S.me?.email;
+// Terminada para Compras: 100% con OC y 100% recibida (el pago ya es de Pagos)
+const reqTerm=r=>!['Pagada','Cancelada'].includes(r.estatus)&&(+r.pct_oc||0)>=99.99&&(+r.pct_recibido||0)>=99.99;
+const reqActiva=r=>!['Pagada','Cancelada'].includes(r.estatus)&&!reqTerm(r);
 const FILTERS=[
   ['sin_tomar','Sin tomar',r=>r.n_pendiente>0&&r.estatus!=='Cancelada'],
   ['msg','💬 Con mensajes',r=>!!(S.msgUnread&&S.msgUnread[r.req_uuid])],
   ['edit','✏️ Editadas',r=>!!(S.editUnread&&S.editUnread[r.req_uuid])],
-  ['mias','Mías',r=>(r.asignado_a===myName()||(r.tomado_por||'').split(', ').includes(myName()))&&!['Pagada','Cancelada','En proceso de pago'].includes(r.estatus)],
-  ['en_compra','En compra',r=>r.estatus==='En compra'],
-  ['parcial','OC parcial',r=>r.estatus==='OC parcial'],
-  ['oc100','100% OC',r=>r.estatus==='100% con OC'],
-  ['vencidas','Vencidas',r=>r.proxima_fecha&&dueCls(r.proxima_fecha)==='due-late'],
-  ['proceso','En proceso de pago',r=>r.estatus==='En proceso de pago'],
+  ['mias','Mías',r=>(r.asignado_a===myName()||(r.tomado_por||'').split(', ').includes(myName()))&&reqActiva(r)],
+  ['en_compra','En compra',r=>r.estatus==='En compra'&&!reqTerm(r)],
+  ['parcial','OC parcial',r=>r.estatus==='OC parcial'&&!reqTerm(r)],
+  ['oc100','100% OC · falta recibir',r=>(+r.pct_oc||0)>=99.99&&reqActiva(r)],
+  ['vencidas','Vencidas',r=>r.proxima_fecha&&dueCls(r.proxima_fecha)==='due-late'&&reqActiva(r)],
+  ['activas','Todas las activas',reqActiva],
+  ['term','✓ Terminadas · en Pagos',reqTerm],
   ['pagadas','Pagadas',r=>r.estatus==='Pagada'],
   ['canceladas','Canceladas',r=>r.estatus==='Cancelada'],
-  ['todas','Todas',r=>true],
+  ['todas','Historial completo',r=>true],
 ];
 
 
@@ -611,7 +616,7 @@ function renderList(){
   const rows=sortRows(base.filter(FILTERS.find(f=>f[0]===S.filter)[2]));
   S.filtered=rows;
   $('#lcount').textContent=rows.length+' de '+S.list.length;
-  $('#rlist').innerHTML=rows.length?rows.map(r=>`<div class="ritem ${r.req_uuid===S.selId?'sel':''} ${r.urgente?'urg':''}" data-id="${r.req_uuid}">
+  $('#rlist').innerHTML=rows.length?rows.map(r=>`<div class="ritem ${r.req_uuid===S.selId?'sel':''} ${r.urgente&&!reqTerm(r)?'urg':''} ${reqTerm(r)?'term':''}" data-id="${r.req_uuid}">${reqTerm(r)?'<div class="term-tag">✓ Terminada para Compras · pago a cargo de Pagos</div>':''}
     <div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><span class="ri-num">${esc(r.folio)}${r.n_adjuntos?' 📎':''}${r.n_cotizaciones?' 💲':''}${S.msgUnread?.[r.req_uuid]?` <span class="bell-b">💬 ${S.msgUnread[r.req_uuid]}</span>`:''}${S.editUnread?.[r.req_uuid]?` <span class="bell-b ed" title="El residente editó partidas">✏️ ${S.editUnread[r.req_uuid]}</span>`:''}</span><span>${r.urgente?'<span class="bdg b-urg">URG</span> ':''}${chip(r.estatus)}</span></div>
     <div class="ri-tit">${esc(r.project_id?r.project_id+' · ':'')}${esc(r.project_name)}</div>
     <div class="ri-sub">${esc(r.solicitante_nombre||r.solicitante_email)} · ${fDate(r.created_at)}${r.asignado_a?' · 👤 '+esc(r.asignado_a):''}</div>
@@ -920,7 +925,7 @@ async function exportXls(reqs){
 /* TABLERO */
 function viewDashboard(){S.view='dash';S.selId=null;document.querySelectorAll('.ritem').forEach(el=>el.classList.remove('sel'));$('#b-dash').classList.add('on');if(S.chDet){sb.removeChannel(S.chDet);S.chDet=null}renderDashboard()}
 function renderDashboard(){
-  const L=applyFilters(S.list);const open=L.filter(r=>!['Pagada','Cancelada'].includes(r.estatus));
+  const L=applyFilters(S.list);const open=L.filter(reqActiva);
   const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
   const tTake=avg(L.filter(r=>r.primer_tomado_at).map(r=>new Date(r.primer_tomado_at)-new Date(r.created_at)));
   const tOC=avg(L.filter(r=>r.primera_oc_at).map(r=>new Date(r.primera_oc_at)-new Date(r.created_at)));
@@ -1033,8 +1038,8 @@ function setPassword(email){
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.me)location.reload()});
 document.addEventListener('DOMContentLoaded',boot);
 </script>
-<script src="comp-nomina.js?v=53" ></script>
-<script src="comp-sub.js?v=54"></script>
+<script src="comp-nomina.js?v=54" ></script>
+<script src="comp-sub.js?v=55"></script>
 <script src="comp-fotos.js?v=51"></script>
 </body>
 </html>

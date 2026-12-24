@@ -8,7 +8,10 @@
 <link rel="icon" type="image/png" href="ghc-icon.png"><link rel="apple-touch-icon" href="ghc-app-180.png?v=3">
 <script>try{if(!localStorage.getItem('ghc-auth')){const o=localStorage.getItem('ghc-req-compras-auth')||localStorage.getItem('ghc-req-auth');if(o)localStorage.setItem('ghc-auth',o)}}catch(e){}
 if(window.top===window)location.replace('index.html#pagos');else document.documentElement.classList.add('emb');</script>
-<style>html.emb .blogo{display:none!important}html.emb .brand>div{border-left:none!important;padding-left:0!important}html.emb .appnav{display:none!important}html.emb #mseg [data-m=fot]{display:none!important}</style>
+<style>html.emb .blogo{display:none!important}html.emb .brand>div{border-left:none!important;padding-left:0!important}html.emb .appnav{display:none!important}html.emb #mseg [data-m=fot]{display:none!important}.cam-btn{flex:1;padding:10px 12px;border:1.5px solid var(--bdr,#E5E7EB);border-radius:10px;background:var(--s2,#F6F7F9);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.efe{display:grid;gap:12px;padding:4px 0}.efe-card{background:#fff;border:1px solid var(--bdr,#E5E7EB);border-radius:12px;overflow:hidden}.efe-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:12px 14px;border-bottom:1px solid var(--bdr,#E5E7EB);flex-wrap:wrap}.efe-mut{color:var(--mut,#6B7280);font-size:11px}.efe-search{display:flex;gap:10px;align-items:center;padding:10px 14px;flex-wrap:wrap}.efe-search input[type=text],.efe-search input:not([type]){flex:1;min-width:180px;padding:8px 10px;border:1.5px solid var(--bdr,#E5E7EB);border-radius:8px;font:inherit}.efe-chk{font-size:12px;display:flex;gap:5px;align-items:center;white-space:nowrap}.efe-cand{max-height:300px;overflow:auto;border-top:1px solid var(--bdr,#E5E7EB)}.efe-row{display:flex;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid #F1F2F4;cursor:pointer}.efe-row:hover{background:#F8FAFC}.efe-num{font-family:var(--mono,monospace);font-size:11px;color:var(--mut,#6B7280)}.efe-t{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.efe-add{font-size:18px;color:var(--acc,#1B3A6B);font-weight:700}.efe-empty{padding:16px;text-align:center;color:var(--mut,#6B7280);font-size:12px}.efe-tbl{width:100%;border-collapse:collapse;font-size:12px}.efe-tbl th{text-align:left;font-size:10px;text-transform:uppercase;color:var(--mut,#6B7280);padding:7px 10px;border-bottom:1px solid var(--bdr,#E5E7EB)}.efe-tbl td{padding:7px 10px;border-bottom:1px solid #F1F2F4;vertical-align:top}.efe-tbl .r{text-align:right}.efe-in{width:110px;text-align:right;padding:6px 8px;border:1.5px solid var(--bdr,#E5E7EB);border-radius:7px;font-size:13px}.efe-x{border:0;background:none;color:var(--mut,#6B7280);cursor:pointer;font-size:14px}.efe-sum{padding:10px 14px;font-size:12px;display:grid;gap:3px}.efe-sum>div{display:flex;justify-content:space-between}.efe-tot{font-weight:700;font-size:15px;border-top:1px solid var(--bdr,#E5E7EB);padding-top:6px;margin-top:3px}.efe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;padding:0 14px 12px}.efe-grid label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--mut,#6B7280);margin-bottom:3px}.efe-grid input,.efe-grid select{width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid var(--bdr,#E5E7EB);border-radius:8px;font:inherit;font-size:13px;background:#fff}.efe-go{margin:0 14px 14px;width:calc(100% - 28px);padding:11px;border:0;border-radius:10px;background:var(--acc,#1B3A6B);color:#fff;font-weight:700;font-size:14px;cursor:pointer}.efe-go:disabled{opacity:.6}.efe-vale{display:flex;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid #F1F2F4;font-size:12px;flex-wrap:wrap}.efe-vale.cx{opacity:.6}.efe-b{padding:5px 10px;border:1.5px solid var(--bdr,#E5E7EB);background:#fff;border-radius:7px;font-size:11px;cursor:pointer}.efe-b.red{color:var(--red,#B42318)}
+@media(max-width:760px){.efe-tbl thead{display:none}.efe-tbl tr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 10px;border-bottom:1px solid #F1F2F4}.efe-tbl td{border:0;padding:0}.efe-tbl td:nth-child(3){display:none}.efe-tbl td:nth-child(2){grid-column:1/-1;font-size:11px;color:var(--mut,#6B7280)}}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -571,6 +574,7 @@ body{font-family:var(--sans)}
     <div class="tn" id="tn-cal" onclick="setVista('cal')">Calendario</div>
     <div class="tn" id="tn-anom" onclick="setVista('anom')">Anomalías</div>
     <div class="tn" id="tn-cc" onclick="setVista('cc')">Caja chica</div>
+    <div class="tn" id="tn-efe" onclick="setVista('efe')">💵 Efectivo</div>
     <div class="tn" id="tn-oc" onclick="setVista('oc')" style="display:none">OC</div>
   </div>
   <div id="vista-body">
@@ -1272,6 +1276,8 @@ function renderDetail() {
           <div class="hint" style="margin-top:4px">Máx 10 MB · JPG, PNG, WEBP, PDF</div>
         </div>
         <input type="file" id="upl-file" accept="image/png,image/jpeg,image/jpg,image/webp,application/pdf" style="display:none" onchange="elegirComprobante(this.files)">
+        <input type="file" id="upl-cam" accept="image/*" capture="environment" style="display:none" onchange="elegirComprobante(this.files)">
+        <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="cam-btn" onclick="document.getElementById('upl-cam').click()">📷 Tomar foto</button><button type="button" class="cam-btn" onclick="document.getElementById('upl-file').click()">📎 Elegir archivo</button></div>
         <div id="upl-prev"></div>
       </div>
       <div class="fsec">
@@ -1435,7 +1441,7 @@ async function loadHist(uuid) {
   el.innerHTML = data.map(p => {
     const org = p.cuenta_bancaria?.nombre_cuenta || p.caja?.nombre_caja || '—';
     const can = p.estatus==='cancelado';
-    const compHtml = p.comprobante_url ? `<a href="${p.comprobante_url}" target="_blank" style="font-size:10px;color:var(--blu);text-decoration:none">Ver comprobante</a>` : '';
+    const compHtml = p.comprobante_url ? `<a href="${p.comprobante_url}" target="_blank" style="font-size:10px;color:var(--blu);text-decoration:none">Ver comprobante</a>` : (p.estatus==='aplicado'?`<a href="javascript:void(0)" onclick="subirComprobanteDespues('${p.oc_pago_uuid}','${p.oc_uuid}')" style="font-size:10px;color:var(--blu);text-decoration:none">📷 Subir comprobante</a>`:'');
     const actor = p.creado_por||p.modificado_por||'';
     return `<div class="hit">
       <div>
@@ -1627,15 +1633,30 @@ async function doPago() {
 }
 
 // ── CANCEL OC ──
+// ── Cancelar OC con motivo (v6.17) ──
+function ocCancelDialog(num,prov){return new Promise(res=>{
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  const op=[['captura','Error de captura','La OC se cancela y puedes volver a generarla desde su módulo (subcontrato, estimación, destajo, nómina o requisición).'],['no_requerido','Ya no requiero el servicio','Se cancela la OC y, si viene de un subcontrato, también el subcontrato.'],['otro_proveedor','Contratamos a alguien más','Se cancela la OC y, si viene de un subcontrato, también el subcontrato.']];
+  ov.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:420px;width:100%;padding:18px 18px 14px;font-family:inherit;box-shadow:0 20px 50px rgba(0,0,0,.25)">
+    <div style="font-weight:700;font-size:15px">Cancelar ${num||'OC'}</div><div style="font-size:12px;color:#6B7280;margin:2px 0 12px">${prov||''}</div>
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#6B7280;margin-bottom:6px">¿Por qué la cancelas? *</div>
+    ${op.map(([k,l,d])=>`<label style="display:flex;gap:9px;align-items:flex-start;border:1.5px solid #E5E7EB;border-radius:10px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><input type="radio" name="occ-t" value="${k}" style="margin-top:3px"><span><b style="font-size:13px">${l}</b><br><span style="font-size:11px;color:#6B7280">${d}</span></span></label>`).join('')}
+    <textarea id="occ-n" rows="2" placeholder="Comentario (opcional)" style="width:100%;box-sizing:border-box;border:1.5px solid #E5E7EB;border-radius:8px;padding:8px;font:inherit;font-size:13px;margin-top:4px"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button id="occ-x" style="padding:8px 14px;border:1.5px solid #E5E7EB;background:#fff;border-radius:8px;cursor:pointer">No cancelar</button><button id="occ-ok" style="padding:8px 14px;border:0;background:#B42318;color:#fff;border-radius:8px;font-weight:700;cursor:pointer">Cancelar OC</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelectorAll('label').forEach(l=>l.onclick=()=>{ov.querySelectorAll('label').forEach(x=>x.style.borderColor='#E5E7EB');l.style.borderColor='#B42318'});
+  ov.querySelector('#occ-x').onclick=()=>{ov.remove();res(null)};
+  ov.querySelector('#occ-ok').onclick=()=>{const t=ov.querySelector('input[name=occ-t]:checked');if(!t){ov.querySelector('#occ-ok').textContent='Elige un motivo';return}
+    if(t.value!=='captura'&&!confirm('Se cancela la OC'+(t.value?' y, si viene de un subcontrato, también el subcontrato':'')+'. No se puede deshacer. ¿Continuar?'))return;
+    const n=ov.querySelector('#occ-n').value.trim();ov.remove();res({tipo:t.value,motivo:n})};
+})}
+
 async function cancelarOC() {
   if (!curOC) return;
-  const confirmed = window.confirm(
-    '¿Cancelar la OC ' + curOC.oc_number + '?\n\nEsta acción cambiará el estatus a Cancelado.'
-  );
-  if (!confirmed) return;
-
-  const { error } = await sb.from('oc').update({ status: 'Cancelado' }).eq('oc_uuid', curOC.oc_uuid);
-  if (error) { toast('err', 'Error al cancelar: ' + error.message); return; }
+  const r = await ocCancelDialog(curOC.oc_number, curOC.proveedor_nombre_corto||'');
+  if (!r) return;
+  const { error } = await sb.rpc('oc_cancelar', { p_oc: curOC.oc_uuid, p_tipo: r.tipo, p_motivo: r.motivo||null, p_usuario: ME?.nombre||ME?.email||'' });
+  if (error) { toast('err', 'No se pudo cancelar: ' + error.message); return; }
 
   const idx = OCs.findIndex(o => o.oc_uuid === curOC.oc_uuid);
   if (idx >= 0) {
@@ -1672,7 +1693,7 @@ function toast(type,msg){
 // ════════════════════════════════════════════
 function setVista(v, skipRender){
   curVista = v;
-  ['dash','cal','anom','cc','oc'].forEach(k=>{
+  ['dash','cal','anom','cc','efe','oc'].forEach(k=>{
     const el = document.getElementById('tn-'+k);
     if (el) el.classList.toggle('on', k===v);
   });
@@ -1688,6 +1709,83 @@ function renderVista(){
   if (curVista === 'cal')   body.innerHTML = renderCalendar();
   if (curVista === 'anom')  body.innerHTML = renderAnomalias();
   if (curVista === 'cc')    body.innerHTML = renderCajasChicas();
+  if (curVista === 'efe')   body.innerHTML = renderEfectivo();
+}
+
+// ══════════ PAGOS EN EFECTIVO · VALES (v6.17) ══════════
+let EFE={sel:[],q:'',soloEfe:true,vales:null,fecha:null,caja:'',recibe:'',notas:''};
+const efeSaldo=o=>Math.max(0,Math.round((getTotalReal(o)-(pmap[o.oc_uuid]||0))*100)/100);
+const efeEsc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function efeLetras(n){const U=['','un','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiún','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'],
+  D=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'],C=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+  const c3=x=>{if(x===100)return'cien';const c=Math.floor(x/100),r=x%100;return[C[c],r<30?U[r]:D[Math.floor(r/10)]+(r%10?' y '+U[r%10]:'')].filter(Boolean).join(' ')};
+  const e=Math.floor(n),cts=Math.round((n-e)*100);const m=Math.floor(e/1e6),k=Math.floor(e%1e6/1000),u=e%1000;
+  const t=[m?(m===1?'un millón':c3(m)+' millones'):'',k?(k===1?'mil':c3(k)+' mil'):'',u?c3(u):''].filter(Boolean).join(' ')||'cero';
+  return (t+(m&&!k&&!u?' de':'')+' pesos '+String(cts).padStart(2,'0')+'/100 M.N.').toUpperCase()}
+function renderEfectivo(){
+  if(!EFE.fecha)EFE.fecha=new Date(Date.now()-6*36e5).toISOString().slice(0,10);
+  if(EFE.vales===null)efeLoadVales();
+  const q=EFE.q.trim().toLowerCase();
+  const abiertas=OCs.filter(o=>['Por pagar','Parcialmente pagada'].includes(o.status)&&efeSaldo(o)>0.009&&!EFE.sel.some(s=>s.oc_uuid===o.oc_uuid));
+  const cand=abiertas.filter(o=>(!EFE.soloEfe||q||/efectivo/i.test(o.tipo_pago||''))&&(!q||[o.oc_number,o.proveedor_nombre_corto,o.project_id,o.project_name,o.rfp_number].join(' ').toLowerCase().includes(q))).slice(0,40);
+  const tot=EFE.sel.reduce((a,s)=>a+(+s.monto||0),0);
+  const porProy={};EFE.sel.forEach(s=>{const k=(s.project_id||'')+' '+(s.project_name||'');porProy[k]=(porProy[k]||0)+(+s.monto||0)});
+  const cajOpt=cajas.map(c=>`<option value="${c.caja_uuid}" ${EFE.caja===c.caja_uuid?'selected':''}>${efeEsc(c.nombre_caja)}</option>`).join('');
+  return `<div class="efe">
+  <div class="efe-card"><div class="efe-h"><b>Nuevo vale de efectivo</b><span class="efe-mut">Abona a una o varias OCs y genera el vale para firmar</span></div>
+   <div class="efe-search"><input id="efe-q" placeholder="Buscar OC, proveedor u obra…" value="${efeEsc(EFE.q)}" oninput="EFE.q=this.value;efeRedraw(true)"><label class="efe-chk"><input type="checkbox" ${EFE.soloEfe?'checked':''} onchange="EFE.soloEfe=this.checked;efeRedraw()"> Solo OCs con pago en efectivo</label></div>
+   <div class="efe-cand">${cand.length?cand.map(o=>`<div class="efe-row" onclick="efeAdd('${o.oc_uuid}')"><div style="min-width:0;flex:1"><div class="efe-num">${efeEsc(o.oc_number)} · ${efeEsc(o.project_id||'')}</div><div class="efe-t">${efeEsc(o.proveedor_nombre_corto||'')}</div><div class="efe-mut">${efeEsc(o.project_name||'')}${o.tipo_pago?' · '+efeEsc(o.tipo_pago):''}</div></div><div style="text-align:right"><div class="efe-mut">Saldo</div><b class="mono">${fmt(efeSaldo(o))}</b></div><span class="efe-add">＋</span></div>`).join(''):`<div class="efe-empty">${q?'Sin resultados':'No hay OCs pendientes con pago en efectivo. Quita el filtro o busca por OC/proveedor.'}</div>`}</div>
+  </div>
+  <div class="efe-card"><div class="efe-h"><b>OCs en este vale (${EFE.sel.length})</b></div>
+   ${EFE.sel.length?`<table class="efe-tbl"><thead><tr><th>OC · Proyecto</th><th>Proveedor</th><th class="r">Saldo</th><th class="r">Abono</th><th></th></tr></thead><tbody>${EFE.sel.map((s,i)=>`<tr><td><b class="mono">${efeEsc(s.oc_number)}</b><div class="efe-mut">${efeEsc(s.project_id||'')} ${efeEsc(s.project_name||'')}</div></td><td>${efeEsc(s.proveedor_nombre_corto||'')}</td><td class="r mono">${fmt(s.saldo)}</td><td class="r"><input class="efe-in mono" inputmode="decimal" value="${s.monto}" onchange="efeMonto(${i},this.value)"></td><td><button class="efe-x" onclick="efeDel(${i})">✕</button></td></tr>`).join('')}</tbody></table>
+   <div class="efe-sum">${Object.entries(porProy).map(([k,v])=>`<div><span>${efeEsc(k.trim()||'Sin proyecto')}</span><span class="mono">${fmt(v)}</span></div>`).join('')}<div class="efe-tot"><span>Total a pagar</span><span class="mono">${fmt(tot)}</span></div><div class="efe-mut" style="text-align:right">${efeLetras(tot)}</div></div>
+   <div class="efe-grid"><div><label>Fecha *</label><input type="date" value="${EFE.fecha}" onchange="EFE.fecha=this.value"></div><div><label>Sale de la caja *</label><select onchange="EFE.caja=this.value"><option value="">— Elige —</option>${cajOpt}</select></div><div><label>Recibe (nombre)</label><input value="${efeEsc(EFE.recibe)}" placeholder="Quien recibe el efectivo" oninput="EFE.recibe=this.value"></div><div><label>Notas</label><input value="${efeEsc(EFE.notas)}" oninput="EFE.notas=this.value"></div></div>
+   <button class="efe-go" id="efe-go" onclick="efeGenerar()">Registrar pagos y generar vale</button>`:'<div class="efe-empty">Toca una OC de la lista para agregarla al vale.</div>'}
+  </div>
+  <div class="efe-card"><div class="efe-h"><b>Vales emitidos</b></div><div id="efe-vales">${efeValesHtml()}</div></div></div>`;
+}
+function efeRedraw(keepFocus){const b=document.getElementById('vista-body');if(curVista!=='efe'||!b)return;const pos=keepFocus?document.getElementById('efe-q')?.selectionStart:null;b.innerHTML=renderEfectivo();if(keepFocus){const i=document.getElementById('efe-q');i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}}
+function efeAdd(id){const o=OCs.find(x=>x.oc_uuid===id);if(!o)return;const sd=efeSaldo(o);
+  if(!EFE.caja){const c=cajas.find(c=>c.empresa===o.empresa)||cajas[0];if(c)EFE.caja=c.caja_uuid}
+  EFE.sel.push({oc_uuid:o.oc_uuid,oc_number:o.oc_number,project_id:o.project_id,project_name:o.project_name,proveedor_nombre_corto:o.proveedor_nombre_corto,empresa:o.empresa,saldo:sd,monto:sd.toFixed(2)});efeRedraw()}
+function efeDel(i){EFE.sel.splice(i,1);efeRedraw()}
+function efeMonto(i,v){const n=Math.round((parseFloat(String(v).replace(/[^0-9.]/g,''))||0)*100)/100;const s=EFE.sel[i];if(n>s.saldo+0.009){toast('err','El abono no puede ser mayor al saldo ('+fmt(s.saldo)+')');s.monto=s.saldo.toFixed(2)}else s.monto=n.toFixed(2);efeRedraw()}
+async function efeGenerar(){
+  if(!EFE.sel.length)return;if(!EFE.caja){toast('err','Elige la caja de donde sale el efectivo');return}if(!EFE.fecha){toast('err','Pon la fecha');return}
+  if(EFE.sel.some(s=>!(+s.monto>0))){toast('err','Todos los abonos deben ser mayores a cero');return}
+  const tot=EFE.sel.reduce((a,s)=>a+(+s.monto),0);
+  if(!confirm('Se registran '+EFE.sel.length+' pago(s) en efectivo por '+fmt(tot)+'. ¿Continuar?'))return;
+  const b=document.getElementById('efe-go');b.disabled=true;b.textContent='Registrando…';
+  const {data,error}=await sb.rpc('vale_efectivo_crear',{p:{empresa:EFE.sel[0].empresa||'GHC',fecha:EFE.fecha,caja_uuid:EFE.caja,recibe:EFE.recibe,notas:EFE.notas,usuario:ME?.nombre||ME?.email||'',correo:ME?.email||'',lineas:EFE.sel.map(s=>({oc_uuid:s.oc_uuid,monto:+s.monto}))}});
+  if(error){toast('err','No se registró: '+error.message);b.disabled=false;b.textContent='Registrar pagos y generar vale';return}
+  EFE.sel.forEach(s=>{pmap[s.oc_uuid]=(pmap[s.oc_uuid]||0)+(+s.monto)});
+  EFE.sel=[];EFE.recibe='';EFE.notas='';EFE.vales=null;toast('ok','Vale '+data.folio+' por '+fmt(data.total));
+  efeRedraw();efeValePDF(data.vale_uuid);_refreshing=false;refreshOCs(true);
+}
+async function efeLoadVales(){const {data}=await sb.from('vale_efectivo').select('*,caja:caja_uuid(nombre_caja)').order('created_at',{ascending:false}).limit(100);EFE.vales=data||[];const el=document.getElementById('efe-vales');if(el)el.innerHTML=efeValesHtml()}
+function efeValesHtml(){if(EFE.vales===null)return'<div class="efe-empty"><span class="spin"></span></div>';if(!EFE.vales.length)return'<div class="efe-empty">Aún no hay vales.</div>';
+  return EFE.vales.map(v=>`<div class="efe-vale ${v.estatus==='Cancelado'?'cx':''}"><div style="flex:1;min-width:0"><b class="mono">${efeEsc(v.folio)}</b> <span class="efe-mut">${fmtD(v.fecha)} · ${efeEsc(v.caja?.nombre_caja||'')}${v.recibe?' · recibe '+efeEsc(v.recibe):''}</span>${v.estatus==='Cancelado'?`<div class="efe-mut" style="color:var(--red)">Cancelado${v.cancel_motivo?': '+efeEsc(v.cancel_motivo):''}</div>`:''}</div><b class="mono">${fmt(+v.total)}</b><button class="efe-b" onclick="efeValePDF('${v.vale_uuid}')">⬇ PDF</button>${v.estatus==='Vigente'?`<button class="efe-b red" onclick="efeCancelar('${v.vale_uuid}','${v.folio}')">Cancelar</button>`:''}</div>`).join('')}
+async function efeCancelar(id,folio){const m=prompt('¿Por qué cancelas el vale '+folio+'? Se revierten sus pagos.');if(m===null)return;
+  const {error}=await sb.rpc('vale_efectivo_cancelar',{p_vale:id,p_motivo:m,p_usuario:ME?.nombre||ME?.email||''});if(error){toast('err',error.message);return}
+  toast('ok','Vale '+folio+' cancelado · pagos revertidos');EFE.vales=null;efeRedraw();_refreshing=false;refreshOCs(true)}
+async function efeValePDF(id){
+  try{
+    const [{data:v},{data:L}]=await Promise.all([sb.from('vale_efectivo').select('*,caja:caja_uuid(nombre_caja)').eq('vale_uuid',id).single(),sb.from('v_vale_linea').select('*').eq('vale_uuid',id)]);
+    if(!v)throw new Error('Vale no encontrado');
+    const lines=(L||[]);const proy={};lines.forEach(l=>{const k=(l.project_id||'')+' · '+(l.project_name||'');(proy[k]=proy[k]||[]).push(l)});
+    const emp={GHC:'GHC SOLUCIONES, S. de R. L. de C. V.',CEJA:'CEJA',EDC:'EDC'}[v.empresa]||v.empresa;
+    const rows=Object.entries(proy).map(([k,ls])=>`<tr class="ph"><td colspan="5">${efeEsc(k)}</td></tr>`+ls.map(l=>`<tr><td>${efeEsc(l.oc_number)}</td><td>${efeEsc(l.proveedor_nombre_corto||'')}<div class="d">${efeEsc((l.descripcion_general||'').slice(0,90))}</div></td><td class="r">${fmt(+l.total_oc)}</td><td class="r"><b>${fmt(+l.monto_pagado)}</b></td><td class="r">${fmt(Math.max(0,+l.saldo))}</td></tr>`).join('')+`<tr class="ps"><td colspan="3">Subtotal ${efeEsc(k.split(' · ')[0])}</td><td class="r"><b>${fmt(ls.reduce((a,l)=>a+(+l.monto_pagado),0))}</b></td><td></td></tr>`).join('');
+    const html=`<div class="vale"><style>.vale{font-family:Helvetica,Arial,sans-serif;color:#111;font-size:11px;padding:6px 4px}.vale h1{font-size:18px;margin:0;color:#1B3A6B}.vale .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1B3A6B;padding-bottom:8px;margin-bottom:10px}.vale .fo{font-family:monospace;font-size:13px;font-weight:700}.vale table{width:100%;border-collapse:collapse;margin-top:6px}.vale th{background:#1B3A6B;color:#fff;font-size:10px;text-align:left;padding:5px 6px}.vale td{padding:5px 6px;border-bottom:1px solid #E5E7EB;vertical-align:top}.vale .r{text-align:right}.vale .d{color:#6B7280;font-size:9.5px}.vale .ph td{background:#F1F4F9;font-weight:700;color:#1B3A6B}.vale .ps td{font-size:10px;color:#374151;border-bottom:1.5px solid #9CA3AF}.vale .tot{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-top:10px;padding:8px 10px;background:#F1F4F9;border-radius:6px}.vale .let{font-size:10px;margin-top:4px;text-align:right}.vale .kv{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 10px;font-size:11px}.vale .kv b{color:#6B7280;font-weight:600}.vale .fir{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-top:56px;text-align:center;font-size:10px}.vale .fir div{border-top:1px solid #111;padding-top:5px}.vale .cx{color:#B42318;font-size:22px;font-weight:900;text-align:center;border:3px solid #B42318;padding:4px;margin:8px 0}</style>
+      <div class="top"><div><h1>VALE DE PAGO EN EFECTIVO</h1><div>${efeEsc(emp)}</div></div><div style="text-align:right"><div class="fo">${efeEsc(v.folio)}</div><div>Fecha: ${fmtD(v.fecha)}</div></div></div>
+      ${v.estatus==='Cancelado'?'<div class="cx">CANCELADO</div>':''}
+      <div class="kv"><b>Sale de</b><span>${efeEsc(v.caja?.nombre_caja||'')}</span><b>Recibe</b><span>${efeEsc(v.recibe||'')}</span><b>Elaboró</b><span>${efeEsc(v.creado_por||'')}</span><b>Notas</b><span>${efeEsc(v.notas||'')}</span></div>
+      <table><thead><tr><th>OC</th><th>Proveedor / concepto</th><th class="r">Total OC</th><th class="r">Se paga</th><th class="r">Saldo</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="tot"><span>TOTAL PAGADO</span><span>${fmt(+v.total)}</span></div><div class="let">(${efeLetras(+v.total)})</div>
+      <div class="fir"><div>ENTREGA<br>${efeEsc(v.creado_por||'')}</div><div>RECIBE<br>Nombre, firma y fecha</div><div>AUTORIZA<br>&nbsp;</div></div></div>`;
+    if(typeof html2pdf==='undefined')await new Promise((ok,ko)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';t.onload=ok;t.onerror=()=>ko(new Error('No se pudo cargar el generador de PDF'));document.head.appendChild(t)});
+    const src=document.createElement('div');src.style.cssText='width:740px;background:#fff';src.innerHTML=html;
+    await html2pdf().set({margin:[10,10,10,10],filename:v.folio+'.pdf',image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'letter',orientation:'portrait'},pagebreak:{mode:['css'],avoid:['tr','.fir','.tot']}}).from(src).save();
+  }catch(e){toast('err','No se pudo generar el vale: '+e.message)}
 }
 
 // ── DASHBOARD (#24) + Top proveedores (#25) + chart (#16) ──
@@ -1956,14 +2054,42 @@ function calMove(delta){
 // ════════════════════════════════════════════
 // ── COMPROBANTE upload (#3 / #20) ──
 // ════════════════════════════════════════════
-function elegirComprobante(files){
+// Reduce fotos de cámara (máx 2000px, JPEG) para que suban rápido
+async function compactarFoto(f){
+  if(!f||!/^image\/(jpeg|png|webp)$/i.test(f.type)||f.size<1.2*1024*1024) return f;
+  try{
+    const bmp=await createImageBitmap(f,{imageOrientation:'from-image'});
+    const k=Math.min(1,2000/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));
+    return b?new File([b],(f.name||'foto').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f;
+  }catch(e){return f}
+}
+async function elegirComprobante(files){
   if (!files || !files[0]) return;
-  const f = files[0];
+  const f = await compactarFoto(files[0]);
   if (f.size > 10*1024*1024){ toast('err','Archivo > 10MB'); return; }
   comprobanteFile = f;
   const z = document.getElementById('upl-zone'); if (z) z.classList.add('has');
   const p = document.getElementById('upl-prev');
   if (p) p.innerHTML = `<div class="upl-prev"><span>${f.name} · ${(f.size/1024).toFixed(1)} KB</span><span class="x" onclick="quitarComprobante()">×</span></div>`;
+}
+// Subir o fotografiar el comprobante de un pago ya registrado
+function subirComprobanteDespues(pid,ocu){
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
+  ov.innerHTML=`<div style="background:#fff;border-radius:14px 14px 0 0;width:100%;max-width:420px;padding:16px 16px 22px"><div style="font-weight:700;margin-bottom:10px">Comprobante del pago</div>
+   <button class="cam-btn" style="width:100%;margin-bottom:8px" id="sc-cam">📷 Tomar foto</button><button class="cam-btn" style="width:100%;margin-bottom:8px" id="sc-fil">📎 Elegir archivo</button><button class="cam-btn" style="width:100%;background:#fff" id="sc-x">Cancelar</button>
+   <input type="file" id="sc-ic" accept="image/*" capture="environment" style="display:none"><input type="file" id="sc-if" accept="image/*,application/pdf" style="display:none"></div>`;
+  document.body.appendChild(ov);const q=k=>ov.querySelector(k);
+  q('#sc-x').onclick=()=>ov.remove();q('#sc-cam').onclick=()=>q('#sc-ic').click();q('#sc-fil').onclick=()=>q('#sc-if').click();
+  const go=async fl=>{if(!fl||!fl[0])return;let f=await compactarFoto(fl[0]);if(f.size>10*1024*1024){toast('err','Archivo > 10MB');return}
+    ov.querySelector('div').innerHTML='<div style="padding:18px;text-align:center"><span class="spin"></span> Subiendo…</div>';
+    try{const ext=(f.name.split('.').pop()||'jpg').toLowerCase();const key=`${ocu}/${pid}.${ext}`;const st=supabase.createClient(URL_,KEY);
+      const {error:ue}=await st.storage.from('comprobantes').upload(key,f,{upsert:true,contentType:f.type});if(ue)throw ue;
+      const {data:pub}=st.storage.from('comprobantes').getPublicUrl(key);const {error}=await sb.from('oc_pago').update({comprobante_url:pub.publicUrl}).eq('oc_pago_uuid',pid);if(error)throw error;
+      ov.remove();toast('ok','Comprobante guardado');if(curOC)pick(curOC.oc_uuid);}
+    catch(e){ov.remove();toast('err','No se pudo subir: '+e.message)}};
+  q('#sc-ic').onchange=e=>go(e.target.files);q('#sc-if').onchange=e=>go(e.target.files);
 }
 function quitarComprobante(){
   comprobanteFile = null;

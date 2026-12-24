@@ -700,7 +700,7 @@ async function loadOCs(){
     'monto_pago_pct,total_a_pagar,tipo_pago,plan_pagos_json,notas,status,items_json,oc_date,'+
     'requisition_number,project_uuid,rfp_uuid,supplier_id,factura_proveedor_uuid,'+
     'direccion_entrega,datos_entrega,fecha_pago,cotizacion_origen_url,'+
-    'factura_pdf_url,factura_xml_url,factura_uploaded_at,comprador,correo_comprador';
+    'factura_pdf_url,factura_xml_url,factura_uploaded_at,comprador,correo_comprador,cancel_tipo,cancel_motivo,cancelado_por,cancelado_at';
   // v5.4: primero los últimos 6 meses + todas las abiertas; el historial completo solo bajo demanda
   const desde=new Date(Date.now()-183*864e5).toISOString().slice(0,10);
   let acc = [];
@@ -856,7 +856,7 @@ function renderDetail(){
     </div>`;
   }
 
-  document.getElementById('R').innerHTML=`<div class="detail">
+  document.getElementById('R').innerHTML=`<div class="detail">${o.status==='Cancelado'&&(o.cancel_motivo||o.cancelado_por)?`<div style="background:var(--red-bg);border:1px solid var(--red);color:var(--red);border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:10px"><b>Cancelada</b> · ${o.cancel_motivo||''}${o.cancelado_por?' · '+o.cancelado_por:''}${o.cancelado_at?' · '+fmtD(o.cancelado_at):''}</div>`:''}
     <div class="dcard">
       <div class="dcard-hd">
         <div>
@@ -868,8 +868,8 @@ function renderDetail(){
           <span class="bdg ${BC[o.status]||'b-pp'}" style="font-size:10px;padding:3px 8px">${o.status}</span>
           <div class="abar">
             ${isBorrador?`<button class="abtn authorize" onclick="autorizarOC()">✓ Autorizar OC</button>`:''}
-            ${isBorrador?`<button class="abtn prim" onclick="imprimirOC()" style="background:#6B7280">⬇ PDF Borrador</button>`:''}
-            ${!isBorrador?`<button class="abtn prim" onclick="imprimirOC()">⬇ PDF</button>`:''}
+            ${isBorrador?`<button class="abtn prim" onclick="descargarPDFOC(this)" style="background:#6B7280">⬇ PDF Borrador</button>`:''}
+            ${!isBorrador?`<button class="abtn prim" onclick="descargarPDFOC(this)">⬇ PDF</button>`:''}<button class="abtn" onclick="imprimirOC()" title="Imprimir">🖨</button>
             ${!isBorrador && (o.correo_residente||o.correo_supervisor)?`<button class="abtn" onclick="enviarOCporCorreo()" style="border-color:#7C3AED;color:#7C3AED" title="Enviar PDF por correo a residente y supervisor">✉ Enviar por correo</button>`:''}
             ${o.cotizacion_origen_url?`<a class="abtn" href="${o.cotizacion_origen_url}" target="_blank" rel="noopener" style="background:#7C3AED;color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:4px">📄 Cotización origen</a>`:''}
             ${isBorrador||canCancel?`<button class="abtn red" onclick="openCancelar()">✕ Cancelar</button>`:''}
@@ -3209,6 +3209,18 @@ async function enviarPruebaEmail(){
   }
 }
 
+// Descarga el PDF con el nombre de SharePoint (OC-G-00070--PY-25-0021--EDC-OB2509-001.pdf)
+async function descargarPDFOC(btn){
+  const t=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Generando…'}
+  try{
+    const {base64,filename}=await _generarPDFdeOC();
+    const bin=atob(base64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
+    const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);toast('ok','PDF descargado: '+filename);
+  }catch(e){console.error(e);toast('err','No se pudo generar el PDF ('+e.message+'). Se abre la impresión.');imprimirOC();}
+  finally{if(btn){btn.disabled=false;btn.textContent=t}}
+}
 // Generar PDF de la OC actual usando html2pdf, devolver como base64
 async function _generarPDFdeOC(){
   if(!cur)throw new Error('No hay OC seleccionada');
@@ -3225,17 +3237,22 @@ async function _generarPDFdeOC(){
     margin: [8, 10, 8, 10],
     filename,
     image: { type: 'jpeg', quality: 0.92 },
-    html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+    html2canvas: { scale: 2, useCORS: true, letterRendering: true, backgroundColor: '#ffffff' },
     jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' },
   };
   // Hacer visible temporalmente el contenedor mientras se renderiza
   const prevDisplay = el.style.display;
+  // html2canvas captura en blanco lo que está fuera de pantalla: se coloca en (0,0) detrás de la app
   el.style.display = 'block';
-  el.style.position = 'absolute';
-  el.style.left = '-10000px';
+  el.style.position = 'fixed';
+  el.style.left = '0';
   el.style.top = '0';
+  el.style.width = '800px';
+  el.style.background = '#fff';
+  el.style.zIndex = '-1';
   try {
-    const blob = await html2pdf().set(opts).from(el).outputPdf('blob');
+    const src=document.createElement('div');src.style.cssText='width:740px;background:#fff';src.innerHTML=el.innerHTML;
+    const blob = await html2pdf().set(opts).from(src).outputPdf('blob');
     const base64 = await new Promise((resolve,reject)=>{
       const reader = new FileReader();
       reader.onload = ()=>{ const r = String(reader.result||''); const i = r.indexOf(','); resolve(i>=0?r.slice(i+1):r); };
@@ -3248,6 +3265,7 @@ async function _generarPDFdeOC(){
     el.style.position = '';
     el.style.left = '';
     el.style.top = '';
+    el.style.width = ''; el.style.background = ''; el.style.zIndex = '';
   }
 }
 
@@ -3507,9 +3525,30 @@ async function autorizarOC(){
 }
 
 // ── CANCELAR ──
-function openCancelar(){
-  document.getElementById('mc-sub').textContent=(cur.oc_number||'BORRADOR')+(cur.proveedor_nombre_corto?' · '+cur.proveedor_nombre_corto:'');
-  openModal('modal-cancel');
+
+// ── Cancelar OC con motivo (v6.17) ──
+function ocCancelDialog(num,prov){return new Promise(res=>{
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  const op=[['captura','Error de captura','La OC se cancela y puedes volver a generarla desde su módulo (subcontrato, estimación, destajo, nómina o requisición).'],['no_requerido','Ya no requiero el servicio','Se cancela la OC y, si viene de un subcontrato, también el subcontrato.'],['otro_proveedor','Contratamos a alguien más','Se cancela la OC y, si viene de un subcontrato, también el subcontrato.']];
+  ov.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:420px;width:100%;padding:18px 18px 14px;font-family:inherit;box-shadow:0 20px 50px rgba(0,0,0,.25)">
+    <div style="font-weight:700;font-size:15px">Cancelar ${num||'OC'}</div><div style="font-size:12px;color:#6B7280;margin:2px 0 12px">${prov||''}</div>
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#6B7280;margin-bottom:6px">¿Por qué la cancelas? *</div>
+    ${op.map(([k,l,d])=>`<label style="display:flex;gap:9px;align-items:flex-start;border:1.5px solid #E5E7EB;border-radius:10px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><input type="radio" name="occ-t" value="${k}" style="margin-top:3px"><span><b style="font-size:13px">${l}</b><br><span style="font-size:11px;color:#6B7280">${d}</span></span></label>`).join('')}
+    <textarea id="occ-n" rows="2" placeholder="Comentario (opcional)" style="width:100%;box-sizing:border-box;border:1.5px solid #E5E7EB;border-radius:8px;padding:8px;font:inherit;font-size:13px;margin-top:4px"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button id="occ-x" style="padding:8px 14px;border:1.5px solid #E5E7EB;background:#fff;border-radius:8px;cursor:pointer">No cancelar</button><button id="occ-ok" style="padding:8px 14px;border:0;background:#B42318;color:#fff;border-radius:8px;font-weight:700;cursor:pointer">Cancelar OC</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelectorAll('label').forEach(l=>l.onclick=()=>{ov.querySelectorAll('label').forEach(x=>x.style.borderColor='#E5E7EB');l.style.borderColor='#B42318'});
+  ov.querySelector('#occ-x').onclick=()=>{ov.remove();res(null)};
+  ov.querySelector('#occ-ok').onclick=()=>{const t=ov.querySelector('input[name=occ-t]:checked');if(!t){ov.querySelector('#occ-ok').textContent='Elige un motivo';return}
+    if(t.value!=='captura'&&!confirm('Se cancela la OC'+(t.value?' y, si viene de un subcontrato, también el subcontrato':'')+'. No se puede deshacer. ¿Continuar?'))return;
+    const n=ov.querySelector('#occ-n').value.trim();ov.remove();res({tipo:t.value,motivo:n})};
+})}
+async function openCancelar(){
+  const r=await ocCancelDialog(cur.oc_number||'BORRADOR',cur.proveedor_nombre_corto||'');if(!r)return;
+  const{data,error}=await sb.rpc('oc_cancelar',{p_oc:cur.oc_uuid,p_tipo:r.tipo,p_motivo:r.motivo||null,p_usuario:ME?.nombre||ME?.email||''});
+  if(error){toast('err','No se pudo cancelar: '+error.message);return;}
+  toast('ok','OC cancelada'+(r.tipo==='captura'?' · ya puedes generarla de nuevo desde su módulo':''));
+  await loadOCs();cur=ocs.find(o=>o.oc_uuid===cur.oc_uuid);renderList();if(cur)renderDetail();
 }
 async function ejecutarCancelacion(){
   const btn=document.getElementById('mc-btn');btn.disabled=true;

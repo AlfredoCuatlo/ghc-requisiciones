@@ -1,4 +1,11 @@
 /* ================= NÓMINA (Compras) ================= */
+// Subtotales de nómina para cuadrar: nómina (días) + horas extra + viáticos + ajustes + viático residente = total
+function nomSubt(L,B){const t={nom:0,he:0,via:0,aj:0,imp:0,vres:+(B.viatico_residente||0)};
+  (L||[]).forEach(x=>{const he=+(x.detalle?.he_monto||0),v=+(x.viatico||0),a=+(x.ajuste||0),i=+(x.importe||0);t.he+=he;t.via+=v;t.aj+=a;t.imp+=i;t.nom+=i-he-v-a});
+  t.total=t.imp+t.vres;return t}
+function nomSubtHtml(t,B){const r=(l,v,b)=>`<div style="display:flex;justify-content:space-between;padding:3px 0;${b?'border-top:1px solid var(--bdr);margin-top:3px;padding-top:6px;font-weight:700':''}"><span>${l}</span><span class="mono">${fMoney(v)}</span></div>`;
+  const dif=B&&B.total!=null?Math.round((+B.total-t.total)*100)/100:0;
+  return`<div style="padding:10px 16px 12px;font-size:12px;max-width:380px;margin-left:auto">${r('Nómina (días, descansos, festivos, nocturno)',t.nom)}${r('Horas extra',t.he)}${r('Viáticos de trabajadores',t.via)}${t.aj?r('Ajustes',t.aj):''}${t.vres?r('Viático del residente',t.vres):''}${r('Total',t.total,1)}${Math.abs(dif)>0.5?`<div style="color:var(--red);font-size:11px;margin-top:4px">⚠ No cuadra con el total de la nómina (${fMoney(B.total)}): diferencia ${fMoney(dif)}</div>`:''}</div>`}
 const NOM_ST={'Borrador':'st-Pendiente','Enviada':'st-En-compra','En revisión':'st-OC-parcial','Aprobada':'st-100-con-OC','Pagada':'st-Pagada'};
 const nchip=s=>`<span class="bdg ${NOM_ST[s]||'st-Pendiente'}">${esc(s)}</span>`;
 const DIAS=['L','M','M','J','V','S','D'];
@@ -73,7 +80,8 @@ async function openNom(id,keep){
      <td class="r">${+x.viatico?fMoney(x.viatico):'—'}</td>
      <td class="r" style="${+x.ajuste<0?'color:var(--red)':''}">${+x.ajuste?fMoney(x.ajuste)+`<div class="mut" style="font-size:10px">${esc(x.ajuste_nota||'')}</div>`:'—'}</td>
      <td class="r"><b>${fMoney(x.importe)}</b><div class="mut" style="font-size:10px">${dt.dias_normales||0}d${dt.dias_descanso?' +'+dt.dias_descanso+' desc.'+(x.dia_extra_valor!=null?' (neg. '+fMoney(dt.dia_extra)+' vs ley '+fMoney(dt.dia_extra_ley)+')':''):''}${dt.festivos?' +'+dt.festivos+' fest.':''}${dt.prima_dominical?' +prima '+fMoney(dt.prima_dominical):''}${dt.festivos_no_trab?' +'+dt.festivos_no_trab+' fest. no trab.':''}${dt.noches?' +'+dt.noches+' noche(s) '+dt.nocturno_pct+'% '+fMoney(dt.nocturno_monto):''}</div></td>${canEdit?`<td><button class="abtn" data-adj="${x.linea_uuid}">✎ Ajustar</button></td>`:''}</tr>`}).join('')}
-    </tbody></table></div>
+    </tbody>${(()=>{const t=nomSubt(L,B);const nc=3+dates.length;return`<tfoot><tr class="nsub"><td colspan="${nc}"><b>Subtotales</b> · ${L.length} trabajador(es)</td><td class="r"><b>${fMoney(t.he)}</b></td><td class="r"><b>${fMoney(t.via)}</b></td><td class="r"><b>${fMoney(t.aj)}</b></td><td class="r"><b>${fMoney(t.imp)}</b></td>${canEdit?'<td></td>':''}</tr></tfoot>`})()}</table>
+    ${nomSubtHtml(nomSubt(L,B),B)}</div>
    <div class="dcard"><div class="cardt"><h3>Bitácora</h3></div><div class="tl">${(ev.data||[]).map(e=>`<div class="e">${esc(e.detalle)} <span class="mut" style="font-size:10px">· ${esc(e.usuario||'')} · ${fDT(e.created_at)}</span></div>`).join('')||'<div class="e mut">Sin movimientos</div>'}</div></div></div>`;
   $('#R').scrollTop=keep?sc:0;
   const upd=async(patch,msg)=>{const {error}=await sb.from('nom_bloque').update({...patch,revisado_por:myName(),revisado_at:new Date().toISOString()}).eq('bloque_uuid',id);if(error)return toast(error.message,'err');
@@ -127,7 +135,7 @@ function printRaya(list,win){
     <table><thead><tr><th>#</th><th>Nombre</th><th>Puesto</th><th>NSS</th>${['L','M','M','J','V','S','D'].map(d=>`<th class="d">${d}</th>`).join('')}<th class="n">Sueldo sem.</th><th class="n">H. extra</th><th class="n">Viático</th><th class="n">Ajuste</th><th class="n">Importe</th><th class="f">Firma</th></tr></thead><tbody>
     ${L.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.nombre)}</td><td>${esc(x.puesto||'')}</td><td class="m">${esc(x.nss||'')}</td>${(x.dias||[]).map((v,i)=>{const he=+((x.he_dias||[])[i]||0);return`<td class="d">${+v===1?(+((x.noches||[])[i]||0)===1?'☾':'✓'):''}${he?`<div style="font-size:7.5px">+${he}h</div>`:''}</td>`}).join('')}<td class="n">${fMoney(x.sueldo_semanal)}</td><td class="n">${+x.horas_extra||''}</td><td class="n">${+x.viatico?fMoney(x.viatico):''}</td><td class="n">${+x.ajuste?fMoney(x.ajuste):''}</td><td class="n"><b>${fMoney(x.importe)}</b></td><td class="f"></td></tr>`).join('')}
     ${+B.viatico_residente?`<tr><td></td><td colspan="10">Viático residente · ${esc(B.residente_nombre||'')}</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n"><b>${fMoney(B.viatico_residente)}</b></td><td class="f"></td></tr>`:''}
-    </tbody><tfoot><tr><td colspan="15" class="n">TOTAL</td><td class="n"><b>${fMoney(B.total)}</b></td><td></td></tr></tfoot></table>
+    </tbody><tfoot>${(()=>{const t=nomSubt(L,B);return`<tr><td colspan="17" class="n" style="font-weight:400">Nómina ${fMoney(t.nom)} · Horas extra ${fMoney(t.he)} · Viáticos ${fMoney(t.via)}${t.aj?' · Ajustes '+fMoney(t.aj):''}${t.vres?' · Viático residente '+fMoney(t.vres):''}</td></tr>`})()}<tr><td colspan="15" class="n">TOTAL</td><td class="n"><b>${fMoney(B.total)}</b></td><td></td></tr></tfoot></table>
     <div class="firmas"><div><span></span>Elaboró · ${esc(B.residente_nombre||'Residente')}</div><div><span></span>Revisó · Compras</div><div><span></span>Pagó</div></div></section>`).join('');
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lista de raya</title><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Fira+Code&display=swap" rel="stylesheet"><style>
    @page{size:Letter landscape;margin:10mm}body{font-family:Sora,sans-serif;font-size:10px;color:#000;margin:0}section{page-break-after:always;padding:4px}section:last-child{page-break-after:auto}
