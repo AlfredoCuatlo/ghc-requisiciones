@@ -72,7 +72,7 @@ const ME_NAME=()=>S.me?.nombre||S.me?.email||'';
   if(!u||u.activo===false){$('#app').innerHTML='<div class="card lock"><h2>Sin acceso</h2></div>';return}
   S.me=u;
   if(u.rol!=='admin'){$('#app').innerHTML='<div class="card lock"><h2>Mi perfil</h2><p class="mut">Este módulo por ahora solo está disponible para administradores.</p></div>';return}
-  const [a,f,o]=await Promise.all([sb.from('rh_admin').select('admin_uuid,nombre,puesto,area,fecha_ingreso').ilike('email',email).maybeSingle(),sb.from('residente_favorito').select('tipo,ref').eq('email',email),sb.from('residente_obra').select('project_uuid').eq('email',email)]);
+  const [a,f,o]=await Promise.all([sb.from('rh_admin').select('admin_uuid,nombre,puesto,area,fecha_ingreso,dias_laborales').ilike('email',email).maybeSingle(),sb.from('residente_favorito').select('tipo,ref').eq('email',email),sb.from('residente_obra').select('project_uuid').eq('email',email)]);
   S.admin=a.data||null;S.fav=new Set((f.data||[]).map(x=>x.tipo+':'+x.ref));S.follow=new Set((o.data||[]).map(x=>x.project_uuid));
   const t=(location.hash||'').replace('#','');if(['mis','vac','cc','apr'].includes(t))S.tab=t;
   await countPend();draw();
@@ -93,23 +93,26 @@ async function viewMis(){
   const [v,c]=await Promise.all([S.admin?sb.from('rh_vacacion').select('*').eq('admin_uuid',S.admin.admin_uuid).order('created_at',{ascending:false}).limit(50):{data:[]},sb.from('v_caja_chica_solicitud').select('*').eq('email',S.me.email).order('created_at',{ascending:false}).limit(50)]);
   const L=[...(v.data||[]).map(x=>({k:'vac',t:x.created_at,x})),...(c.data||[]).map(x=>({k:'cc',t:x.created_at,x}))].sort((a,b)=>String(b.t).localeCompare(String(a.t)));
   B.innerHTML=`<div class="card">${L.length?L.map(({k,x})=>k==='vac'?`<div class="it"><div class="ic">🏖</div><div style="flex:1;min-width:0"><div class="row between"><b>Vacaciones · ${x.dias} día(s)</b><span class="st st-${x.estatus}">${x.estatus}</span></div><div class="small mut">${fDate(x.fecha_ini)} al ${fDate(x.fecha_fin)}${x.nota?' · '+esc(x.nota):''}</div>${x.motivo_rechazo?`<div class="small" style="color:var(--red)">${esc(x.motivo_rechazo)}</div>`:''}${x.estatus==='Solicitada'?`<button class="btn sec" style="margin-top:6px;padding:6px 10px;font-size:12px" data-cv="${x.id}">Cancelar solicitud</button>`:''}</div></div>`
-    :`<div class="it"><div class="ic">💵</div><div style="flex:1;min-width:0"><div class="row between"><b>Caja chica · ${fMoney(x.monto)}</b><span class="st st-${x.estatus}">${x.estatus}</span></div><div class="small mut">${esc(x.folio)} · ${esc(x.concepto||'')} · ${esc(x.rfp_number||'')} ${esc(x.project_name||'')}</div>${x.oc_number?`<div class="small">OC ${esc(x.oc_number)} · ${esc(x.oc_status||'')}</div>`:''}${x.motivo_rechazo?`<div class="small" style="color:var(--red)">${esc(x.motivo_rechazo)}</div>`:''}<div class="row" style="margin-top:6px;gap:6px">${x.comprobante_url?`<a class="small" href="${esc(x.comprobante_url)}" target="_blank">Ver comprobante</a>`:(x.estatus!=='Cancelada'&&x.estatus!=='Rechazada'?`<button class="btn sec" style="padding:6px 10px;font-size:12px" data-up="${x.sol_uuid}" data-f="${esc(x.folio)}">📷 Subir comprobante</button>`:'')}${x.estatus==='Solicitada'?`<button class="btn sec" style="padding:6px 10px;font-size:12px" data-cc="${x.sol_uuid}">Cancelar</button>`:''}</div></div></div>`).join(''):'<div class="empty">Aún no tienes solicitudes. Pide vacaciones o caja chica en las pestañas de arriba.</div>'}</div>`;
+    :`<div class="it"><div class="ic">💵</div><div style="flex:1;min-width:0"><div class="row between"><b>Reembolso caja chica · ${fMoney(x.monto)}</b><span class="st st-${x.estatus}">${x.estatus}</span></div><div class="small mut">${esc(x.folio)} · ${x.n_items||1} gasto(s)${x.n_sin_comprobante?` · <b style="color:var(--amb)">${x.n_sin_comprobante} sin comprobante</b>`:''}</div>${x.oc_numbers||x.oc_number?`<div class="small">OC ${esc(x.oc_numbers||x.oc_number)}</div>`:''}${x.motivo_rechazo?`<div class="small" style="color:var(--red)">${esc(x.motivo_rechazo)}</div>`:''}
+      ${(x.items||[]).map(g=>`<div class="row small" style="padding:5px 0;border-top:1px dashed var(--bdr2);gap:8px"><span style="flex:1;min-width:0">${esc(g.descripcion)} <span class="mut">· ${esc(g.rfp_number||'')}</span></span><span class="mono">${fMoney(g.monto)}</span>${g.comprobante_url?`<a href="${esc(g.comprobante_url)}" target="_blank" title="Ver comprobante">📎</a>`:(['Cancelada','Rechazada'].includes(x.estatus)?'':`<button class="star" style="font-size:15px" data-gi="${g.item_uuid}" data-f="${esc(x.folio)}" title="Subir comprobante">📷</button>`)}</div>`).join('')}
+      ${x.estatus==='Solicitada'?`<button class="btn sec" style="padding:6px 10px;font-size:12px;margin-top:6px" data-cc="${x.sol_uuid}">Cancelar</button>`:''}</div></div>`).join(''):'<div class="empty">Aún no tienes solicitudes. Pide vacaciones o caja chica en las pestañas de arriba.</div>'}</div>`;
   B.querySelectorAll('[data-cv]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Cancelar esta solicitud de vacaciones?'))return;const {error}=await sb.from('rh_vacacion').update({estatus:'Cancelada',resuelto_por:ME_NAME(),resuelto_at:new Date().toISOString()}).eq('id',b.dataset.cv).eq('estatus','Solicitada');if(error)return toast(error.message,'err');toast('Solicitud cancelada');await countPend();draw()});
   B.querySelectorAll('[data-cc]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Cancelar esta solicitud de caja chica?'))return;const {error}=await sb.from('caja_chica_solicitud').update({estatus:'Cancelada',resuelto_por:ME_NAME(),resuelto_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('sol_uuid',b.dataset.cc).eq('estatus','Solicitada');if(error)return toast(error.message,'err');toast('Solicitud cancelada');await countPend();draw()});
-  B.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>pickFile(async f=>{try{const u=await subir(f,b.dataset.f);const {error}=await sb.from('caja_chica_solicitud').update({comprobante_url:u.url,comprobante_nombre:f.name,updated_at:new Date().toISOString()}).eq('sol_uuid',b.dataset.up);if(error)throw error;toast('Comprobante guardado');draw()}catch(e){toast(e.message,'err')}}));
+  B.querySelectorAll('[data-gi]').forEach(b=>b.onclick=()=>pickFile(async f=>{try{const u=await subir(f,b.dataset.f);const {error}=await sb.from('caja_chica_item').update({comprobante_url:u.url,comprobante_nombre:f.name}).eq('item_uuid',b.dataset.gi);if(error)throw error;toast('Comprobante guardado');draw()}catch(e){toast(e.message,'err')}},true));
 }
 
 // ── Vacaciones ──
-function diasHabiles(a,b){if(!a||!b||b<a)return 0;let n=0;const d=new Date(a+'T12:00:00'),e=new Date(b+'T12:00:00');while(d<=e){if(d.getDay()!==0)n++;d.setDate(d.getDate()+1)}return n}
+const DL=()=>+(S.admin?.dias_laborales||5);const DL_TXT=()=>DL()===6?'lunes a sábado':'lunes a viernes';
+function diasHabiles(a,b){if(!a||!b||b<a)return 0;let n=0;const d=new Date(a+'T12:00:00'),e=new Date(b+'T12:00:00');while(d<=e){const w=d.getDay();if(w!==0&&(w!==6||DL()===6))n++;d.setDate(d.getDate()+1)}return n}
 function viewVac(){
   const D=S.draft.vac;
   $('#body').innerHTML=`<div class="card"><div class="ct"><h2>Pedir vacaciones</h2></div><div class="bd">
    ${S.admin?'':'<p class="small" style="color:var(--red)">No encontramos tu perfil en RH. Pide a RH que te dé de alta para poder pedir vacaciones.</p>'}
    <div class="grid2"><div><span class="lbl">Del *</span><input class="i" type="date" id="v-i" value="${D.i||''}" min="${hoyISO()}"></div><div><span class="lbl">Al *</span><input class="i" type="date" id="v-f" value="${D.f||''}" min="${D.i||hoyISO()}"></div></div>
-   <span class="lbl">Días a descontar</span><input class="i mono" id="v-d" inputmode="decimal" value="${D.d??''}" placeholder="Se calcula (lunes a sábado)">
+   <span class="lbl">Días a descontar</span><input class="i mono" id="v-d" inputmode="decimal" value="${D.d??''}" placeholder="Se calcula (${DL_TXT()})">
    <span class="lbl">Nota (opcional)</span><textarea class="i" id="v-n" rows="2" placeholder="Ej. viaje familiar, regreso el lunes">${esc(D.n||'')}</textarea>
    <button class="btn block" id="v-ok" style="margin-top:14px" ${S.admin?'':'disabled'}>Enviar solicitud</button>
-   <p class="small mut" style="margin:8px 0 0">Un administrador la aprueba o la rechaza. Al aprobarla se descuenta de tus días en RH.</p></div></div>`;
+   <p class="small mut" style="margin:8px 0 0">Tus días se cuentan de <b>${DL_TXT()}</b> según tu perfil de RH. Un administrador la aprueba o la rechaza; al aprobarla se descuenta de tus días.</p></div></div>`;
   const rec=()=>{D.i=$('#v-i').value;D.f=$('#v-f').value;$('#v-f').min=D.i||hoyISO();if(D.i&&D.f){D.d=diasHabiles(D.i,D.f);$('#v-d').value=D.d}};
   $('#v-i').onchange=rec;$('#v-f').onchange=rec;$('#v-d').oninput=e=>D.d=e.target.value;$('#v-n').oninput=e=>D.n=e.target.value;
   $('#v-ok').onclick=async()=>{if(!D.i||!D.f)return toast('Pon las fechas','err');if(D.f<D.i)return toast('La fecha final es antes de la inicial','err');const dias=parseFloat(D.d)||diasHabiles(D.i,D.f);if(!(dias>0))return toast('Revisa los días','err');
@@ -117,25 +120,49 @@ function viewVac(){
     if(error){b.disabled=false;return toast(error.message,'err')}S.draft.vac={};toast('Solicitud enviada');await countPend();S.tab='mis';draw()};
 }
 
-// ── Caja chica ──
+// ── Caja chica (reembolso: varios gastos, cada uno con su RFP) ──
+function ccTot(D){return (D.items||[]).reduce((t,x)=>t+(+x.monto||0),0)}
 function viewCC(){
-  const D=S.draft.cc;
-  $('#body').innerHTML=`<div class="card"><div class="ct"><h2>Pedir caja chica</h2></div><div class="bd">
-   <span class="lbl">Monto *</span><input class="i mono" id="c-m" inputmode="decimal" value="${D.m||''}" placeholder="$0.00">
-   <span class="lbl">¿Para qué es?</span><input class="i" id="c-c" value="${esc(D.c||'')}" placeholder="Ej. papelería, gasolina, mensajería">
-   <span class="lbl">Se carga al RFP *</span><button class="pickbtn" id="c-r">${D.r?`🏗 <span><b>${esc(D.p.project_name)}</b><br><span class="small mono mut">${esc(D.r.rfp_number)} · ${esc(D.r.titulo||'')}</span></span>`:'<span class="mut">Elegir obra y RFP…</span>'}<span style="margin-left:auto" class="mut">›</span></button>
-   <span class="lbl">Comprobante (opcional)</span>${D.file?`<div class="thumb">${D.file.type.startsWith('image/')?`<img src="${URL.createObjectURL(D.file)}">`:'📄'}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(D.file.name)}</span><button class="star" id="c-fx">✕</button></div>`:`<div class="row"><button class="btn sec" id="c-cam" style="flex:1">📷 Tomar foto</button><button class="btn sec" id="c-fil" style="flex:1">📎 Archivo</button></div><p class="small mut" style="margin:6px 0 0">Puedes subirlo después desde “Mis solicitudes”.</p>`}
-   <span class="lbl">Notas</span><textarea class="i" id="c-n" rows="2">${esc(D.n||'')}</textarea>
-   <button class="btn block" id="c-ok" style="margin-top:14px">Enviar solicitud</button></div></div>`;
-  $('#c-m').oninput=e=>D.m=e.target.value;$('#c-c').oninput=e=>D.c=e.target.value;$('#c-n').oninput=e=>D.n=e.target.value;
-  $('#c-r').onclick=()=>pickObraRfp((p,r)=>{D.p=p;D.r=r;viewCC()});
-  if($('#c-cam'))$('#c-cam').onclick=()=>pickFile(f=>{D.file=f;viewCC()},true);if($('#c-fil'))$('#c-fil').onclick=()=>pickFile(f=>{D.file=f;viewCC()},false);if($('#c-fx'))$('#c-fx').onclick=()=>{D.file=null;viewCC()};
-  $('#c-ok').onclick=async()=>{const m=Math.round((parseFloat(String(D.m||'').replace(/[^0-9.]/g,''))||0)*100)/100;if(!(m>0))return toast('Escribe el monto','err');if(!D.r)return toast('Elige el RFP al que se carga el gasto','err');
-    const b=$('#c-ok');b.disabled=true;b.innerHTML='<span class="spin" style="border-top-color:#fff"></span> Enviando…';
-    try{let url=null,nom=null;if(D.file){const u=await subir(D.file,'CC');url=u.url;nom=D.file.name}
-      const {data,error}=await sb.rpc('caja_chica_solicitar',{p:{monto:m,concepto:D.c||'',project_uuid:D.p.project_uuid,rfp_uuid:D.r.rfp_uuid,comprobante_url:url,comprobante_nombre:nom,notas:D.n||'',email:S.me.email}});if(error)throw error;
-      S.draft.cc={};toast('Solicitud '+data.folio+' enviada');await countPend();S.tab='mis';draw()}
-    catch(e){b.disabled=false;b.textContent='Enviar solicitud';toast(e.message,'err')}};
+  const D=S.draft.cc;D.items=D.items||[];
+  $('#body').innerHTML=`<div class="card"><div class="ct"><h2>Reembolso de caja chica</h2><b class="mono">${fMoney(ccTot(D))}</b></div><div class="bd">
+   <p class="small mut" style="margin:0 0 10px">Agrega cada gasto con su monto y el RFP al que se carga. El comprobante es opcional y lo puedes subir después.</p>
+   ${D.items.length?D.items.map((x,i)=>`<div class="it" style="padding:10px 4px"><div class="ic">${x.file?'📎':'🧾'}</div><div style="flex:1;min-width:0" data-ed="${i}"><div class="row between"><b style="font-size:13px">${esc(x.descripcion||'Sin descripción')}</b><b class="mono">${fMoney(x.monto)}</b></div><div class="small mut">${x.fecha?fDate(x.fecha)+' · ':''}${x.r?esc(x.r.rfp_number)+' · '+esc(x.p.project_name):'<span style="color:var(--red)">sin RFP</span>'}${x.file?' · con comprobante':''}</div></div><button class="star" data-rm="${i}" title="Quitar">✕</button></div>`).join(''):'<div class="empty" style="padding:14px">Aún no agregas gastos.</div>'}
+   <button class="btn sec block" id="c-add" style="margin-top:8px">＋ Agregar gasto</button>
+   <span class="lbl">Notas (opcional)</span><textarea class="i" id="c-n" rows="2" placeholder="Ej. gastos de la semana del 16 al 21">${esc(D.n||'')}</textarea>
+   <button class="btn block" id="c-ok" style="margin-top:14px" ${D.items.length?'':'disabled'}>Enviar reembolso${D.items.length?' · '+fMoney(ccTot(D)):''}</button></div></div>`;
+  $('#c-n').oninput=e=>D.n=e.target.value;
+  $('#c-add').onclick=()=>itemSheet(-1);
+  document.querySelectorAll('[data-ed]').forEach(el=>el.onclick=()=>itemSheet(+el.dataset.ed));
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{D.items.splice(+b.dataset.rm,1);viewCC()});
+  $('#c-ok').onclick=async()=>{if(!D.items.length)return;const sin=D.items.findIndex(x=>!x.r||!(+x.monto>0)||!x.descripcion);if(sin>=0)return toast('Revisa el gasto '+(sin+1)+': falta qué fue, monto o RFP','err');
+    const b=$('#c-ok');b.disabled=true;
+    try{const items=[];let k=0;for(const x of D.items){k++;let url=null,nom=null;if(x.file){b.innerHTML=`<span class="spin" style="border-top-color:#fff"></span> Subiendo comprobante ${k}…`;const u=await subir(x.file,'CC');url=u.url;nom=x.file.name}
+        items.push({descripcion:x.descripcion,monto:+x.monto,fecha:x.fecha||null,rfp_uuid:x.r.rfp_uuid,comprobante_url:url,comprobante_nombre:nom})}
+      b.innerHTML='<span class="spin" style="border-top-color:#fff"></span> Enviando…';
+      const {data,error}=await sb.rpc('caja_chica_solicitar',{p:{items,notas:D.n||'',email:S.me.email}});if(error)throw error;
+      S.draft.cc={};toast('Reembolso '+data.folio+' enviado · '+fMoney(data.total));await countPend();S.tab='mis';draw()}
+    catch(e){b.disabled=false;b.textContent='Enviar reembolso';toast(e.message,'err')}};
+}
+let LAST_RFP=null;
+function itemSheet(i){
+  const D=S.draft.cc;const x=i>=0?{...D.items[i]}:{fecha:hoyISO(),p:LAST_RFP?.p,r:LAST_RFP?.r};
+  const html=()=>`<h2>${i>=0?'Editar gasto':'Agregar gasto'}</h2>
+   <span class="lbl">¿Qué fue? *</span><input class="i" id="g-d" value="${esc(x.descripcion||'')}" placeholder="Ej. gasolina, taxi, papelería">
+   <div class="grid2"><div><span class="lbl">Monto *</span><input class="i mono" id="g-m" inputmode="decimal" value="${x.monto||''}" placeholder="$0.00"></div><div><span class="lbl">Fecha</span><input class="i" type="date" id="g-f" value="${x.fecha||''}"></div></div>
+   <span class="lbl">Se carga al RFP *</span><button class="pickbtn" id="g-r">${x.r?`🏗 <span><b>${esc(x.p.project_name)}</b><br><span class="small mono mut">${esc(x.r.rfp_number)} · ${esc(x.r.titulo||'')}</span></span>`:'<span class="mut">Elegir obra y RFP…</span>'}<span style="margin-left:auto" class="mut">›</span></button>
+   <span class="lbl">Comprobante (opcional)</span>${x.file?`<div class="thumb">${x.file.type.startsWith('image/')?`<img src="${URL.createObjectURL(x.file)}">`:'📄'}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(x.file.name)}</span><button class="star" id="g-fx">✕</button></div>`:`<div class="row"><button class="btn sec" id="g-cam" style="flex:1">📷 Foto</button><button class="btn sec" id="g-fil" style="flex:1">📎 Archivo</button></div>`}
+   <div class="row" style="margin-top:14px;gap:8px"><button class="btn sec" id="g-x" style="flex:1">Cancelar</button><button class="btn" id="g-ok" style="flex:1">${i>=0?'Guardar':'Agregar'}</button></div>`;
+  const keep=o=>{x.descripcion=o.querySelector('#g-d').value.trim();x.monto=o.querySelector('#g-m').value.replace(/[^0-9.]/g,'');x.fecha=o.querySelector('#g-f').value};
+  const open=()=>sheet(html(),o=>{
+    o.querySelector('#g-r').onclick=()=>{keep(o);pickObraRfp((p,r)=>{x.p=p;x.r=r;open()})};
+    const cam=o.querySelector('#g-cam'),fil=o.querySelector('#g-fil'),fx=o.querySelector('#g-fx');
+    if(cam)cam.onclick=()=>{keep(o);pickFile(f=>{x.file=f;open()},true)};if(fil)fil.onclick=()=>{keep(o);pickFile(f=>{x.file=f;open()},false)};if(fx)fx.onclick=()=>{keep(o);x.file=null;open()};
+    o.querySelector('#g-x').onclick=()=>{closeSheet();viewCC()};
+    o.querySelector('#g-ok').onclick=()=>{keep(o);const m=Math.round((parseFloat(x.monto)||0)*100)/100;if(!x.descripcion)return toast('Escribe qué fue','err');if(!(m>0))return toast('Escribe el monto','err');if(!x.r)return toast('Elige el RFP','err');
+      x.monto=m;LAST_RFP={p:x.p,r:x.r};if(i>=0)D.items[i]=x;else D.items.push(x);closeSheet();viewCC()};
+    if(i<0&&!x.descripcion)setTimeout(()=>o.querySelector('#g-d').focus(),50);
+  });
+  open();
 }
 
 // ── Por aprobar (admins) ──
@@ -144,7 +171,7 @@ async function viewApr(){
   const [v,c]=await Promise.all([sb.from('rh_vacacion').select('*,a:admin_uuid(nombre,puesto)').eq('estatus','Solicitada').order('fecha_ini'),sb.from('v_caja_chica_solicitud').select('*').eq('estatus','Solicitada').order('created_at')]);
   const V=v.data||[],C=c.data||[];
   B.innerHTML=`<div class="card"><div class="ct"><h2>Vacaciones (${V.length})</h2></div>${V.length?V.map(x=>`<div class="it"><div class="ic">🏖</div><div style="flex:1;min-width:0"><b>${esc(x.a?.nombre||x.solicitado_por||'')}</b> <span class="small mut">${esc(x.a?.puesto||'')}</span><div class="small">${fDate(x.fecha_ini)} al ${fDate(x.fecha_fin)} · <b>${x.dias} día(s)</b>${x.nota?' · '+esc(x.nota):''}</div><div class="row" style="margin-top:7px;gap:6px"><button class="btn grn" style="padding:7px 12px;font-size:12px" data-va="${x.id}">✓ Aprobar</button><button class="btn red" style="padding:7px 12px;font-size:12px" data-vr="${x.id}">Rechazar</button></div></div></div>`).join(''):'<div class="empty">Nada pendiente.</div>'}</div>
-  <div class="card"><div class="ct"><h2>Caja chica (${C.length})</h2></div>${C.length?C.map(x=>`<div class="it"><div class="ic">💵</div><div style="flex:1;min-width:0"><div class="row between"><b>${esc(x.nombre||x.email)}</b><b class="mono">${fMoney(x.monto)}</b></div><div class="small">${esc(x.folio)} · ${esc(x.concepto||'Sin concepto')}</div><div class="small mut">${esc(x.rfp_number||'')} · ${esc(x.project_name||'')}${x.comprobante_url?` · <a href="${esc(x.comprobante_url)}" target="_blank">comprobante</a>`:' · sin comprobante'}</div>${x.notas?`<div class="small mut">${esc(x.notas)}</div>`:''}<div class="row" style="margin-top:7px;gap:6px"><button class="btn grn" style="padding:7px 12px;font-size:12px" data-ca="${x.sol_uuid}">✓ Aprobar y generar OC</button><button class="btn red" style="padding:7px 12px;font-size:12px" data-cr="${x.sol_uuid}">Rechazar</button></div></div></div>`).join(''):'<div class="empty">Nada pendiente.</div>'}</div>`;
+  <div class="card"><div class="ct"><h2>Caja chica (${C.length})</h2></div>${C.length?C.map(x=>`<div class="it"><div class="ic">💵</div><div style="flex:1;min-width:0"><div class="row between"><b>${esc(x.nombre||x.email)}</b><b class="mono">${fMoney(x.monto)}</b></div><div class="small">${esc(x.folio)} · ${x.n_items||1} gasto(s)${x.n_sin_comprobante?` · <b style="color:var(--amb)">${x.n_sin_comprobante} sin comprobante</b>`:''}</div>${(x.items||[]).map(g=>`<div class="row small" style="padding:4px 0;border-top:1px dashed var(--bdr2);gap:8px"><span style="flex:1;min-width:0">${g.fecha?fDate(g.fecha)+' · ':''}${esc(g.descripcion)} <span class="mut">· ${esc(g.rfp_number||'')} ${esc(g.project_name||'')}</span></span><span class="mono">${fMoney(g.monto)}</span>${g.comprobante_url?`<a href="${esc(g.comprobante_url)}" target="_blank">📎</a>`:''}</div>`).join('')}${x.notas?`<div class="small mut">${esc(x.notas)}</div>`:''}<div class="row" style="margin-top:7px;gap:6px"><button class="btn grn" style="padding:7px 12px;font-size:12px" data-ca="${x.sol_uuid}">✓ Aprobar reembolso</button><button class="btn red" style="padding:7px 12px;font-size:12px" data-cr="${x.sol_uuid}">Rechazar</button></div></div></div>`).join(''):'<div class="empty">Nada pendiente.</div>'}</div>`;
   const now=()=>new Date().toISOString();
   B.querySelectorAll('[data-va]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('rh_vacacion').update({estatus:'Aprobada',resuelto_por:ME_NAME(),resuelto_at:now()}).eq('id',b.dataset.va).eq('estatus','Solicitada');if(error)return toast(error.message,'err');toast('Vacaciones aprobadas');await countPend();draw()});
   B.querySelectorAll('[data-vr]').forEach(b=>b.onclick=async()=>{const m=prompt('¿Por qué se rechaza?');if(m===null)return;const {error}=await sb.from('rh_vacacion').update({estatus:'Rechazada',motivo_rechazo:m||null,resuelto_por:ME_NAME(),resuelto_at:now()}).eq('id',b.dataset.vr).eq('estatus','Solicitada');if(error)return toast(error.message,'err');toast('Solicitud rechazada');await countPend();draw()});
@@ -152,13 +179,13 @@ async function viewApr(){
   B.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>aprobarCC(b.dataset.ca));
 }
 function aprobarCC(id){
-  sheet(`<h2>Aprobar caja chica</h2><p class="small mut" style="margin:4px 0 6px">Se genera una OC “Por pagar” cargada al RFP de la solicitud.</p>
+  sheet(`<h2>Aprobar caja chica</h2><p class="small mut" style="margin:4px 0 6px">Se genera una OC “Por pagar” por proyecto; si un proyecto tiene varios RFP, la OC se reparte entre ellos.</p>
    <div class="grid2"><div><span class="lbl">Fecha de pago *</span><input class="i" type="date" id="a-f" value="${hoyISO()}"></div><div><span class="lbl">Forma de pago *</span><select class="i" id="a-t"><option>Efectivo</option><option>Transferencia</option></select></div></div>
    <div class="row" style="margin-top:14px;gap:8px"><button class="btn sec" id="a-x" style="flex:1">Cancelar</button><button class="btn grn" id="a-ok" style="flex:1">Aprobar</button></div>`,o=>{
     o.querySelector('#a-x').onclick=closeSheet;
     o.querySelector('#a-ok').onclick=async()=>{const f=o.querySelector('#a-f').value;if(!f)return toast('Pon la fecha de pago','err');const b=o.querySelector('#a-ok');b.disabled=true;
       const {data,error}=await sb.rpc('caja_chica_resolver',{p_sol:id,p_aprobar:true,p_usuario:ME_NAME(),p_motivo:null,p_fecha_pago:f,p_tipo_pago:o.querySelector('#a-t').value});
-      if(error){b.disabled=false;return toast(error.message,'err')}closeSheet();toast('Aprobada · OC '+data.oc_number);await countPend();draw()}});
+      if(error){b.disabled=false;return toast(error.message,'err')}closeSheet();toast('Aprobado · '+data.oc_number);await countPend();draw()}});
 }
 
 // ── Utilidades: hoja, archivos, selector de obra/RFP (Mis obras · ⭐ · Todas) ──
